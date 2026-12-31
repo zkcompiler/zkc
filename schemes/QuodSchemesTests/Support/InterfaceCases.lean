@@ -3,9 +3,9 @@ module
 public meta import Demonstrandum.Statement.Published
 public meta import QuodLibrary.Catalogue
 public meta import QuodSchemes.OpenedEntry.Spec
-public meta import QuodSchemes.RepeatedRound.Spec
 public meta import QuodSchemesTests.Support.ReaderCases
 public meta import QuodTests.Support.NativeCommand
+public meta import QuodSchemesTests.Support.ReleaseCases
 
 /-!
 # What a program may ask, as cases of the native command
@@ -23,7 +23,7 @@ a statement of an instance asks of each (`Demonstrandum.Model.IsProgram`,
 * `carried`: that the deployment carries the program, as its verifier
   (`Demonstrandum.Catalogue.carries`). It carries none of these.
 
-Most are at the deployment of the repeated round, which commits to no kind of messages. No program
+Most are at the deployment of a line alone, which commits to no kind of messages. No program
 but one asks anything, so its interface alone decides of the first three. A program with the draw of
 a sample beside each of the same shape with an operation of an interaction shows that it is the
 operation which is refused, and not that there is an interface.
@@ -97,7 +97,7 @@ def interfaces : List Asking :=
   let coin := Core.coin.key
   [{ name := "nothing" }, { name := "sample", keys := [sample] }, { name := "hash", keys := hash },
     { name := "both", keys := sample :: hash },
-    { name := "purpose", keys := hash, first := hashing QuodSchemes.RepeatedRound.purpose }] ++
+    { name := "purpose", keys := hash, first := hashing ReleaseCases.purpose }] ++
   unanswered.map (fun (name, key) => { name, keys := [key] }) ++
   [{ name := "coin-first", keys := coin :: sample :: hash },
     { name := "coin-last", keys := sample :: hash ++ [coin] },
@@ -170,10 +170,9 @@ def linesAt (deployment : String) (catalogue : Catalogue) (choices : DeploymentC
 
 /-- The lines of the programs. -/
 def lines : Except String (List String) := do
-  let rounds ← linesAt "whole" QuodLibrary.catalogue QuodSchemes.RepeatedRound.Rounds.choices 1
-    interfaces
+  let alone ← linesAt "whole" QuodLibrary.catalogue ReleaseCases.lineAlone 1 interfaces
   let entry ← linesAt "tree" QuodLibrary.catalogue QuodSchemes.OpenedEntry.choices 3 ofEntries
-  return rounds ++ entry
+  return alone ++ entry
 
 /-- Write the file to a folder. -/
 def write (folder : System.FilePath) : IO Unit := do

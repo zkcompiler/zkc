@@ -64,7 +64,7 @@ path *words:
 instance *words:
     @python3 scripts/run_path.py instance "$@"
 
-# Compare how `just path` and `just instance` end, on the text of the repeated round and on others.
+# Compare how `just path` and `just instance` end, on the texts of the schemes and on others.
 test-path:
     python3 scripts/check_path.py
 

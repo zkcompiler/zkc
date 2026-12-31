@@ -71,9 +71,9 @@ the published theorems (`#published_theorems`) refuses a statement over a defini
 not seen, and it needs a build.
 `scripts/check_layers.py` needs none. It asks of each module of a scheme that is named `Published`
 or lies under one that it imports in public nothing of the theory, of the sources, of the bridges,
-of the laws of the meaning or of the passage to what is published. It lists the three schemes over
-an installation, whose modules import these in public: of their imports it does not hold, and what
-their statements mention is not asked there.
+of the laws of the meaning or of the passage to what is published. It lists the opened entry, which
+is a scheme over an installation and whose module imports these in public: of its imports it does
+not hold, and what its statements mention is not asked there.
 
 Two modules under `Statement` are of a run and of no goal. `Statement/Rule` says at which bytes a
 deployed program asks a hash and which value the reply is, and proves that no input of a hash begins
@@ -158,14 +158,8 @@ and its deployment holds each kind whole, beside the unit that commits to it. So
 [the library's catalogue](../library/QuodLibrary/Catalogue.lean) needs nothing for a new kind, and
 two deployments that say another thing of a kind have two digests.
 
-[`QuodSchemes.RepeatedRound`](../schemes/QuodSchemes/RepeatedRound/Published.lean) is published so
-at one digest. [`QuodSchemes.EqualRatioLine`](../schemes/QuodSchemes/EqualRatioLine/Published.lean)
-has the same two statements at every slot of at most `2 ^ 37` bytes where the checks that compare
-sizes are decided, over every field of prime order that the slot reduces to, and at one digest over
-the integers modulo `2 ^ 255 - 19`: the deployment gives the modulus, and the statement says that
-the primitive type is the integers modulo it.
-[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) has the two
-statements at one digest, in the group of 4,096 bits that its text deploys.
+[`QuodSchemes.EqualLogarithm`](../schemes/QuodSchemes/EqualLogarithm/Published.lean) is published so
+at one digest, in the group of 4,096 bits that its text deploys.
 [`QuodSchemes.OpenedEntry`](../schemes/QuodSchemes/OpenedEntry/Published.lean) is published at one
 digest, and its deployment has a commitment: a tree of hashes. Which unit commits to its message
 stands in the instance, and of the two statements only the bound speaks of it, by the queries of
@@ -173,7 +167,8 @@ the tree's hash.
 [`QuodSchemes.SumCheck`](../schemes/QuodSchemes/SumCheck/Published.lean) has the two statements of
 each of its four schemes, at every size at which the record makes an instance and the numbers of the
 goal cover its protocol, and at one digest of each
-([`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean)).
+([`QuodSchemes.SumCheck.Released`](../schemes/QuodSchemes/SumCheck/Released.lean)): the deployment
+gives the modulus, and the statement says that the primitive type is the integers modulo it.
 
 Each is the statement of a goal of the scheme, carried to an instance by one of two theorems,
 [`Publishes.sound` and `Publishes.complete`](../demonstrandum/Demonstrandum/Publication.lean), for a
@@ -202,7 +197,7 @@ instance, a prover, the code of a relation, and a goal with the expression of it
 that the instance has the goal's property for the relation that the code computes, with the value
 of that error as the bound. With a smaller error, or the code of another relation, it is another
 statement, which the proof does not give. Each published theorem of a scheme has its goal beside
-it, under its own name with `_goal`, as `sound_bytes_goal`. Those of sum-check have it at every
+it, under its own name with `_goal`, as `sound_opening_goal`. Those of sum-check have it at every
 size alone, as `Table.sound_goal`.
 
 Where a scheme is deployed over the line with no commitment, both follow from the record that its
@@ -232,18 +227,17 @@ name, as the catalogue does. This is also what gives that a slot has room for ea
 verifier (`deployed_of_overLine`): making the two takes the word of what makes provers for which
 coins are drawn, and the line's own unit says what the line does. Soundness does not ask it. Beside
 another unit under that name, one which says that every coin is drawn, a record can make an instance
-whose slot has no room for a coin. The theorem of soundness holds of that instance and says little,
-since the verifier rejects where it comes to such a coin: that of the repeated round with challenges
-below 251, in a slot of one byte, accepts no proof
-([`NoRoom`](../schemes/QuodSchemesTests/RepeatedRound/NoRoom.lean)).
+whose slot has no room for a coin
+([`Record.Checks`](../schemes/QuodSchemesTests/Record/Checks.lean), `room_by_word`). The theorem of
+soundness holds of such an instance (`narrow_sound`) and says little, since the verifier rejects
+where it comes to such a coin
+([`Transport.Undrawn`](../library/QuodLibraryTests/Transport/Undrawn.lean), `accepts_none`).
 
 The author states nothing about the table of the line or the generated programs. Of the deployment
 the author says which model the catalogue means by the choices, since the argument is about that
-model: two of these schemes say it by the assembly that each writes out
-(`QuodSchemes.RepeatedRound.meant`, `QuodSchemes.EqualRatioLine.meant`), and the equality of two
-logarithms by the units that the catalogue places at the uses of its text
-(`placed`, a private theorem of `QuodSchemes.EqualLogarithm.Published`), with no assembly written.
-The last is open to every record whose one protocol is a round that commits to nothing
+model. The equality of two logarithms says it by the units that the catalogue places at the uses of
+its text (`placed`, a private theorem of `QuodSchemes.EqualLogarithm.Published`), with no assembly
+written. This is open to every record whose one protocol is a round that commits to nothing
 ([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
 proves one statement of the round for soundness and one for completeness.
 

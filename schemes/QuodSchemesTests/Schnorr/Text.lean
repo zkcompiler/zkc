@@ -22,6 +22,9 @@ The operators of a unit are those of its record. Beside a record of the group in
 functions are exchanged the text is refused, and so is a text with the group beside records without
 it. Beside one of the arithmetic in which the sum and the difference are exchanged it gives other
 values.
+
+Last is what a text writes with the functions of the arithmetic that no operator stands for, and
+what it may not write with an operator.
 -/
 
 namespace QuodSchemesTests.Schnorr.Text
@@ -119,5 +122,94 @@ example : agrees (file_characters% "../../QuodSchemes/Schnorr/schnorr.quod")
       (operating QuodLibrary.Arithmetic.record.name
         [(.plus, key% "field.sub"), (.minus, key% "field.add"), (.times, key% "field.mul")]) =
     some ([true, true, false], [true, false], true) := by kernel_rfl
+
+/-! ## The other functions of the arithmetic -/
+
+/-- What a text writes with the difference of two elements, with the inverse of one and with the
+element of a natural. -/
+def written : List Nat := characters% "module written
+use arithmetic 1
+
+def rest(z: field, g: field, c: field, u: field) -> field: z * g - c * u
+
+def quotient(x: field, y: field) -> field: x * field::inv(y)
+
+def twice(x: field) -> field: field::of(2) * x
+"
+
+open QuodLibrary.Arithmetic (field) in
+/-- **The unit has a function for each**: `field.sub` takes the second from the first, `field.inv`
+takes one element, and `field.of` takes a natural. -/
+example : valueOf (·.definitions.map (·.code.map (·.body)))
+      (elaborateWith textUnits written textRecords) = some [
+    some (.mk [.compute field (.function key% "field.mul" ⟨[], []⟩ [3, 2]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 1]),
+      .compute field (.function key% "field.sub" ⟨[], []⟩ [1, 0])] 0),
+    some (.mk [.compute field (.function key% "field.inv" ⟨[], []⟩ [0]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [2, 0])] 0),
+    some (.mk [.compute .nat (.natural (.literal 2)),
+      .compute field (.function key% "field.of" ⟨[], []⟩ [0]),
+      .compute field (.function key% "field.mul" ⟨[], []⟩ [0, 2])] 0)] := by kernel_rfl
+
+/-- **`field::of` takes any value of the type `nat`** that a text has: a parameter, a static natural
+or the index of a loop, beside a number, and what the core's functions give of two of these. A
+static natural takes a size, so a definition over one gives the element of a size, which a
+difference in a loop is too. Whether an element has an inverse is asked by an equality. -/
+example : valueOf (·.definitions.length) (elaborateWith textUnits (characters% "module written
+use arithmetic 1
+
+def lifted(x: nat) -> field: field::of(x)
+
+def following(x: nat) -> field: field::of(nat::add(x, 1))
+
+def squared(x: nat) -> field: field::of(nat::mul(x, x))
+
+def element<n: nat>() -> field: field::of(n)
+
+def next<n: nat>() -> field: element<n + 1>()
+
+def large() -> field: element<2 ^ 300>()
+
+def product<n: nat>() -> field:
+    mut y = field::of(1)
+    for i in 0..n:
+        y := y * field::of(i)
+    return y
+
+def left<n: nat>() -> field:
+    mut y = field::of(0)
+    for i in 0..n:
+        y := y + element<n - i - 1>()
+    return y
+
+def invertible(x: field) -> bool: x * field::inv(x) == field::of(1)
+") textRecords) = some 9 := by kernel_rfl
+
+/-- **No unit has an operator on two values of the type `nat`**, so a text that writes one there is
+refused. A number is no element of the field either. -/
+example : [characters% "use arithmetic 1
+def previous<n: nat>() -> field: field::of(n ¶- 1)
+", characters% "use arithmetic 1
+def next(x: nat) -> field: field::of(x ¶+ 1)
+", characters% "use arithmetic 1
+def large() -> field: field::of(2 ¶^ 300)
+", characters% "use arithmetic 1
+def twice(x: field) -> field: 2 ¶* x
+"].map (refusedIn (elaborateWith textUnits · textRecords) .type .operator) =
+    [true, true, true, true] := by kernel_rfl
+
+/-- The core has no function for their difference. -/
+example : refusedIn (elaborateWith textUnits · textRecords) .name (.unknown .function)
+    (characters% "use arithmetic 1
+def previous(x: nat) -> field: field::of(¶nat::sub(x, 1))
+") = true := by kernel_rfl
+
+/-- **The unit has no operator for the inverse, and none for a power.** -/
+example : [characters% "use arithmetic 1
+def quotient(x: field, y: field) -> field: x ¶/ y
+", characters% "use arithmetic 1
+def response(k: field, c: field, x: field) -> field: k ¶^ c * x
+"].map (refusedIn (elaborateWith textUnits · textRecords) .type .operator) = [true, true] := by
+  kernel_rfl
 
 end QuodSchemesTests.Schnorr.Text

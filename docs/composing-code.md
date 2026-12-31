@@ -153,10 +153,10 @@ that passes its check is one process, which asks the same operations of the same
 naturals and values, also where the code ends with a fault, and also under packages.
 
 So what the code of a text means is computed once, at the vocabulary of the text, and is said of
-every deployment that has this vocabulary with the same meanings. The
-[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/OwnVocabulary.lean) is
-computed so over any field, where the text has the functions of the field alone, and is read at the
-deployment with the transport beside them.
+every deployment that has this vocabulary with the same meanings. The theorem that the code of a
+text means what the text says is read in this way at the [published
+instances](../schemes/QuodSchemesTests/Record/Said.lean), whose deployments have the transport and
+the commitments beside the units of the text.
 
 Two things are asked beside that the deployment has the vocabulary of the code, and
 [each is needed](../demonstrandum/DemonstrandumTests/Semantics/Over.lean).

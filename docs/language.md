@@ -28,16 +28,13 @@ definitions and the relations and the programs of the protocols mean what the te
 [a theorem of each text](#what-a-text-says) of the repository, and not of every text. That a bound says what the text
 says is compared in tests and not proved.
 
-Seven texts of the repository say its schemes, and each is the source of what it says: the
+Four texts of the repository say its schemes, and each is the source of what it says: the
 [module of its data](#the-data-of-a-text) is written from it, and what is stated and proved of a scheme speaks of that
-module. The texts of the [repeated round](../schemes/QuodSchemes/RepeatedRound/repeated_round.quod), of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod), of the
-[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) and of the
-[opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. Those of the
-[equal ratio](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) and of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) say the definitions, the protocols and the relation,
-and their goals are stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says four
-whole schemes, and [the goals of all](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
+module. The texts of the [equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/equal_logarithm.quod) and of
+the [opened entry](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) say the whole scheme. That of the
+[signature of Schnorr](../schemes/QuodSchemes/Schnorr/schnorr.quod) says the definitions, the protocols and the
+relation, and its goal is stated in Lean. The text of [sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says
+four whole schemes, and [the goals of all](../schemes/QuodSchemes/SumCheck/Published.lean) are proved over their static
 naturals: at all at which the record makes an instance, and for soundness the stated error covers the protocol. A
 program decides both.
 
@@ -80,30 +77,15 @@ the bias of a coin, which is `(2 ^ 256 + 1) / 2 ^ 256`, to the power `w + 1`. It
 verifier draws, with `w` coins, and needs `w` elements. Every other block has one coin, and needs three elements at the
 most.
 
-A text says a scheme at one deployment, with its numbers. The equal ratio over the line is stated and proved at other
-slots and other fields too, so its scheme, its choices and the bound of its soundness are functions of these numbers in
-Lean. The protocol, the relation, the purpose, the units and the goal of completeness come from the data of the text.
-`Spec` writes these, and theorems tie them to what the text says:
-
-- the bound of soundness with its class of queries: at the numbers of the text it is the one of the text (`said`);
-- the number of the line's format: at every slot it is the one that the text chooses (`chosen`);
-- the name of the hash in the model: at every slot of some bytes it is the one that the library gives the hash of the
-  unit that the text uses (`line_placed`).
-
-`Spec` also writes that a block has one coin, which a text does not say.
-
-The goals of a scheme are stated at a deployment, and `Spec` writes out the one of each of the three schemes over a line
-that have a statement (`overLine`): the purpose, the format and the slot of the line, how many coins a block has, and
-for the opened entry the tree as the commitment to its kind. It has no place for the key of the line's use, nor for the
-names of what computes the hashes. How many values a type has is not said of a deployment either: a model says it of its
-own types, and covers a goal only where a slot gives the coins of the scheme at these numbers. Beside the statement it
-is proved that the text chooses the same ([of the repeated round](../schemes/QuodSchemes/RepeatedRound/Spec.lean)
-`chosen`, [of the equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Spec.lean) `chosen` and `said`, [of
-the opened entry](../schemes/QuodSchemes/OpenedEntry/Spec.lean) `chosen`). So the format, the bytes of a slot and those
-of a digest of the tree, which `Spec` writes of these deployments, are the numbers of the texts, and the purpose that
-`Spec` writes of the opened entry is that of its text. That the library makes this deployment of the choices is proved
-in the module `Instance` of each of the three (`overLine_chosen`). The number of coins of a block is in `Spec` alone:
-one for the repeated round and for the equal ratio over the line, and three for the opened entry.
+A text says a scheme at one deployment, with its numbers. The goals of a scheme are stated at a deployment, and the
+`Spec` of the opened entry writes out its own (`overLine`): the purpose, the format and the slot of the line, how many
+coins a block has, and the tree as the commitment to its kind. It has no place for the key of the line's use, nor for
+the names of what computes the hashes. How many values a type has is not said of a deployment either: a model says it of
+its own types, and covers a goal only where a slot gives the coins of the scheme at these numbers. Beside the statement
+it is proved that the text chooses the same ([`chosen`](../schemes/QuodSchemes/OpenedEntry/Spec.lean)). So the purpose,
+the format, the bytes of a slot and those of a digest of the tree, which `Spec` writes, are those of the text. That the
+library makes this deployment of the choices is proved in the module `Instance` (`overLine_chosen`). The number of coins
+of a block, which is three, is in `Spec` alone.
 
 What a text cannot say is [listed last](#what-has-no-form-in-a-text).
 
@@ -452,14 +434,11 @@ it for. `return (a, b)` under a head `-> (b: …, a: …)` is refused, since `a`
 ## Relations
 
 ```
-relation SameRatio of Proving:
-    g = claim.0
-    h = claim.1
-    u = claim.2
-    v = claim.3
-    first = x * g
-    second = x * h
-    return bool::and(u == first, v == second)
+relation Zero of Opening:
+    nought = 0
+    zeros = (values[0] == nought and values[1] == nought and values[2] == nought
+        and values[3] == nought)
+    return if claim then zeros else false
 ```
 
 A relation says which witnesses are witnesses of a claim of a protocol. It is code of two parameters: the claim, which
@@ -472,11 +451,17 @@ is given something alone, has no relation in a text. A relation is not called, a
 ## Schemes
 
 ```
-scheme Rounds of Repeated:
-    relation = Valid
-    deployment = line(purpose = "\x02", format = 0):
-        line = transport 1 (slot = 1, hash = "sha2-256.mgf1")
-    goal soundness <= (line::queries + count) * (17 / 16 * (1 / (top + 1)))
+scheme Entry of Opening:
+    relation = Zero
+    deployment = line(purpose = "\x03", format = 0):
+        line = transport 1 (slot = 32, hash = "sha2-256.mgf1")
+        entries = tree 1 (digest = 32, hash = "sha2-256.mgf1")
+    lines = line::queries + 4
+    guess = (2 ^ 128 + 1) ^ 3 / 2 ^ 384 * (1 / 2 ^ 128)
+    hashes = entries::queries + 6
+    roots = line::queries * 2 + 2
+    collision = 1 / 2 ^ 256
+    goal soundness <= lines * guess + hashes * (3 * hashes + roots) * collision
     goal completeness <= 0
 ```
 
@@ -487,7 +472,7 @@ the name of one. Nothing else in the text speaks of a scheme.
 
 **The deployment** is data that the author chooses ([`Deployment`](../quod/Quod/Datum/Deployment.lean)). The carrier
 says how a proof reaches the verifier. With `transcript(format = 0)` the proof is the transcript, given whole. With
-`channel(format = 0)` the verifier hears the prover as it speaks. With `line(purpose = "\x02", format = 0)` the proof
+`channel(format = 0)` the verifier hears the prover as it speaks. With `line(purpose = "\x03", format = 0)` the proof
 is chunks, and the coins are drawn from a line that starts at the purpose. `format` is the profile in which values are
 written as bytes.
 
@@ -589,13 +574,10 @@ slots, or the code of what has no name, stand beside the description.
 
 A proof speaks of data in Lean and of no text. The data that a text gives is printed as a module of Lean that stands
 beside the text: the text [`linear.quod`](../quod/QuodTests/Cli/Linear/linear.quod) has its data in
-[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the
-[repeated round](../schemes/QuodSchemes/RepeatedRound/Datum.lean), of the
-[equal ratio over the line](../schemes/QuodSchemes/EqualRatioLine/Datum.lean), of the
-[equal ratio](../schemes/QuodSchemes/EqualRatio/Datum.lean), of the
-[signature of Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the
-[opened entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean), of the
-[equality of two logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean), of
+[`Datum.lean`](../quod/QuodTests/Cli/Linear/Datum.lean), and so have the texts of the [signature of
+Schnorr](../schemes/QuodSchemes/Schnorr/Datum.lean), of the [opened
+entry](../schemes/QuodSchemes/OpenedEntry/Datum.lean), of the [equality of two
+logarithms](../schemes/QuodSchemes/EqualLogarithm/Datum.lean), of
 [sum-check](../schemes/QuodSchemes/SumCheck/Datum.lean) and of two schemes of the tests,
 [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) and
 [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean). `just data` writes these modules, and
@@ -612,33 +594,30 @@ definitions, the protocols, the relations and the schemes give, of each sort in 
 | `check.code`, for a definition or a relation `check` | its code, with the declarations that it mentions |
 | `Round.description`, for a protocol `Round` | its description, with those that it mentions |
 | `check.linked`, `Round.linked` | the same with everything that it calls |
-| `Rounds.stages`, `Rounds.relation`, `Rounds.choices` and `Rounds.goals`, for a scheme `Rounds` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
-| `Rounds.numbers`, for a scheme with such numbers | the numbers that its goals read after the static naturals |
-| `Rounds.scheme` | the scheme, one record of these ([`Scheme`](../quod/Quod/Description/Scheme.lean)) |
+| `Entry.stages`, `Entry.relation`, `Entry.choices` and `Entry.goals`, for a scheme `Entry` | its stages and its relation with everything that they call, what it chooses of the deployment, and its goals |
+| `Entry.numbers`, for a scheme with such numbers | the numbers that its goals read after the static naturals |
+| `Entry.scheme` | the scheme, one record of these ([`Scheme`](../quod/Quod/Description/Scheme.lean)) |
 
 A definition that is `= given` has no code and so no data, and what calls it has no `.linked`. The head of the module
 names both. The lines with `use` and the names of types have no data of their own.
 
-The programs of the roles are no part of the module: the projection of the printed protocol gives them. The equal
-ratio over the line takes them from there in its module
-[`Generated`](../schemes/QuodSchemes/EqualRatioLine/Generated.lean), and the proofs of the scheme say what they do.
+The programs of the roles are no part of the module: the projection of the printed protocol gives them. The opened entry
+takes them from there in its module [`Generated`](../schemes/QuodSchemes/OpenedEntry/Generated.lean), and the proofs of
+the scheme say what they do.
 
 **The kernel ties the two.** A test of each text (of [`linear`](../quod/QuodTests/Cli/Linear/Text.lean), of
-[`row`](../quod/QuodTests/Cli/Row/Text.lean), of [`shapes`](../quod/QuodTests/Cli/Shapes/Text.lean), of the
-[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text.lean), of the
-[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text.lean), of the
-[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text.lean), of the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the
-[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean), of
+[`row`](../quod/QuodTests/Cli/Row/Text.lean), of [`shapes`](../quod/QuodTests/Cli/Shapes/Text.lean), of the [signature
+of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text.lean), of the [opened
+entry](../schemes/QuodSchemesTests/OpenedEntry/Text.lean), of the [equality of two
+logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text.lean), of
 [sum-check](../schemes/QuodSchemesTests/SumCheck/Text.lean), of
 [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and of
-[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean)) reads the file, and the kernel finds
-that under each of its names the text gives the values that the module declares there. The test also asks that the
-module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
-another value, or a value under another name, the test fails. That the data says what the text means is another
-question. Of the code of the definitions and the relations and of the programs of the protocols [it is
-proved](#what-a-text-says), and of the schemes it rests on the frontend.
+[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean)) reads the file, and the kernel finds that
+under each of its names the text gives the values that the module declares there. The test also asks that the module is,
+word for word, the one that is written from the text. So nothing rests on the printer: where it writes another value, or
+a value under another name, the test fails. That the data says what the text means is another question. Of the code of
+the definitions and the relations and of the programs of the protocols [it is proved](#what-a-text-says), and of the
+schemes it rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two
 changes build no test. One is of the file of the text alone. `just check` finds it with no build: it compares the
@@ -651,11 +630,10 @@ its text, `just data` leaves each file as it is.
 `just check` does not say whether a scheme fits a text that was changed and whose module was written again. The build of
 the scheme says it of what the proofs are about: the checks, the relation, the bounds and the numbers of the deployment.
 A goal takes a hash as a random function, so its proof does not read the name of the function that computes the hash. An
-instance has this name. Where the text names another, the module `Instance` of the repeated round does not build, nor
-that of the equal ratio over the line, nor the test of the instance of the opened entry. A change that the proofs take
-can also give other programs, as the exchange of two lines does that do not read each other, or another purpose where
-the scheme has its purpose from the text. The test that pins the digests of the scheme's programs refuses that
-(`QuodSchemesTests.<scheme>.Digest`).
+instance has this name. So where the text names another, a theorem at the digest of the instance does not build. A
+change that the proofs take can also give other programs, as the exchange of two lines does that do not read each other,
+or another purpose where the scheme has its purpose from the text. The test that pins the digests of the scheme's
+programs refuses that (`QuodSchemesTests.<scheme>.Digest`).
 
 ## The rules of a text
 
@@ -743,29 +721,26 @@ Of the frontend the module has the parser and nothing that comes after it. It ha
 of projection, and `just check` keeps it so.
 
 **The code means what the text says.** Each text of the repository has a theorem of this, `code_as_said`: the texts
-[`linear`, `row` and `shapes`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the
-[repeated round](../schemes/QuodSchemesTests/RepeatedRound/Text/Meaning.lean), the
-[equal ratio over the line](../schemes/QuodSchemesTests/EqualRatioLine/Text/Meaning.lean), the
-[equal ratio](../schemes/QuodSchemesTests/EqualRatio/Text/Meaning.lean), the
-[signature of Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the
-[opened entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean), the
-[equality of two logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean),
-[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean), and two schemes of the
-tests, [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and
-[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean). For the equal ratio over the line it is
+[`linear`, `row` and `shapes`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean), the [signature of
+Schnorr](../schemes/QuodSchemesTests/Schnorr/Text/Meaning.lean), the [opened
+entry](../schemes/QuodSchemesTests/OpenedEntry/Text/Meaning.lean), the [equality of two
+logarithms](../schemes/QuodSchemesTests/EqualLogarithm/Text/Meaning.lean),
+[sum-check](../schemes/QuodSchemesTests/SumCheck/Text/Meaning.lean), and two schemes of the tests,
+[`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) and
+[`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean). For the equality of two logarithms it is
 the first of the two theorems that follow:
 
 ```lean
-theorem code_as_said : Says equal_ratio_line.vocabulary textRecords
-    (file_characters% "../../../QuodSchemes/EqualRatioLine/equal_ratio_line.quod") [
+theorem code_as_said : Says equal_logarithm.vocabulary textRecords
+    (file_characters% "../../../QuodSchemes/EqualLogarithm/equal_logarithm.quod") [
       ⟨.definition key% "check", check.linked⟩,
       ⟨.live key% "Exchange" [key% "P"],
-        Exchange.linked.roleProgram? equal_ratio_line.vocabulary (.live [0])⟩,
+        Exchange.linked.roleProgram? equal_logarithm.vocabulary (.live [0])⟩,
       ⟨.live key% "Exchange" [key% "P", key% "V"],
-        Exchange.linked.roleProgram? equal_ratio_line.vocabulary (.live [0, 1])⟩,
-      ⟨.heard key% "Exchange", Exchange.linked.hearer? equal_ratio_line.vocabulary⟩,
-      ⟨.decision key% "Exchange", Exchange.linked.roleProgram? equal_ratio_line.vocabulary .decide⟩,
-      ⟨.definition key% "SameRatio", SameRatio.linked⟩] := by
+        Exchange.linked.roleProgram? equal_logarithm.vocabulary (.live [0, 1])⟩,
+      ⟨.heard key% "Exchange", Exchange.linked.hearer? equal_logarithm.vocabulary⟩,
+      ⟨.decision key% "Exchange", Exchange.linked.roleProgram? equal_logarithm.vocabulary .decide⟩,
+      ⟨.definition key% "SameLogarithm", SameLogarithm.linked⟩] := by
   text_says
 
 theorem each_has_arguments : code_as_said.withoutArguments 1 = [] := by kernel_rfl
@@ -851,8 +826,7 @@ gives it, and each operation that the text asks is the same one of the larger vo
 [`Semantics/Over`](../demonstrandum/Demonstrandum/Semantics/Over.lean). Of the scheme the kernel decides that its record
 makes the two, that the catalogue has the declarations of the text and gives it the same operators, and that the theorem
 of the text has the lines. A [test](../schemes/QuodSchemesTests/Record/Said.lean) has this of each scheme that the
-library publishes: of those of the text of sum-check and of the repeated round, at every size at which the record makes
-an instance.
+library publishes: of those of the text of sum-check, at every size at which the record makes an instance.
 
 The law does not say that the choices of the record, the numbers in its bounds and its goals are those of the text. The
 test of the [data of a text](#the-data-of-a-text) compares them with what the frontend makes of it. What a deployment
@@ -860,10 +834,10 @@ makes of the programs stands in no text, and the law says nothing of it.
 
 A text says one thing of a subject: two programs that mean it take arguments of the same types and are one process at
 each, at static naturals that both take (`SaysAt.unique`). That matters for the relation, since what it says does not
-show in what a record makes: with a relation that always holds, the record of the repeated round makes the same instance
+show in what a record makes: with a relation that always holds, the record of the opened entry makes the same instance
 and the same prover. The test shows that this record is not of the text. Nor do the operators of a unit show there: at a
-catalogue whose records say none, the record of the equal ratio makes the same two, and they are not made as its text
-says.
+catalogue whose records say none, the record of the equality of two logarithms makes the same two, and they are not made
+as its text says.
 
 **What the theorem does not say.** Of some of these limits the tests have
 [a case](../demonstrandum/DemonstrandumTests/Text/Statement.lean).
@@ -914,10 +888,10 @@ An expression gives what literals, the functions in use and the definitions of t
 - A sequence that is written out has an item: `[]` is no expression, and a value of the type `[t; 0]` is what a
   definition of the text gives, by a loop of no rounds. Its items have one type, so `[[1], [1, 2]]` is refused.
 
-So the claim of the repeated round has an expression, `true` or `false`, and its witness, an index, has none. The claim
-of a protocol that takes two elements of the field of `arithmetic` has one, such as `(field::of(3), field::of(5))`. A
-claim with an element of the group of `prime_group`, or with a scalar of it, has none.
-[`just path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
+So the claim of the opened entry has an expression, `true` or `false`, and so has its witness, such as `[0, 0, 0, 0]`.
+The claim of a protocol that takes two elements of the field of `arithmetic` has one, such as `(field::of(3),
+field::of(5))`. A claim with an element of the group of `prime_group`, or with a scalar of it, has none. [`just
+path`](#from-a-text-to-a-verdict-and-its-theorems) reads a claim and a witness as such expressions, and takes the
 [canonical bytes](proof-bytes.md#values) of a value that has none, as `erat` does of each. It takes them from a file as
 well.
 
@@ -928,7 +902,7 @@ are the file, the scheme, the static naturals as a text has them, with a comma b
 the claim and the witness:
 
 ```sh
-just path schemes/QuodSchemes/RepeatedRound/repeated_round.quod Rounds 2,255 true '"\xc8\x01"'
+just path schemes/QuodSchemes/OpenedEntry/opened_entry.quod Entry - true '[0, 0, 0, 0]'
 ```
 
 The text is read as `just data` reads it. The deployment that it chooses is closed at the library, and the verifier and
@@ -940,7 +914,7 @@ there with the naturals that it is taken at.
 
 The claim and the witness are [values beside the text](#a-value-beside-a-text). Where no expression gives a value, as
 is so of an index, of an element of a group and of what holds one of these, it is written as its canonical bytes, an
-expression of the type `bytes`: the witness above is 200, of the type `index<256>`. `just path` with no words says how a
+expression of the type `bytes`: `"\xc8\x01"` is 200, of the type `index<256>`. `just path` with no words says how a
 value of each type is written. Or the word is `@` and the path of a file, which has the [canonical
 bytes](proof-bytes.md#values) of the value and nothing else. A file of more than 64 MiB is not read. The words of a
 command can be read by others on the same computer, so a witness that is a secret is to be in a file that they cannot
@@ -949,8 +923,8 @@ read.
 | The code of the exit | Where |
 |---|---|
 | 0, proved | both verdicts accept the proof, and for every goal that the text states of the scheme a theorem publishes it of this instance |
-| 1, incomplete | both verdicts accept the proof, and no theorem publishes some goal, as with a smaller bound or at static naturals at which a premise does not hold, or the scheme states no goal |
-| 2, refused | nothing is run: the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, a natural in one of them is too long, or their types and that of the transcript are too large |
+| 1, incomplete | both verdicts accept the proof, and no theorem publishes some goal, as with a smaller bound, or the scheme states no goal |
+| 2, refused | nothing is run: the words are not those of the command, the text, the naturals, the claim or the witness is refused, the scheme has no instance, the relation does not hold of the claim and the witness, a natural in one of them is too long, or their types and that of the transcript are too large |
 | 3, failed | anything else: a build that fails, the native tool gives no proof that it accepts where the relation holds, the two verdicts differ, and then both are said, or Lean is not done in time |
 
 The output has a line that begins with `proved:` or with `incomplete:` where the code is 0 or 1. Where it is 2 or 3 the
@@ -958,34 +932,27 @@ errors say why. Where the command does not start, `just` ends with a code of its
 `bash`. So take a scheme as incomplete where the line `incomplete:` says so.
 
 **Which theorem is taken.** The library's theorems that state `GoalPublished` are read from Lean, with their proofs.
-Some are about one instance. Others are about the instance at every size: they are over as many naturals as the scheme
-has static ones, in the same order, and may have premises. Each is the static natural itself, or counts it from another
-start, as `n` does where the instance is that of `n + 1` rounds. A program decides each premise where the instance is
-that of the scheme, and where all hold the theorem is taken there. That a number is a prime is decided at once for the
-primes in [`QuodLibrary/Arithmetic/Primes.lean`](../library/QuodLibrary/Arithmetic/Primes.lean) and for nearly every
-number that is none (`Primes.decided`). Any other is tried by the numbers below its root, so at a large prime that the
-library does not have the command ends at its wait. In
-[`QuodSchemes/RepeatedRound/Published.lean`](../schemes/QuodSchemes/RepeatedRound/Published.lean) `sound_goal` is over
-the rounds and the largest challenge and asks that `17 * count < 16 * (top + 1)`, and `sound_bytes_goal` is about the
-released instance alone. Those about one instance are looked at first.
+Some are about one instance. Others are about the instance at every size: they are over the static naturals of the
+scheme, in their order, and may have premises. A program decides each premise at the naturals that the command is given,
+and where all hold the theorem is taken there.
 
 A theorem publishes a goal of the scheme where its instance, its relation and its goal with the bound are equal as data
 to those of the text, and for completeness its prover too (`published_of_proved`, in `QuodSchemesTests.Support.Path`).
 Soundness holds whatever the prover is. A text with a smaller bound, with another relation or with another prover can
 have the same instance. So where a goal has no theorem, the command names those about this instance that are near, each
-with what is another in it, or with the premise that does not hold and the naturals that it is decided at. A theorem at
-every size whose instance is over a premise is named only where the relation is the same. With another relation its
-premise is not decided, since that may take too long at the naturals of another scheme.
+with what is another in it. A theorem at every size is named only where the relation is the same. With another relation
+its premises are not decided, since that may take too long at the naturals of another scheme.
 
 **Which theorem is not found.** One that says a goal in other words, as one at the digest of the instance does, or one
-that says it through a definition. One that has a premise which no program decides, as those of the equal ratio over the
-line at every width have, or that is over something else than naturals, a prover and premises. One that rests on an
-axiom beside `propext`, `Classical.choice` and `Quot.sound`, as one with a hole in its proof does, or that has a premise
-which is decided by what rests on such an axiom. One whose naturals are not as many as the static ones of the scheme,
-stand in another order, or are neither these nor counts of them from another start, as the natural of a theorem about
-`2 * n` rounds is. And one that counts from another start and whose instance is over a premise. The test of the repeated
-round names the theorems of the library that state a goal and have such a premise, such an argument or such an axiom. So
-where a goal is incomplete, this list has no theorem for it, and no more is said.
+that says it through a definition. One that has a premise which no program decides, or that is over something else than
+naturals, a prover and premises. One whose relation or whose goal is over any of these. One that rests on an axiom
+beside `propext`, `Classical.choice` and `Quot.sound`, as one with a hole in its proof does, or that has a premise which
+is decided by what rests on such an axiom. And one whose naturals are not the static ones of the scheme in their order,
+such as a theorem about `2 * n` rounds that is over `n`. Where it is over as many, it is taken at the static naturals as
+they stand, so one that has two of them exchanged is found where the two are equal. The tests of the opened entry have a
+theorem with such a premise, one with such an argument, one over its relation, one over its goal and one on such an
+axiom, and ask that the library has none. So where a goal is incomplete, this list has no theorem for it, and no more is
+said.
 
 **The bound in numbers.** Under the theorem of a goal stands how large its bound is at these static naturals: where a
 player asks at most 2^64, and where it asks at most 2^80, queries of each class that the bound reads, of all these
@@ -1001,22 +968,22 @@ The bound is computed with nothing rounded, and lies between two powers of two w
 one is above 2^-192. That the bound of the theorem lies there, and that nothing else which the command can compute is
 true of it, is proved (`boundOf_holds` and `Magnitude.Holds.unique`, in `QuodSchemesTests.Support.Bound`). Nothing is
 proved of the words that it makes of that, which tests compare with examples. A bound above 1 says nothing of a
-probability, and `above 1` stands there. So it does for the repeated round, whose coin is a byte. Where a product or a
-power in the bound is estimated at more than 2^20 bits, from the bits of its factors or of its base, it is not computed
-and the line says so: a bound of `1 / 2 ^ n` has a number for `n` up to 524,288. A goal that no theorem publishes has no
-such line.
+probability, and `above 1` stands there. Where a product or a power in the bound is estimated at more than 2^20 bits,
+from the bits of its factors or of its base, it is not computed and the line says so: a bound of `1 / 2 ^ n` has a
+number for `n` up to 524,288. A goal that no theorem publishes has no such line.
 
 **How large a scheme it runs.** The types of the claim, the witness and the transcript have at most 65,536 parts
-together at the static naturals, a sequence with one for each item: the repeated round has four for each round. A larger
-one is refused before anything is made for its rounds. How large the numbers are that these types have there is not
-asked, nor is the setting of a deployment. So at the type `index<2 ^ n>` and an `n` of eleven digits, or at a `slot` of
-eleven digits, Lean ends and the code is 3. Lean is slow at the largest size, since it hashes the claim and what
-was said again for each block of coins: it took a minute and a half for the verdict on 4,095 repeated rounds. The
-command waits 600 seconds until Lean has read the claim and the witness and asked the relation of them, as long again
-for its verdict, and as long again until it has found the theorems and computed their bounds. Another number of seconds
-can stand as a last word, and near the largest size one has to: Lean had no verdict on 16,000 repeated rounds in 600
-seconds. Where Lean is not done, the command fails and says so, whatever the native verdict is. How long the native tool
-takes is not bounded. The native tool is given a limit on the bytes of a file and of a value, which stands in the line
+together at the static naturals, a sequence with one for each item, so sum-check of a table has one for each entry of
+the table and more. A larger one is refused before anything is made for its rounds. How large the numbers are that these
+types have there is not asked, nor is the setting of a deployment. So at the type `index<2 ^ n>` and an `n` of eleven
+digits, or at a `slot` of eleven digits, Lean ends and the code is 3. Lean is slow at the largest size, since it hashes
+the claim and what was said again for each block of coins.
+[`just measure-lean`](development.md#programs-written-by-hand) measures its verdicts. The command waits 600 seconds
+until Lean has read the claim and the witness and asked the relation of them, as long again for its verdict, and as long
+again until it has found the theorems and computed their bounds. Another number of seconds can stand as a last word, and
+near the largest size one has to: a verdict of Lean on the tree of products at 15 variables takes more than 600 seconds.
+Where Lean is not done, the command fails and says so, whatever the native verdict is. How long the native tool takes is
+not bounded. The native tool is given a limit on the bytes of a file and of a value, which stands in the line
 `accepted:`. By itself it has one of 1 MiB, so for a larger claim `erat verify` is to be given one too. Lean reads the
 proof as it reads a file of the caller: where it has more than 64 MiB, the command fails.
 
@@ -1034,11 +1001,11 @@ number. With a loop of 4,194,304 such rounds in what the verifier checks, the co
 there. It says the digests and the theorems as `just path` does, ends with the same codes, and runs nothing:
 
 ```sh
-just instance schemes/QuodSchemes/RepeatedRound/repeated_round.quod Rounds 3,255 rounds-3
+just instance schemes/QuodSchemes/SumCheck/sum_check.quod Table 2,3 table-2-3
 ```
 
 To the folder it writes what [`erat`](development.md#the-native-side) reads of the instance and of its prover, so
-`erat prove`, `erat verify` and `erat show` take it as `--release rounds-3`. Its list of theorems has no line, since a
+`erat prove`, `erat verify` and `erat show` take it as `--release table-2-3`. Its list of theorems has no line, since a
 line there names a theorem at a digest, and the theorems that are found here state goals. So `erat check` refuses the
 folder. The transcript alone is to have at most 65,536 parts, and the claim and the witness can be larger. The command
 waits 600 seconds until Lean has made the instance, and as long again for the theorems and their bounds. Here too
@@ -1053,13 +1020,12 @@ again. So "proved" rests on these two as well, in the tree that the command runs
 
 Whether the instance, the relation and the goal are those of a theorem, and whether its premises hold, is decided by
 Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals
-that stand there: at 2,255, 3,255, 8,7 and 0,255 for the text of the repeated round, at 2,2 for `Table`, at 2 for `Tree`
-and at 1,1 for `CircuitAt` and for `Circuit` of the text of sum-check, and for the texts of the equal ratio over the
-line and of the opened entry, which have none (the module `Path` of each). At other naturals, and for the equality of
-two logarithms, "proved" rests on the evaluator alone. It computes the bounds in numbers too, and in the tests the
-kernel computes those of the three texts that have no static natural. For a definition the evaluator can run other code:
-where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone names it
-(`implemented_by`, `extern`), which `just check` refuses.
+that stand there: at 2,2 for `Table`, at 2 for `Tree` and at 1,1 for `CircuitAt` and for `Circuit` of the text of
+sum-check, and for the text of the opened entry, which has none (the module `Path` of each). At other naturals, and for
+the equality of two logarithms, "proved" rests on the evaluator alone. It computes the bounds in numbers too, and in the
+tests the kernel computes those of the two texts that have no static natural. For a definition the evaluator can run
+other code: where a theorem says that the two are equal (`csimp`), which the kernel checks, and where an attribute alone
+names it (`implemented_by`, `extern`), which `just check` refuses.
 
 **What "proved" does not say.** The goals that are proved are those that the text states. Of a property that it states
 no goal of, nothing is claimed: a text with one goal alone, soundness or completeness, is proved by this one. The

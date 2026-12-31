@@ -120,13 +120,10 @@ The verifier accepts at most as often as the theory accepts the proof on the lin
 no hole. The commit, the check of a path and the siblings of a position of the binary hash tree are
 those of the theory's tree (`treeCommit_law`, `treeCheck_law`, `presentMeaning`).
 
-That the program of the speaking group of the repeated
-round passes its hearer and decision with no error, at every count of rounds and top value, is
-proved (`speaker_passes`), from the bound of its prover against
-the rounds heard in turn, and rests on no hole. That a block of slots is within the bias of a slot to the
-power of the capacity of uniform coins is proved (`slotDraw_within`), and so is the bias of a slot
-of bytes, whose coin is the residue of its bytes (`slotCoin_within`); the goal of soundness of
-a scheme deployed over the line and its goal of completeness rest on none of these.
+That a block of slots is within the bias of a slot to the power of the capacity of uniform coins is
+proved (`slotDraw_within`), and so is the bias of a slot of bytes, whose coin is the residue of its
+bytes (`slotCoin_within`); the goal of soundness of a scheme deployed over the line and its goal of
+completeness rest on none of these.
 
 That no path of the meaning of code that the check of totality admits ends
 with a stop, at any reply, is proved (`meaning_neverStops`), and with it the totality of an

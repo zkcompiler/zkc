@@ -2,7 +2,7 @@ module
 
 public meta import Demonstrandum.Semantics.Logged
 public meta import QuodSchemes.OpenedEntry.Spec
-public meta import QuodSchemes.RepeatedRound.Spec
+public meta import QuodSchemes.SumCheck.Datum
 public meta import QuodSchemesTests.Support.Tested
 public meta import QuodTests.Support.NativeCommand
 
@@ -82,9 +82,10 @@ def blocks (scheme : CheckedScheme) : Option (List Block) :=
   | some [(1, [.bounded 4, .bounded 4, .bounded target])] => target == 2 ^ 128
   | _ => false
 
--- The repeated round draws a natural after each of its messages.
-#guard match blocks (QuodSchemes.RepeatedRound.scheme 2 255) with
-  | some [(1, [.bounded 256]), (2, [.bounded 256])] => true
+-- Sum-check draws an element of the field after each of its messages, one for each variable.
+#guard match blocks (QuodSchemes.SumCheck.Table.scheme.checkedAt [2, 2]) with
+  | some [(1, [.primitive first]), (2, [.primitive last])] =>
+    first == key% "field" && last == key% "field"
   | _ => false
 
 /-! ## A run -/

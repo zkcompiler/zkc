@@ -2,13 +2,11 @@ module
 
 import QuodTests.Cli.Row.Datum
 import QuodTests.Cli.Shapes.Datum
-import QuodSchemes.EqualLogarithm.Datum
-import QuodSchemes.EqualRatio.Datum
-import QuodSchemes.EqualRatioLine.Datum
+import QuodSchemes.EqualLogarithm.Published
 import QuodSchemes.OpenedEntry.Datum
-import QuodSchemes.RepeatedRound.Datum
 import QuodSchemes.Record.OverLine
-import QuodSchemesTests.EqualRatioLine.Record
+import QuodSchemes.SumCheck.Author.Given
+import QuodSchemes.SumCheck.Datum
 
 /-!
 # What is decided of a record over the line, part by part
@@ -32,15 +30,23 @@ be decided of these beside it is what the proofs of `QuodSchemes.Record.OverLine
 Three of these records name an oracle message, and a deployment over the line alone holds no kind of
 one. Where a deployment holds the kind, a verifier may hear such a message, and no claim has one
 (`held`); a relation may have one as its witness (`QuodSchemesTests.Record.Instance`,
-`holding_made`).
+`holding_made`). In two others the verifier asks a hash that the deployment does not have, or the
+prover is said to ask it. Where a deployment has it their protocols pass their check
+(`asked_beside`).
+
+Two things are the word of what makes provers: whether a slot has room for a coin (`room_by_word`),
+and what the prover is (`prover_by_word`). So a theorem that speaks of one of them has the premise
+that this holds the line's unit under its name (`deployed_of_overLine`,
+`Quod.Datum.Scheme.prover_of_made`). **The theorem of soundness speaks of neither**, so it holds of
+an instance that there is only where that word is not true (`narrow_sound`). The theorem of
+completeness has the premise, which fails there (`not_listed`).
 
 Most of the records have a protocol of a text in them: one of the test text `shapes.quod`, whose
-protocols have each one coin and one form that something refuses, or the protocol of the equal ratio
-whose verifier asks a hash. Projection writes the programs of each. A text gives a relation only of
-its protocol, so a record with another relation is no record of a text; what is decided is decided
-of records. Such a relation is written here as code that reads neither the claim nor the witness
-(`relating`). The relation of each record is checked code at its own vocabulary, but for the one
-that is named for this (`relations_checked`).
+protocols have each one coin and one form that something refuses. Projection writes the programs of
+each. A text gives a relation only of its protocol, so a record with another relation is no record
+of a text; what is decided is decided of records. Such a relation is written here as code that reads
+neither the claim nor the witness (`relating`). The relation of each record is checked code at its
+own vocabulary, but for the one that is named for this (`relations_checked`).
 
 That the hearer, the decision and the program that speaks of a record are the programs of its
 protocol is no part of a check either: it follows from making the instance
@@ -53,8 +59,6 @@ namespace QuodSchemesTests.Record.Checks
 open Demonstrandum Demonstrandum.Source Quod.Datum QuodTests.Cli.Shapes
 open QuodSchemes QuodSchemes.OverLine
 open QuodLibrary (catalogue provers)
-
-set_option maxRecDepth 100000
 
 /-! ## The lists -/
 
@@ -99,15 +103,18 @@ theorem plainGoal_parts (goal : Goal Resolved) (property : Key) :
 
 /-! ## The records -/
 
-/-- The record of the equal ratio over the line. -/
-abbrev ratio : Scheme := EqualRatioLine.Line.scheme
+/-- The record of the equality of two logarithms. -/
+abbrev logarithms : Scheme := EqualLogarithm.Line.scheme
 
-/-- **The plain record**: the plain protocol of the test text and its relation, with what the equal
-ratio chooses of the deployment. -/
+/-- The record of sum-check, over tables. -/
+abbrev table : Scheme := SumCheck.Table.scheme
+
+/-- **The plain record**: the plain protocol of the test text and its relation, with what sum-check
+chooses of the deployment. -/
 def plain : Scheme where
   stages := [Plain.linked]
   relation := Kept.linked
-  choices := ratio.choices
+  choices := table.choices
   numbers := []
   goals := []
 
@@ -116,11 +123,11 @@ def makes (text : Scheme) (naturals : List Nat) (catalogue : Catalogue := catalo
     (provers : Provers := provers) : Bool :=
   (text.made naturals catalogue provers).isSome
 
-/-- **The records of the texts pass every part**: the plain one, the equal ratio, the equality of
-two logarithms and the repeated round. -/
-example : [plain, ratio, EqualLogarithm.Line.scheme, RepeatedRound.Rounds.scheme].map
-      (fun text => (deploymentParts catalogue text.choices, speakerParts text)) =
-    List.replicate 4 ([true, true, true], [true, true]) := by decide +kernel
+/-- **The records of the texts make an instance and pass every part**: the plain one, the equality
+of two logarithms, and sum-check at two columns and eight rows. -/
+example : [(plain, []), (logarithms, []), (table, [2, 3])].map (fun (text, naturals) =>
+      (makes text naturals, deploymentParts catalogue text.choices, speakerParts text)) =
+    List.replicate 3 (true, [true, true, true], [true, true]) := by decide +kernel
 
 /-! ## The deployment -/
 
@@ -148,9 +155,9 @@ def asked : CatalogueUnit where
 /-- The plain record over another carrier. -/
 def over (carrier : Carrier) : Scheme := { plain with choices := { plain.choices with carrier } }
 
-/-- The use of a transport at some arguments, as the equal ratio has it at a slot of 64 bytes. -/
+/-- The use of a transport at some arguments, as sum-check has it at a slot of 64 bytes. -/
 def line (sizes : List Nat) (unit : UnitName := QuodLibrary.Transport.record.name) : Carrier :=
-  .line [4] ⟨key% "line", unit, sizes, [.named key% "sha2-256.mgf1"]⟩
+  .line [6] ⟨key% "line", unit, sizes, [.named key% "sha2-256.mgf1"]⟩
 
 /-- The plain record that uses the tree of hashes beside the line. -/
 def beside : Scheme :=
@@ -176,15 +183,16 @@ theorem deployment_alone :
 /-- The hash of the line, at the slot and the capacity of the plain record. -/
 abbrev hash : OperationDecl := QuodLibrary.Transport.hash 64 1
 
-/-- The plain protocol with a role that is said to ask the hash of the line: the prover, which is
-the role 0, or the verifier. What a role is said to ask is an upper bound, so the protocol passes
-its check: neither asks anything. -/
-def asking (role : Nat) : ResolvedDescription :=
+/-- The plain protocol with a role that is said to ask an operation, the hash of the line where no
+other is named: the prover, which is the role 0, or the verifier. What a role is said to ask is an
+upper bound, so the protocol passes its check: neither asks anything. -/
+def asking (role : Nat) (operation : OperationDecl := hash) : ResolvedDescription :=
   let signature := Plain.description.signature
   .mk { Plain.description with
-    vocabulary := { Plain.description.vocabulary with operations := [hash] }
+    vocabulary := { Plain.description.vocabulary with operations := [operation] }
     signature := { signature with
-      roles := signature.roles.modify role ({ · with own := ⟨[hash.key], []⟩ }) } } 0 [] [] [] [] []
+      roles := signature.roles.modify role ({ · with own := ⟨[operation.key], []⟩ }) } }
+    0 [] [] [] [] []
 
 /-- **Each part of the program that speaks refuses by itself a record that makes an instance**: one
 whose relation has a witness of another type than what the program is given, and one whose prover
@@ -204,12 +212,12 @@ theorem made_of_goals (text : Scheme) (goals : List (Goal Resolved)) (naturals :
     ({ text with goals } : Scheme).made naturals catalogue provers =
       text.made naturals catalogue provers := rfl
 
-/-- **Each part of the form of a goal refuses by itself**: the goal of soundness of the equal ratio
-as one of completeness, with a reduction to a problem, and with an algorithm. -/
+/-- **Each part of the form of a goal refuses by itself**: the goal of soundness of the equality
+of two logarithms as one of completeness, with a reduction to a problem, and with an algorithm. -/
 theorem goal_alone :
-    let goal := ratio.goals[(⟨0, Nat.zero_lt_two⟩ : Fin ratio.goals.length)]
+    let goal := logarithms.goals[(⟨0, Nat.zero_lt_two⟩ : Fin logarithms.goals.length)]
     let algorithm : Constructed Resolved :=
-      ⟨key% "rewind", ratio.relation, .natural (.literal 1), .natural (.literal 0)⟩
+      ⟨key% "rewind", logarithms.relation, .natural (.literal 1), .natural (.literal 0)⟩
     goalParts goal Property.soundness = [true, true, true] ∧
       [goalParts goal Property.completeness,
         goalParts { goal with reductions := [⟨algorithm, key% "problem", []⟩] } Property.soundness,
@@ -247,6 +255,24 @@ def counts : Body := .mk [.compute .nat (.natural (.literal 1))] 0
 /-- **A relation of a claim and a witness of two types** that holds of every two. -/
 def relating (claim witness : Ty) : Resolved := relation 0 [claim, witness] .bool holds
 
+/-- The hash of a leaf of the tree that a record has beside the line (`beside`). -/
+abbrev leaf : OperationDecl := QuodLibrary.HashTree.leafHash key% "tree" 32
+
+/-- **The plain protocol with a verifier that asks this hash** in what it decides: it asks it at no
+bytes, and accepts whatever the answer is. -/
+def hashing : ResolvedDescription :=
+  let check := relation 0 [field] .bool (.mk [.compute .bytes (.bytes .empty),
+    .op (QuodLibrary.Digest.digest 32) leaf.key ⟨[], []⟩ [0], .compute .bool (.boolean true)] 0)
+    [leaf]
+  let signature := Plain.description.signature
+  .mk { Plain.description with
+    vocabulary := { Plain.description.vocabulary with operations := [leaf] }
+    slots := [check.source.signature]
+    signature := { signature with decisionInterface := ⟨[leaf.key], []⟩ }
+    body := .mk [.coin 1 field, .tell 0 [] [3], .shared (.compute (.tuple []) (.tuple []))]
+      [0, 0, 0] }
+    0 [] [] [(check, [])] [] []
+
 /-- The plain protocol with static naturals of its own and of what surrounds it, beside a relation
 that takes some. -/
 def sized (own surrounding related : Nat) : Scheme :=
@@ -258,7 +284,7 @@ def sized (own surrounding related : Nat) : Scheme :=
 /-- **Records that make an instance**, each with its static naturals: every one under `refused`
 differs from one of these in one thing. -/
 def accepted : List (Scheme × List Nat) :=
-  [(plain, []), (ratio, []), (RepeatedRound.Rounds.scheme, [2, 255]),
+  [(plain, []), (logarithms, []), (sized 2 0 2, [2, 255]),
     ({ plain with relation := relating field field }, []), (sized 0 0 0, []), (sized 1 0 1, [7]),
     ({ plain with stages := [asking 0] }, [])]
 
@@ -267,14 +293,15 @@ the static naturals. -/
 def refused : List (String × Scheme × List Nat) :=
   [("two protocols", { plain with stages := plain.stages ++ plain.stages }, []),
     ("a static natural that the scheme does not take", plain, [7]),
-    ("one, where the scheme takes two", RepeatedRound.Rounds.scheme, [2]),
+    ("one, where the scheme takes two", sized 2 0 2, [2]),
     ("one, where the protocol takes none", sized 0 0 1, [7]),
     ("one, where the relation takes none", sized 1 0 0, [7]),
     ("one that the protocol takes for what surrounds it", sized 0 1 1, [7]),
     ("none, where the protocol takes one for what surrounds it", sized 0 1 0, []),
     ("a protocol that gives a result", { plain with stages := [Giving.linked] }, []),
-    ("the relation of another protocol", { plain with relation := ratio.relation }, []),
-    ("a relation of four parameters", { ratio with relation := EqualRatioLine.check.linked }, []),
+    ("a relation of a claim of another type", { plain with relation := relating .bool field }, []),
+    ("a relation of four parameters",
+      { logarithms with relation := EqualLogarithm.check.linked }, []),
     ("a relation that gives a number",
       { plain with relation := relation 0 [field, field] .nat counts }, []),
     ("a relation that is no checked code: it gives its claim for a Boolean",
@@ -294,7 +321,9 @@ def refused : List (String × Scheme × List Nat) :=
     ("a verifier that is said to ask the hash of the line",
       { plain with stages := [asking 1] }, []),
     ("a verifier that asks a hash that the deployment does not have",
-      { ratio with stages := [EqualRatio.Proving.linked] }, []),
+      { plain with stages := [hashing] }, []),
+    ("a prover that is said to ask a hash that the deployment does not have",
+      { plain with stages := [asking 0 leaf] }, []),
     ("a slot with no room for the coin", over (line [1]), []),
     ("a slot of no bytes", over (line [0]), []),
     ("a transport with no slot", over (line []), []),
@@ -313,6 +342,23 @@ theorem refused_none :
       refused.map (fun (_, text, naturals) =>
           (makes text naturals, overLine catalogue text.choices)) =
         List.replicate refused.length (false, true) := by decide +kernel
+
+/-- Whether the protocols of a record pass their check at the declarations of its deployment, and
+whether it makes an instance. -/
+def passes (text : Scheme) (catalogue : Catalogue) : Bool × Bool :=
+  ((catalogue.assembly text.choices (text.capacity [])).any fun declared =>
+      text.stages.all (CheckedScheme.stageAdmitted declared.1), makes text [] catalogue)
+
+/-- **Neither protocol with this hash passes its check where the deployment does not have it**, and
+both do where a tree beside the line has it, at a catalogue that has the tree for a protocol. There
+the record whose prover may ask it makes an instance. The one whose verifier asks it makes none
+there either: what a verifier over the line asks is the hash of the line and what checks a
+commitment (`QuodLibrary.Transport.asks_of_wraps`). -/
+theorem asked_beside :
+    [asking 0 leaf, hashing].map (fun stage =>
+      (passes { plain with stages := [stage] } catalogue,
+        passes { beside with stages := [stage] } (asked :: catalogue))) =
+    [((false, false), (true, true)), ((false, false), (true, false))] := by decide +kernel
 
 /-- **The relation of each is checked code by itself**, at its own vocabulary, but that of the one
 that is named for it. -/
@@ -336,17 +382,133 @@ theorem held :
         { plain with stages := [Handed.linked], relation := Held.linked }, plain].map
       (fun text => makes (holding text) []) = [true, false, false] := by decide +kernel
 
+/-! ## What makes the provers -/
+
+/-- What makes provers of the line as the library has it, at a change of the purpose that a prover
+is made at, and saying where `every` is true that a coin of every type is drawn. -/
+def making (purpose : List UInt8 → List UInt8) (every : Bool) : ProvingUnit where
+  record := QuodLibrary.Transport.record
+  runs use capacity := (QuodLibrary.Transport.proving.runs use capacity).map fun placed =>
+    { placed with proves := placed.proves.map fun proves =>
+      { prover := fun whole uses given => proves.prover whole uses (purpose given)
+        decodes := fun sizes type => every || proves.decodes sizes type } }
+  lawful use capacity _ runs := by
+    obtain ⟨own, given, rfl⟩ := Option.map_eq_some_iff.mp runs
+    have lawful := QuodLibrary.Transport.proving.lawful use capacity own given
+    exact
+      { commits := lawful.commits
+        alone := fun _ here => by
+          obtain ⟨said, is, rfl⟩ := Option.map_eq_some_iff.mp here
+          exact fun whole uses given => lawful.alone said is whole uses (purpose given)
+        asks := fun _ here => by
+          obtain ⟨said, is, rfl⟩ := Option.map_eq_some_iff.mp here
+          exact fun whole uses given => lawful.asks said is whole uses (purpose given) }
+
+/-- **Whether a slot has room for a coin is the word of what makes provers.** The record whose slot
+has no room for its coin makes an instance beside one that says of the line that it draws every
+coin, and none beside the same one that says what the line does. -/
+theorem room_by_word : [true, false].map (fun every =>
+    makes (over (line [1])) [] catalogue [making id every]) = [true, false] := by decide +kernel
+
+/-- **Sum-check of a table over the residues of 17**, at slots of one byte, with the error of the
+two: one element in 17 passes at a coin, and a slot is out by one part in 16. -/
+def narrow : Scheme :=
+  { table with
+    choices := { table.choices with
+      carrier := line [1]
+      uses := [⟨key% "arithmetic", QuodLibrary.Arithmetic.record.name, [17, 1], []⟩] }
+    goals := [{
+      property := Property.soundness
+      construction := none
+      reductions := []
+      error := .mul (.add (.count key% "line.queries") (.ratio (.parameter 1) (.literal 1)))
+        (.ratio (.literal 1) (.literal 16)) }] }
+
+/-- One byte does not reduce to such an element, so this too has an instance by that word alone. -/
+theorem narrow_by_word : [true, false].map (fun every =>
+    makes narrow [1, 1] catalogue [making id every]) = [true, false] := by decide +kernel
+
+instance : Fact (Nat.Prime 17) := ⟨by decide⟩
+
+/-- The relation of a table of one column and two rows with a sum, over the residues of 17. -/
+abbrev Adds (claim : (Fin (2 ^ 1) → Fin 1 → ZMod 17) × ZMod 17 × Unit) (known : Unit) : Prop :=
+  SumCheck.Author.Table.Related 1 1 claim known
+
+/-- What is given for its soundness: the evidence of the text, which is over every field. -/
+noncomputable def given : Soundness narrow 1 17 1 [1, 1]
+    (claim := SumCheckRules.Table.claim 1 1) (witness := SumCheckRules.Table.witness) Adds
+    ((1 : Nat) / (17 : Nat)) where
+  over := by decide +kernel
+  takes := (parametersAt_tidy _ _).trans rfl
+  described := SumCheck.Sum.linked
+  last := rfl
+  computes together stated known :=
+    (SumCheckRules.Table.relates (meant together) 1 1 stated known).trans
+      (SumCheck.Author.adds_iff (F := ZMod 17) 1 1 stated known)
+  output := .tuple []
+  proof together _ _ := ((SumCheck.Author.sumEvidence (noAnswers together) 1 1).change
+    (fun stated related =>
+      ⟨(), (SumCheck.Author.adds_iff (F := ZMod 17) 1 1 stated ()).mp related⟩)
+    fun _ held => held).mono (share together _).le
+  unrelated := ⟨((fun _ _ => 0, 1, ()) : (Fin (2 ^ 1) → Fin 1 → ZMod 17) × ZMod 17 × Unit),
+    fun _ same => absurd (show (1 : ZMod 17) = ∑ _row : Fin (2 ^ 1), ∏ _column : Fin 1, 0 from same)
+      (by decide)⟩
+
+/-- **The theorem of soundness holds of that instance**, at the value of the goal's error: it asks
+nothing of what makes provers (`sound_of_record`). -/
+theorem narrow_sound {whole : Instance} {prover : Resolved}
+    (made : narrow.made [1, 1] catalogue [making id true] = some (whole, prover)) :
+    whole.Sound catalogue (QuodLibrary.Arithmetic.carrier (ZMod 17)) (SumCheckRules.Table.claim 1 1)
+      SumCheckRules.Table.witness Adds fun budget =>
+        (budget key% "line.queries" + (1 : Nat)) * ((1 : Nat) / (16 : Nat)) := by
+  obtain ⟨valued, enough, small⟩ := of_covers (text := narrow) (sizes := [1, 1])
+    (largest := (1 : Nat) / (17 : Nat)) (error := narrow.goals[0].error) (by decide +kernel)
+  refine sound_of_record (text := narrow) QuodLibrary.catalogue_line ⟨0, Nat.one_pos⟩
+    (by decide +kernel) made given.takes (fun means _ => Classical.choice ?_) valued enough
+    given.unrelated small
+  obtain ⟨wide, room, plain, transport, field, all, carries, slot, unit, settings⟩ :=
+    of_overField given.over
+  refine ⟨.of_stage_placed made given.last
+    (placed_units 1 _ 17 1 room all carries slot wide unit settings) ?_ means⟩
+  rw [plain]
+  exact fun together _ => stageSound (given.computes together) (given.proof together)
+
+/-- **There the premise of the theorem of completeness fails** (`complete_of_record`): under the
+line's name is another unit than the line's. The two say different things of a number below 251 at
+a slot of one byte. -/
+theorem not_listed :
+    [making id true].find? (·.record.name = QuodLibrary.Transport.record.name) ≠
+      some QuodLibrary.Transport.proving := by
+  intro same
+  let draws (unit : ProvingUnit) : Option Bool :=
+    ((line [1]).transport?.bind fun use => (unit.runs use 1).bind (·.proves)).map
+      (·.decodes (fun _ => none) (.bounded 251))
+  have drawing : ∀ unit, some (making id true) = some unit → draws unit = some true := by
+    rintro unit ⟨⟩
+    decide +kernel
+  exact absurd (drawing _ same) (by decide +kernel)
+
+/-- **The prover is what that makes, and the instance is not.** Beside one that makes provers at
+another purpose the plain record has the instance that it has beside the library's, and another
+prover. -/
+theorem prover_by_word :
+    let made (provers : Provers) := plain.made [] catalogue provers
+    let elsewhere := made [making (fun _ => [0]) false]
+    made [making id false] = made provers ∧
+      elsewhere.map (·.1) = (made provers).map (·.1) ∧
+        elsewhere.map (·.2) ≠ (made provers).map (·.2) := by decide +kernel
+
 /-! ## The programs of a record -/
 
-/-- **The programs of the record of the equal ratio are those of its protocol**, at whatever
-vocabulary the catalogue means by its choices. -/
+/-- **The programs of the record of the equality of two logarithms are those of its protocol**, at
+whatever vocabulary the catalogue means by its choices. -/
 example {v : Vocabulary} {a : Assembly v}
-    (means : catalogue.assembly ratio.choices (ratio.capacity []) = some ⟨v, a⟩) :
-    ∃ stage, ratio.stages.getLast? = some stage ∧ stage.hearer? v = some ratio.hearer ∧
-      stage.roleProgram? v .decide = some ratio.decision ∧
+    (means : catalogue.assembly logarithms.choices (logarithms.capacity []) = some ⟨v, a⟩) :
+    ∃ stage, logarithms.stages.getLast? = some stage ∧ stage.hearer? v = some logarithms.hearer ∧
+      stage.roleProgram? v .decide = some logarithms.decision ∧
       stage.roleProgram? v (.live (CheckedScheme.speakers stage.source.signature)) =
-        some ratio.speaker :=
-  Scheme.programs_of_made EqualRatioLine.Record.made means
+        some logarithms.speaker :=
+  Scheme.programs_of_made EqualLogarithm.Published.made means
 
 /-- It is so at that vocabulary and not at every one: the protocol of the equality of two
 logarithms has no hearer and no decision at the vocabulary of its own description, since the check

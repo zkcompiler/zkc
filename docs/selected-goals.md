@@ -2,23 +2,22 @@
 
 Which program runs, what does a challenge query mean, and which requests
 count toward the error? The answer is part of the statement a reader checks.
-For equal ratio the two final theorems refer to the same scheme and request.
+For the opened entry the two final theorems refer to the same scheme and request.
 
-| Position | Theorem in `QuodSchemes.EqualRatio` | Bound |
+| Position | Theorem in `QuodSchemes.OpenedEntry` | Bound |
 |---|---|---|
-| 0 | [`Soundness.sound`](../schemes/QuodSchemes/EqualRatio/Soundness.lean) | `(q + 1) / card F` for a player allowed `q` challenge requests |
-| 1 | [`Completeness.complete_holds`](../schemes/QuodSchemes/EqualRatio/Completeness.lean) | zero probability of failure on a related claim and witness |
+| 0 | [`Soundness.sound_holds`](../schemes/QuodSchemes/OpenedEntry/Soundness.lean) | `(l + 4) * g + (h + 6) * (3 * (h + 6) + 2 * l + 2) / 2 ^ 256` for a player allowed `l` requests to the hash of the line and `h` to that of the tree |
+| 1 | [`Prover.complete_holds`](../schemes/QuodSchemes/OpenedEntry/Prover.lean) | zero probability of failure on a related claim and witness |
 
-Here `F` is a finite field with decidable equality and a uniform sampler.
-The [text](../schemes/QuodSchemes/EqualRatio/equal_ratio.quod) says the protocol, the
-checks that it calls and the relation, and the
-[data](../schemes/QuodSchemes/EqualRatio/Datum.lean) is
+Here `g` is one in `2 ^ 128` times the ratio of the bias of a block of three slots.
+The [text](../schemes/QuodSchemes/OpenedEntry/opened_entry.quod) says the protocol, the
+check that it calls, the relation, the goals and what it chooses of a deployment, and the
+[data](../schemes/QuodSchemes/OpenedEntry/Datum.lean) is
 [written from it](language.md#the-data-of-a-text). The
-[statement](../schemes/QuodSchemes/EqualRatio/Spec.lean) has both goals, makes
-a checked scheme of all this, states its goals at the deployment whose proof is the
-transcript, and instantiates the denominator with the cardinality of that field. Its
-verifier and prover are not entries: they are
-[generated](../schemes/QuodSchemes/EqualRatio/Generated.lean) from the
+[statement](../schemes/QuodSchemes/OpenedEntry/Spec.lean) makes
+a checked scheme of all this and states its goals at the deployment over the line with a tree of
+hashes as the commitment. Its verifier and prover are not entries: they are
+[generated](../schemes/QuodSchemes/OpenedEntry/Generated.lean) from the
 description by projection. It fixes the assembly of
 units, sampling and services. Neither theorem takes an interpretation or
 an oracle handler as a parameter.
@@ -121,7 +120,7 @@ an oracle handler as a parameter.
    inside a product by zero.
 6. `Assembly.statement` is the statement with admission (`Stated`) at the
    registry of the assembly's one model and at a deployment. The goals of
-   equal ratio are stated at the deployment whose proof is the transcript.
+   the opened entry are stated at the one over the line with its commitment.
    The one model must cover the goal, as in step 5, and the
    [goal](../demonstrandum/Demonstrandum/Statement/GoalStatement.lean) must
    hold in it. A scheme has one relation, which every template reads, so two
@@ -146,7 +145,7 @@ an oracle handler as a parameter.
    `stated_iff_admits` makes the statement those two together, and
    [`Assembly.statement_iff`](../demonstrandum/Demonstrandum/Bridge/World/Assembly.lean)
    reads all the conditions out.
-   The equal-ratio [`statement_iff`](../schemes/QuodSchemes/EqualRatio/Installation.lean)
+   The [`statement_iff`](../schemes/QuodSchemes/OpenedEntry/Installation.lean) of the opened entry
    identifies the unique request and model at either position. A refused
    request gives a false statement. A well-defined bound can still be
    uninformative. Coverage makes no claim of tightness or of the existence of
@@ -171,10 +170,7 @@ not fix it: a deployment may put the verifier under a package that makes
 handles, and coverage routes the verifier's queries of a kind to the
 table. For completeness,
 `Model.honest_safe_of_prepared` also excludes a fault in the generated prover
-that reads the table rightly: when it returns, its value reads at its result type,
-and the equal-ratio
-[entries](../schemes/QuodSchemesTests/EqualRatio/Entries.lean) run the
-verifier without a fault on that very value in the state the prover left.
+that reads the table rightly: when it returns, its value reads at its result type.
 This still permits stops and rejections.
 The verifier returns the empty tuple. Its verdict is how its run ends:
 a return accepts and an explicit rejection rejects. A stop or a fault
@@ -189,25 +185,18 @@ table rightly total: no path of the meaning of admitted code ends with a stop
 
 Names have meaning relative to the fixed assembly. Reusing the same spellings
 in another assembly does not establish equality of the meanings. The
-[substitution tests](../schemes/QuodSchemesTests/EqualRatio/Substitution.lean)
-try a product that is always zero and a fresh draw on every challenge.
-Neither replacement is in the set of models that the registry denotes at the
-approved request.
+[tests of the registry](../demonstrandum/DemonstrandumTests/Statement/Registry.lean)
+have two valid assemblies with the same names: one goal holds in the model of
+the first (`holds_one`) and fails in that of the second (`fails_two`). The
+registry of the first denotes its one model at the request of these names.
 
-## What the two proofs use
+## What a player asks and when it wins
 
-A claim `(g, h, u, v)` is true when some `x` satisfies `u = xg` and `v = xh`.
-A proof contains a commitment `(a, b)` and a response `z`. For the challenge
-`c`, the verifier checks `zg = a + cu` and `zh = b + cv`. The
-[code equations](../schemes/QuodSchemes/EqualRatio/Code.lean) follow these
-computations through the interpreter. The
-[service equations](../schemes/QuodSchemes/EqualRatio/Services.lean) identify
-the exact input `((g, h, u, v), (a, b))` to the
-[typed random oracle](../library/QuodLibrary/Hash/Spec.lean).
-
-The player may sample and query the oracle before submitting values.
-Player and code share the same cache. Every challenge request by the player
-uses one unit of `q`, including a cache hit. A private sample uses none.
+In the game of soundness a player wins on a false claim if the verifier accepts it, and in that of
+completeness when a related claim and witness fail to produce an accepted proof.
+The player may sample and query the two hashes before submitting values.
+Player and code share the cache of each. Every request by the player to a hash
+uses one unit of the count of that hash, including a cache hit. A private sample uses none.
 
 Two results hold for any valid assembly. [`Assembly.player_cases`](../demonstrandum/Demonstrandum/Bridge/World/Ownership.lean)
 classifies a public request as a private sample or a request charged to
@@ -221,34 +210,10 @@ The [two-port tests](../library/QuodLibraryTests/Hash/Replies.lean) compare
 all possible replies for a small output type. They distinguish a shared cache
 from a reset, separate instances and a projection that discards its input.
 
-- **Soundness.** A player wins on a false claim if the verifier accepts it.
-  A stop or a fault counts for no one. Two different accepting challenges
-  for the same commitment would yield a witness. The
-  [interaction proof](../schemes/QuodSchemes/EqualRatio/Protocol.lean)
-  uses this fact. The code proof translates the player's queries to the
-  corresponding cells in the state restoration game, preserving the winning
-  probability and bounding the number of queries. The final check accounts
-  for the additional challenge in the bound. A
-  [player that asks nothing](../schemes/QuodSchemesTests/EqualRatio/NoQueries.lean)
-  attains the bound at `q = 0`. On the false claim `(0, 0, 1, 0)` the all-zero
-  proof passes exactly when the verifier draws zero.
-  A [player that asks once](../schemes/QuodSchemesTests/EqualRatio/OneQuery.lean)
-  asks for this challenge first. It keeps the claim if the answer is zero
-  and otherwise switches to `(0, 0, 0, 1)` with the same proof. The referee
-  reuses the cached zero in the first case and draws afresh in the second.
-  This strategy costs exactly one query and wins with probability
-  `p + (1 - p) * p` for `p = 1 / card F`.
-- **Completeness.** A player wins when a related claim and witness fail to
-  produce an accepted proof. The prover and verifier see the same challenge
-  at the same input even after the player's earlier requests. The proof
-  follows the evaluated prover and verifier in sequence.
-
 ## Scope
 
-The example uses generated code, deployed with no coin, and classical, typed oracle
-access. The verifier and the prover take a byte tag but the oracle input omits
-it. The example uses no serialization, deployed hash, quantum queries, setup or
-reduction.
+The example uses generated code, deployed over the line, and classical access to its two
+hashes, each a random function. It uses no quantum queries, setup or reduction.
 A new deployment must justify the transcript, challenge distribution and
 any extra error. The [Schnorr scheme](../schemes/QuodSchemes/Schnorr/Spec.lean)
 has a setup and states unforgeability with a reduction to the discrete
@@ -259,54 +224,15 @@ forks the adversary, so no model covers the goal and the
 cover a native implementation. The [laws of reading a message in a
 decision](composing-code.md#reading-a-decision) are separate.
 
-`QuodSchemes.EqualRatioLine` is the same protocol deployed over the line, with the same check and
-relation: its proof is bytes, and its challenge is reduced from a hash of the bytes heard. Its two
-goals are [stated](../schemes/QuodSchemes/EqualRatioLine/Spec.lean), with the error of soundness
-`(q + 1) / card F` times the ratio of the bias of a slot. Its goal of completeness is
-[proved](../schemes/QuodSchemes/EqualRatioLine/Completeness.lean) with no error (`complete_holds`),
-at every width of the slot whose bytes reduce to the number of elements, whatever nonce the prover
-draws. Its goal of soundness is
-[proved](../schemes/QuodSchemes/EqualRatioLine/Soundness.lean) at the same widths (`sound_holds`):
-at a claim with no witness and a commitment, at most one field element is a coin with an accepted
-response. Neither goal is selected. Both are
-[published](../schemes/QuodSchemes/EqualRatioLine/Published.lean) of the instance over the integers
-modulo a prime (`sound`, `complete`), at every slot of at most `2 ^ 37` bytes that reduces to the
-prime and where the checks that compare sizes are decided, and every number of bytes that holds its
-residues; and as theorems that name the instance by its digest at the integers modulo
-`2 ^ 255 - 19` and a slot of 64 bytes (`sound_p25519`, `complete_p25519`).
-
-The goal of soundness of `QuodSchemes.RepeatedRound`, a loop of calls of a round deployed over
-the line, each at a challenge below a size, is not selected: its [statement at the scheme's
-assembly](../schemes/QuodSchemes/RepeatedRound/Soundness.lean) (`sound_holds`, at every count
-of rounds and every top value whose size a slot of one byte reduces to, a size up to sixteen or
-a power of two up to 256, with the error of the queries and the rounds each at one in the size
-times the ratio of the bias of a slot, seventeen sixteenths; the error is at most one half
-where seventeen times the queries and the rounds are at most eight times the size, `error_half`,
-and a size is at most 256) composes the protocol's export from
-the round's record through the protocol's blocks, and it rests on no [hole](holes.md): the
-tie between the decision's fold and the code that projection gives, and the tie of a group's
-program to its run, over which the hearer hears as the description does, are proved. Its goal of
-completeness is not
-selected either: its
-[statement at the scheme's assembly](../schemes/QuodSchemes/RepeatedRound/Completeness.lean)
-(`complete_holds`, at the same naturals) follows from the bound of the speaking group's program
-against the hearer and the decision, composed round by round from the bound of a round, with no
-error, and it rests on no hole. At two rounds and challenges of a whole byte the two are
-[published](../schemes/QuodSchemes/RepeatedRound/Published.lean), as theorems that name the
-verifier by the digest of its instance and no scheme (`sound_bytes`, `complete_bytes`): a player
-that hashes `q` lines makes the verifier accept the false claim with a chance of at most
-`(q + 2) * (17 / 16) / 256`, and the proof that the prover gives of the true claim is always
-accepted.
-
-No goal of a scheme with a kind of oracle message is selected. A deployment over the line gives each
-kind a commitment: a unit whose code commits to a payload, presents the answer at a position with
-its evidence, and checks an answer and its evidence against the commitment. The library has three
-such units, a binary hash tree, a hash of the whole payload and the payload in the clear, and the
-hashes of a use and the type of its digests are declared under the key of the kind. Such a
-deployment (`QuodLibrary.Transport.committedDeployment`) makes the verifier and the prover two
-wrappers of the line in hand around the generated programs. The prover says a commitment where
-the speaking group sends an oracle message, and the answer with its evidence where the decision asks
-it; the verifier hears both, so no number of commitments or of queries is part of a deployment.
+A deployment over the line gives each kind of oracle message a commitment: a unit whose code commits
+to a payload, presents the answer at a position with its evidence, and checks an answer and its
+evidence against the commitment. The library has three such units, a binary hash tree, a hash of the
+whole payload and the payload in the clear, and the hashes of a use and the type of its digests are
+declared under the key of the kind. Such a deployment (`QuodLibrary.Transport.committedDeployment`)
+makes the verifier and the prover two wrappers of the line in hand around the generated programs.
+The prover says a commitment where the speaking group sends an oracle message, and the answer with
+its evidence where the decision asks it; the verifier hears both, so no number of commitments or of
+queries is part of a deployment.
 
 The goal of soundness of a scheme so deployed follows from four routes
 (`Demonstrandum.Opening.goal_of_deployed`). The first enters at the game over wire messages, the
@@ -322,7 +248,7 @@ the queries of the hashes made until the commitment was first said, and to the g
 commitment alone. The third is the author's evidence at the ideal game, and the fourth the bound
 of the game of the commitment.
 
-The goal of soundness of `QuodSchemes.OpenedEntry` instantiates it, and is not selected. The claim
+The goal of soundness of `QuodSchemes.OpenedEntry` instantiates it. The claim
 is a Boolean, and the relation is that the claim is true and every entry of the vector is zero,
 the one relation of the scheme's goals; the prover sends one oracle message, a vector of four
 naturals of a kind of fixed vectors, committed by a tree over digests of 32 bytes, and the
@@ -376,7 +302,7 @@ gives the empty tuple at every two positions and natural. It rests on no hole. T
 witness is the witness itself (`witness_readsBack`); the relation that some entry is zero would
 admit a witness that the ideal decision refuses.
 
-The goal of completeness of `QuodSchemes.OpenedEntry`, with the error zero, is not selected. Its
+The goal of completeness of `QuodSchemes.OpenedEntry` has the error zero. Its
 [statement at the scheme's assembly](../schemes/QuodSchemes/OpenedEntry/Prover.lean)
 (`complete_holds`) follows from the statement that the verifier in hand accepts every proof that the
 prover in hand writes (`QuodLibrary.Transport.accepts_of_inHand`), every premise had at the scheme.

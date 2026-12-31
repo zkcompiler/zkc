@@ -7,7 +7,7 @@
 | [The language](language.md) | the text that an author writes, its grammar and how a text is refused |
 | [Descriptions](descriptions.md) | joint typing, role programs, filling a protocol slot and installing the two sides |
 | [Composing checked code](composing-code.md) | primitive meanings, code in hand and its fillers, stored messages and verdicts |
-| [Selected goals](selected-goals.md) | how a goal fixes its interpretation, services, players and error, with the equal-ratio proofs |
+| [Selected goals](selected-goals.md) | how a goal fixes its interpretation, services, players and error, with the proofs of the opened entry |
 | [The bytes of a proof](proof-bytes.md) | what a verifier outside Lean hashes and how it reads a coin, for whoever writes one |
 | [Holes](holes.md) | the declarations whose bodies are still open, their form and the check on them |
 

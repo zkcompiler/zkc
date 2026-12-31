@@ -5,13 +5,10 @@ public import Demonstrandum.Statement.Published.Scheme
 public import Quod.Cli.Data
 public import Quod.Datum.Equality
 public import Quod.Frontend.Beside
-public import QuodLibrary.Arithmetic.Primality
 public import QuodLibrary.Provers
 public import QuodLibrary.Transport.Wrapper
 public import QuodSchemes.EqualLogarithm.Published
-public import QuodSchemes.EqualRatioLine.Published
 public import QuodSchemes.OpenedEntry.Published
-public import QuodSchemes.RepeatedRound.Published
 public import QuodSchemes.SumCheck.Published
 public import QuodSchemes.SumCheck.Released
 public import QuodSchemesTests.Support.Units
@@ -32,19 +29,19 @@ the scheme (`CheckedScheme.deployed`).
 
 **A goal is proved where a theorem of the library publishes it** (`theoremOf`): `published` holds
 the theorems that state `GoalPublished`, each with its proof. One is about one instance, or it is
-over naturals that give those of its instance, and holds where its premises do (`Publishing`). A
-goal has one of these where the instance, the code of the relation and the goal with the expression
-of its error are equal as data to those of the theorem at some arguments, and the prover too for a
+over the static naturals of its instance, and holds where its premises do (`Publishing`). A goal has
+one of these where the instance, the code of the relation and the goal with the expression of its
+error are equal as data to those of the theorem at the static naturals, and the prover too for a
 goal of completeness: soundness holds with every prover (`published_with`). So the goal is published
 of the instance of the text (`published_of_theoremOf`). A scheme is proved where it has a goal and
 each of its goals has a theorem (`published_of_proved`). No file is asked, and no digest is
 compared.
 
 **What the list leaves out** is a theorem with a premise that no program decides, or over something
-else than naturals, a prover and premises, and one whose entry rests on an axiom beside the given
-ones (`entryOf`), by its proof or by what decides a premise. And it leaves out a theorem that says a
-goal in other words, as one at the digest of the instance, or through a definition. So a goal
-without a theorem is one for which this list has none.
+else than naturals, a prover and premises, one whose relation or goal is over any of these, and one
+whose entry rests on an axiom beside the given ones (`entryOf`), by its proof or by what decides a
+premise. And it leaves out a theorem that says a goal in other words, as one at the digest of the
+instance, or through a definition. So a goal without a theorem is one for which this list has none.
 
 **The claim and the witness** are expressions beside the text, or the canonical bytes of values
 (`valueOf`), and the relation of the scheme is run on them. It gives the value true exactly where it
@@ -82,20 +79,17 @@ structure Proved where
   holds : GoalPublished QuodLibrary.catalogue whole prover relation goal
 
 /-- **A theorem of the library that publishes a goal**, at all naturals at which its premises hold.
-Each is a static natural of its instance, or counts one from another start: a theorem about `n + 1`
-rounds is over `n`. -/
+These are the static naturals of its instance, in their order. -/
 structure Publishing where
   name : String
   /-- How many naturals it is over. A theorem about one instance is over none. -/
   over : Nat
-  /-- The relation and the goal that it is about, at its naturals. As code of a text they are the
-  same at all of them. -/
-  about : List Nat → Resolved × Goal Resolved
-  /-- The instance that it is about at them, where this rests on no premise. -/
-  whole : List Nat → Option Quod.Datum.Instance
-  /-- What it proves at them, with a prover, or the premise that does not hold there, with the
-  naturals each under its name. -/
-  proves : List Nat → Resolved → Except (String × List (String × Nat)) Proved
+  /-- The relation that it is about. As code of a text it is the same at all naturals. -/
+  relation : Resolved
+  /-- The goal that it is about, which is the same at all of them too. -/
+  goal : Goal Resolved
+  /-- What it proves at them, with a prover, where its premises hold there. -/
+  proves : List Nat → Resolved → Option Proved
 
 end
 
@@ -114,25 +108,18 @@ public meta def restsBeside? (names : Array Lean.Name) (axioms : List Lean.Name 
       unless axioms.contains used do return some m!"{name} rests on the axiom {used}"
   return none
 
-/-- What a proposition is decided by, where that is a program: none where it is a choice. Whether a
-number is a prime is decided as the library does it (`Primes.decided`), since the decision of
-Mathlib does not end at the size of a field. -/
+/-- What a proposition is decided by, where that is a program: none where it is a choice. -/
 meta def decided? (proposition : Expr) : MetaM (Option Expr) := do
-  let primes := mkConst ``QuodLibrary.Arithmetic.Primes.decided
-  withLocalDecl `primes .instImplicit (← inferType primes) fun known => do
-    let some decided ← synthInstance? (mkApp (mkConst ``Decidable) proposition) | return none
-    let decided := decided.replaceFVar known primes
-    let environment ← getEnv
-    return if decided.getUsedConstants.any (isNoncomputable environment) then none
-      else some decided
+  let some decided ← synthInstance? (mkApp (mkConst ``Decidable) proposition) | return none
+  let environment ← getEnv
+  return if decided.getUsedConstants.any (isNoncomputable environment) then none else some decided
 
 /-- **What a theorem says, as an entry of the list** (`Publishing`), or why it has none. The theorem
 says `GoalPublished` at the library's catalogue, and what it is over is of three kinds: naturals, in
 the order of the static naturals, a program, which is the prover, and premises. A premise is decided
 at the naturals, and where it holds the entry is the theorem applied to its proof. The relation and
-the goal are to be over the naturals alone. Every constant of the entry is to rest on the given
-axioms alone: the theorem, and what decides a premise of it, which can give a premise that is
-false. -/
+the goal are to be over none of these. Every constant of the entry is to rest on the given axioms
+alone: the theorem, and what decides a premise of it, which can give a premise that is false. -/
 public meta def entryOf (name : Lean.Name) (type : Expr) (axioms : List Lean.Name := taken) :
     MetaM (Except MessageData Expr) :=
   forallTelescope type fun given statement => do
@@ -140,8 +127,8 @@ public meta def entryOf (name : Lean.Name) (type : Expr) (axioms : List Lean.Nam
     let isOf (kind : Lean.Name) (one : Expr) := return (← whnfR (← inferType one)).isConstOf kind
     let (naturals, others) := (← given.filterM (isOf ``Nat), ← given.filterM (notM <| isOf ``Nat ·))
     let provers ← others.filterM (isOf ``Resolved)
-    let relationAndGoal ← mkAppM ``Prod.mk #[about[3]!, about[4]!]
-    if let some one := others.find? (relationAndGoal.containsFVar ·.fvarId!) then
+    if let some one := given.find? fun one =>
+        [about[3]!, about[4]!].any (·.containsFVar one.fvarId!) then
       return .error (← addMessageContext
         m!"its relation or its goal is over {one} : {← inferType one}")
     let shown := toExpr (privateToUserName name).toString
@@ -150,9 +137,9 @@ public meta def entryOf (name : Lean.Name) (type : Expr) (axioms : List Lean.Nam
     let named ← mkListLit (← mkAppM ``Prod #[mkConst ``String, mkConst ``Nat]) named.toList
     let entry := mkAppN (mkConst ``Proved.mk)
       (#[shown, named] ++ about.extract 1 5 ++ #[mkAppN (mkConst name) given])
-    let unmet ← mkAppM ``Prod #[mkConst ``String, ← inferType named]
-    let mut proves ← mkAppOptM ``Except.ok #[unmet, none, entry]
+    let mut proves ← mkAppM ``Option.some #[entry]
     let result ← inferType proves
+    let fails ← mkAppOptM ``Option.none #[mkConst ``Proved]
     for one in others.reverse do
       if provers.contains one then continue
       let kind ← inferType one
@@ -160,32 +147,23 @@ public meta def entryOf (name : Lean.Name) (type : Expr) (axioms : List Lean.Nam
         return .error (← addMessageContext m!"it is over {one} : {kind}")
       let some decided ← decided? kind
         | return .error (← addMessageContext m!"no program decides its premise {kind}")
-      let fails ← mkAppOptM ``Except.error
-        #[none, mkConst ``Proved, ← mkAppM ``Prod.mk #[toExpr (← ppExpr kind).pretty, named]]
       proves := mkAppN (mkConst ``dite [.succ .zero]) #[result, kind, decided,
         ← mkLambdaFVars #[one] proves,
         ← withLocalDeclD `fails (mkNot kind) fun no => mkLambdaFVars #[no] fails]
-    let whole ← if others.any (about[1]!.containsFVar ·.fvarId!)
-      then mkAppOptM ``Option.none #[mkConst ``Quod.Datum.Instance]
-      else mkAppM ``Option.some #[about[1]!]
     withLocalDeclD `taken (mkApp (mkConst ``List [.zero]) (mkConst ``Nat)) fun taken =>
     withLocalDeclD `prover (mkConst ``Resolved) fun prover => do
       let natural := fun (place : Nat) (_ : Expr) =>
         mkApp4 (mkConst ``List.getD [.zero]) (mkConst ``Nat) taken (mkNatLit place) (mkNatLit 0)
-      let atThese := fun (one : Expr) =>
-        (one.replaceFVars naturals (naturals.mapIdx natural)).replaceFVars provers
-          (provers.map fun _ => prover)
-      let entry := mkAppN (mkConst ``Publishing.mk) #[shown, toExpr naturals.size,
-        ← mkLambdaFVars #[taken] (atThese relationAndGoal),
-        ← mkLambdaFVars #[taken] (atThese whole),
-        ← mkLambdaFVars #[taken, prover] (atThese proves)]
+      let atThese := (proves.replaceFVars naturals (naturals.mapIdx natural)).replaceFVars provers
+        (provers.map fun _ => prover)
+      let entry := mkAppN (mkConst ``Publishing.mk) #[shown, toExpr naturals.size, about[3]!,
+        about[4]!, ← mkLambdaFVars #[taken, prover] atThese]
       if let some why ← restsBeside? (#[name] ++ entry.getUsedConstants) axioms then
         return .error why
       return .ok entry
 
 /-- The theorems of the modules under a root that say `GoalPublished` at the library's catalogue,
-each as an entry of the list or with why it has none: first those that are over nothing, each part
-in the order of the names. -/
+each as an entry of the list or with why it has none, in the order of the names. -/
 public meta def publishedGoals (root : Lean.Name) (axioms : List Lean.Name := taken) :
     MetaM (List (Lean.Name × Except MessageData Expr)) := do
   let environment ← getEnv
@@ -198,8 +176,8 @@ public meta def publishedGoals (root : Lean.Name) (axioms : List Lean.Name := ta
       continue
     unless statement.getAppArgs[0]!.isConstOf ``QuodLibrary.catalogue do continue
     found := found.push (name, info.type)
-  let (over, alone) := (found.qsort (·.1.toString < ·.1.toString)).toList.partition (·.2.isForall)
-  (alone ++ over).mapM fun (name, type) => return (name, ← entryOf name type axioms)
+  (found.qsort (·.1.toString < ·.1.toString)).toList.mapM fun (name, type) =>
+    return (name, ← entryOf name type axioms)
 
 /-- The list of the theorems of `publishedGoals` that have an entry (`List Publishing`). -/
 elab "published_goals% " root:ident : term => do
@@ -225,25 +203,16 @@ def published : List Publishing := published_goals% QuodSchemes
 def Publishing.fits (stated : Publishing) (naturals : List Nat) : Bool :=
   stated.over = 0 || stated.over = naturals.length
 
-/-- The naturals at which a theorem is taken, for an instance at static naturals. They are these
-themselves, but where the theorem counts one from another start. So its instance is made at the
-static naturals, and as far as a natural of that instance is above the one asked for, so far below
-it is the one that the theorem is taken at. -/
-def Publishing.argumentsAt (stated : Publishing) (naturals : List Nat) : List Nat :=
-  match stated.whole naturals with
-  | some whole => naturals.zipWith (fun natural there => 2 * natural - there) whole.naturals
-  | none => naturals
-
 /-- What a theorem proves, where it publishes a goal of an instance at static naturals, with a
-prover and the code of a relation. Its relation and its goal are compared first, at these naturals,
-so nothing is made of a theorem about another scheme. A goal of soundness holds whatever the prover
-is, so there the prover of the theorem can be another. -/
+prover and the code of a relation. Its relation and its goal are compared first, so no premise is
+decided of a theorem about another scheme. A goal of soundness holds whatever the prover is, so
+there the prover of the theorem can be another. -/
 def Publishing.of? (stated : Publishing) (naturals : List Nat) (whole : Quod.Datum.Instance)
     (prover relation : Resolved) (goal : Goal Resolved) : Option Proved :=
-  if stated.fits naturals && decide (stated.about naturals = (relation, goal)) then
-    match stated.proves (stated.argumentsAt naturals) prover with
-    | .error _ => none
-    | .ok entry =>
+  if stated.fits naturals ∧ stated.relation = relation ∧ stated.goal = goal then
+    match stated.proves naturals prover with
+    | none => none
+    | some entry =>
       if entry.whole = whole ∧ (goal.property = Property.soundness ∨ entry.prover = prover) ∧
         entry.relation = relation ∧ entry.goal = goal then some entry else none
   else none
@@ -275,46 +244,27 @@ def allProved (goals : List (Goal Resolved × Option Proved)) : Bool :=
 def Placed.proved (placed : Placed) (theorems : List Publishing := published) : Bool :=
   allProved (placed.goals theorems)
 
-/-- What keeps a theorem from publishing a goal. -/
-inductive Kept where
-  /-- A premise of it that does not hold, with the naturals that the theorem is taken at. -/
-  | premise (said : String) (arguments : List (String × Nat))
-  /-- What is another in what it says of the instance: the prover, where this counts, the relation
-  or the bound. -/
-  | others (what : List String)
+/-- The theorems that are near to a goal of a scheme, which none publishes: those that say the
+property of the goal of the instance of the scheme. Each is with what is another in it: the prover,
+where this counts, the relation or the bound.
 
-/-- The theorems that are near to a goal of a scheme, which none publishes, each with what keeps it
-from that. Each is about the instance of the scheme: those that say this goal of it under a premise
-that does not hold, and those that say the property of the goal. Of the theorems at every size the
-second are looked for where the relation or the goal is the same.
-
-The instance is compared before a premise is decided. A theorem whose instance rests on a premise
-has none where the premise does not hold, and is not near. At every size such a theorem is looked at
-only if the relation is the same: another scheme can have the same goal, and at its naturals the
-premise may take too long to decide. -/
+A theorem over naturals is looked at only if the relation is the same. Its premises are decided at
+the static naturals of the scheme, which may take too long where it is about another scheme. -/
 def Placed.near (placed : Placed) (goal : Goal Resolved) (theorems : List Publishing := published) :
-    List (String × Kept) :=
+    List (String × List String) :=
   let naturals := placed.scheme.naturals
-  (theorems.filter (·.fits naturals)).filterMap fun stated =>
-    let (relation, other) := stated.about naturals
-    let same := (decide (relation = placed.scheme.relation), decide (other = goal))
-    let arguments := stated.argumentsAt naturals
-    let alike := match stated.whole arguments with
-      | some whole => (stated.over = 0 || same.1 || same.2) && decide (whole = placed.whole)
-      | none => stated.over = 0 || same.1
-    if other.property = goal.property ∧ alike = true then
-      match stated.proves arguments placed.prover with
-      | .error (said, named) =>
-        if same = (true, true) ∧ stated.whole arguments = some placed.whole then
-          some (stated.name, .premise said named)
-        else none
-      | .ok entry =>
+  theorems.filterMap fun stated =>
+    if stated.fits naturals ∧ stated.goal.property = goal.property ∧
+        (stated.over = 0 ∨ stated.relation = placed.scheme.relation) then
+      match stated.proves naturals placed.prover with
+      | none => none
+      | some entry =>
         if entry.whole = placed.whole then
-          some (stated.name, .others
-            ((if goal.property = Property.soundness ∨ entry.prover = placed.prover then []
+          some (stated.name,
+            (if goal.property = Property.soundness ∨ entry.prover = placed.prover then []
               else ["prover"]) ++
             (if entry.relation = placed.scheme.relation then [] else ["relation"]) ++
-              if entry.goal = goal then [] else ["bound"]))
+              if entry.goal = goal then [] else ["bound"])
         else none
     else none
 
@@ -578,9 +528,9 @@ variable {carrier : Carriers}
 mutual
 
 /-- **Go past a value of a type at the front of bytes** as `readValue` reads one, which gives the
-bytes after it. None where a natural that it would read has more than so many digits. Where the
-bytes are no value, nothing is left of them, which has no such natural: `readValue` is to refuse
-them. -/
+bytes after it. None where a natural that it would read has more than so many digits. Bytes that are
+no value are for `readValue` to refuse. Where they break off nothing is left of them, which has no
+such natural, and a number that is too large for its type is gone past as any other. -/
 def past (digits : Nat) (formats : Formats carrier) (format : Nat) :
     GroundTy → List UInt8 → Option (List UInt8)
   | .nat, bytes | .bounded _, bytes => (short digits bytes).map (·.2)

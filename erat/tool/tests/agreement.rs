@@ -164,10 +164,10 @@ fn the_rule_makes_the_inputs_that_it_makes_in_lean() {
 #[test]
 fn deployed_programs_over_a_field_run_as_in_lean() {
     let scheme = [
-        "equal-ratio-31-bits.prover",
-        "equal-ratio-31-bits.verifier",
-        "equal-ratio-255-bits.prover",
-        "equal-ratio-255-bits.verifier",
+        "sum-check-31-bits.prover",
+        "sum-check-31-bits.verifier",
+        "sum-check-255-bits.prover",
+        "sum-check-255-bits.verifier",
     ];
     assert_eq!(agrees("fields.txt"), scheme, "the programs that ask a hash");
 }

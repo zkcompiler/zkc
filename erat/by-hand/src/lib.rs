@@ -19,7 +19,6 @@ mod equal_logarithm;
 mod field;
 mod line;
 mod product_tree;
-mod repeated_round;
 mod run;
 mod sum_check;
 
@@ -28,7 +27,6 @@ pub use equal_logarithm::RANDOM;
 use circuit::Circuit;
 use field::{Limbs, Residue};
 use product_tree::Tree;
-use repeated_round::Rounds;
 use run::Protocol;
 use sum_check::Table;
 
@@ -54,8 +52,6 @@ pub struct Scheme {
 enum Of {
     /// The equality of two logarithms.
     EqualLogarithm,
-    /// The repeated round, so many times and up to some natural.
-    RepeatedRound(Rounds),
     /// Sum-check of a table that both sides have.
     Table(Table),
     /// The tree of products.
@@ -70,7 +66,6 @@ impl Scheme {
     pub fn named(name: &str, naturals: &[usize]) -> Option<Self> {
         let of = match (name, naturals) {
             ("EqualLogarithm", []) => Of::EqualLogarithm,
-            ("RepeatedRound", &[count, top]) => Of::RepeatedRound(Rounds { count, top }),
             ("Table", &[columns @ 1..=MOST, variables @ ..=MOST]) => {
                 Of::Table(Table { columns, variables })
             }
@@ -85,7 +80,7 @@ impl Scheme {
 
     /// The scheme with the elements of its field in words, if it has a field.
     pub fn in_words(self) -> Option<Self> {
-        let has_field = !matches!(self.of, Of::EqualLogarithm | Of::RepeatedRound(_));
+        let has_field = !matches!(self.of, Of::EqualLogarithm);
         has_field.then_some(Self {
             words: true,
             ..self
@@ -103,7 +98,6 @@ impl Scheme {
     ) -> Option<Vec<u8>> {
         match self.of {
             Of::EqualLogarithm => equal_logarithm::prove(instance, claim, witness, random),
-            Of::RepeatedRound(rounds) => rounds.prove(instance, claim, witness),
             Of::Table(table) => self.prove_over_field(table, instance, claim, witness),
             Of::Tree(tree) => self.prove_over_field(tree, instance, claim, witness),
             Of::Circuit(circuit) => self.prove_over_field(circuit, instance, claim, witness),
@@ -115,7 +109,6 @@ impl Scheme {
     pub fn verify(self, instance: &[u8; 32], claim: &[u8], proof: &[u8]) -> Option<bool> {
         match self.of {
             Of::EqualLogarithm => equal_logarithm::verify(instance, claim, proof),
-            Of::RepeatedRound(rounds) => rounds.verify(instance, claim, proof),
             Of::Table(table) => self.verify_over_field(table, instance, claim, proof),
             Of::Tree(tree) => self.verify_over_field(tree, instance, claim, proof),
             Of::Circuit(circuit) => self.verify_over_field(circuit, instance, claim, proof),

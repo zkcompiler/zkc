@@ -3,17 +3,16 @@ module
 public meta import QuodLibrary.Catalogue
 public meta import QuodSchemesTests.OpenedEntry.Programs
 public meta import QuodSchemesTests.OpenedEntry.Speakers
-public meta import QuodSchemesTests.RepeatedRound.Programs
 public meta import QuodSchemesTests.Support.RunCases
 
 /-!
-# The runs of two schemes over a line as cases of the native interpreter
+# The runs of a scheme over a line as cases of the native interpreter
 
-The prover and the verifier of the repeated round and of the opened entry, each deployed with
-SHA-256 as its hash. A prover is run on a claim and a witness, and the verifier on the proof that
-it gives and on damaged copies of it: each byte turned, the last one left out, a byte added, and
-the proof at another claim and another input of the run. The slots and digests of the opened entry
-have 32 bytes: each byte of its first proof is turned, and one byte in nine of its other proofs.
+A prover is run on a claim and a witness, and the verifier on the proof that it gives and on damaged
+copies of it: bytes turned, the last one left out, a byte added, and the proof at another claim and
+another input of the run (`proveAndVerify`). Here are the runs of the opened entry, deployed with
+SHA-256 as its hash. Its slots and digests have 32 bytes: each byte of its first proof is turned,
+and one byte in nine of its other proofs.
 
 The runs of a scheme are to show that its verifier accepts a proof and that it refuses one after
 each kind of damage. Whether they do rests on the coins, and so on every byte that is hashed.
@@ -89,29 +88,6 @@ def schemeLines (name : String) (deployment : Deployed) (prover verifier : Progr
   return deploymentLines name deployment ++ programLines prover ++ runs.flatMap (·.proved) ++
     programLines verifier ++ runs.flatMap (·.verified)
 
-/-! ## The repeated round -/
-
-namespace RepeatedRound
-
-open QuodSchemes.RepeatedRound QuodSchemesTests.RepeatedRound
-
-/-- The counts of rounds, the top values of a challenge, and the values that the prover is
-given. The last count is a proof of some length. -/
-def parameters : List (Nat × Nat × Nat) :=
-  [(0, 3, 1), (1, 3, 2), (2, 1, 1), (5, 3, 0), (24, 255, 200)]
-
-def lines : Except String (List String) := do
-  let deployment ← closed QuodLibrary.catalogue.records 1 Rounds.choices
-  let prover : Program := ⟨"repeated-round.prover", Programs.prover⟩
-  let verifier : Program := ⟨"repeated-round.verifier", Programs.verifier⟩
-  schemeLines "repeated-round" deployment prover verifier <|
-    parameters.flatMap fun (count, top, said) => [true, false].map fun claim =>
-      proveAndVerify library.interpretation deployment prover verifier
-        s!"repeated-round.{count}-{top}-{claim}" [count, top] [1] (.bool claim) (.nat said)
-        [.bool !claim]
-
-end RepeatedRound
-
 /-! ## The opened entry -/
 
 namespace OpenedEntry
@@ -160,10 +136,6 @@ def lines : Except String (List String) := do
     deploymentLines "opened-entry-wider" wider
 
 end OpenedEntry
-
-/-- The cases of both schemes. -/
-def lines : Except String (List String) := do
-  return (← RepeatedRound.lines) ++ (← OpenedEntry.lines)
 
 end
 

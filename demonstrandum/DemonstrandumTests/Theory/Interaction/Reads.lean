@@ -132,6 +132,13 @@ example (claim : Bool) (path : Path Chunk Unit Bit) :
 example (claim : Bool) : (chunks.hearing claim).blocksAtMost 1 :=
   (guess.readsReading readBit claim).blocksAtMost (oneBlock claim)
 
+-- The first coin of a block is the seed, and a second has no draw: a block of two is a rejection.
+example (seed : Bool) : (Drawing.oneCoin Bool).draw 0 () seed = some seed := rfl
+example (seed : Bool) : (Drawing.oneCoin Bool).draw 1 () seed = none := rfl
+example (seed : Bool) :
+    (Hearing.coin () fun _ => Hearing.coin () fun _ => .done () :
+      Hearing Unit Unit Bit Unit).blockFrom (Drawing.oneCoin Bool).draw 0 seed = none := rfl
+
 /-- The guess through chunks has a bound of state restoration, from the record carried, the
 blocks carried and the error carried. -/
 noncomputable example :

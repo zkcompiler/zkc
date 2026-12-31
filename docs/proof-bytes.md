@@ -23,7 +23,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 | claim | what a proof is to show. In the text it is what everyone is given at the ports of the protocol: the port itself, or a tuple of several. The verifier is given it beside the proof |
 | coin | a random value that the verifier draws |
 | line | the bytes that say which instance and claim the proof is for, and then each message so far. A coin comes from the hash of these, with [more in front of them](#the-question-and-the-reply) |
-| commitment | a message that a unit such as `tree` makes, and that stands for values which the prover keeps. What the text of equal ratio calls a commitment is a message like any other |
+| commitment | a message that a unit such as `tree` makes, and that stands for values which the prover keeps. Where a text gives this name to a plain message, that is a message like any other |
 | opening | one of these values, the answer, with evidence that it is the one committed to |
 
 ## What this page does not give
@@ -122,12 +122,12 @@ the instance. It has the digests of the program and of what each unit declares a
 verifier that is written by hand is for one digest of an instance, and has to compare no other. And
 the record has all that the line takes from the scheme:
 
-| Name | What it is | At the published equal ratio |
+| Name | What it is | At the published sum-check of a table |
 |---|---|---|
-| `purpose` | bytes that the text gives the line, to keep it apart from other lines | `04` |
+| `purpose` | bytes that the text gives the line, to keep it apart from other lines | `06` |
 | `use` | how the text uses the unit of the line: the key, which is what the text calls this use; the name and the version of the unit; its arguments, which are naturals, in the order in which the text gives them; and the function that computes its hash | the key `line`, the unit `transport` of version 1, the argument 64, and `sha2-256.mgf1` |
 | `coins` | the most coins that are drawn with no message between them | 1 |
-| `naturals` | the static naturals of the protocol of the scheme, in the order in which the protocol declares them | none |
+| `naturals` | the static naturals of the protocol of the scheme, in the order in which the protocol declares them | 2 and 3 |
 
 The unit of the line has one argument, the **slot**: the number of bytes that a coin is read from.
 
@@ -337,24 +337,26 @@ So where the line goes on, each `7f` with the 127 bytes after it stays where it 
 the operation before them too. A hash that goes through a question from the front, as SHA-256 does,
 has not to go through them again.
 
-This is the first question of the example `true-claim` of the repeated round, whose claim is a
-Boolean and whose first message is an `index<256>`:
+This is the first question of the example `zero-at-0` of the opened entry, whose claim is a Boolean
+and whose first message is a commitment of 32 bytes:
 
 ```text
 1d                                     29 bytes of the operation
    04 6c 69 6e 65                      line
    09 74 72 61 6e 73 70 6f 72 74 01    transport, 1
-   01 01                               one argument, a slot of one byte
+   01 20                               one argument, a slot of 32 bytes
    00 09 6c 69 6e 65 2e 68 61 73 68    line.hash
-2f                                     the line, one piece of 47 bytes
-   01 02                               the purpose
-   29                                  41 bytes for the tag, the naturals and the claim
+48                                     the line, one piece of 72 bytes
+   01 03                               the purpose
+   24                                  36 bytes for the tag, the naturals and the claim
       20 …                             the tag, 32 bytes
-      05 01 02 02 ff 01                the naturals 2 and 255
+      00                               the naturals, none
       01 01                            the claim, true
-   02 ff 01                            the message, 255
+   20                                  the message, 32 bytes
+      19 5f 62 cc ae 6d 48 90 e0 de 5b 3d 9d 2d ca 16
+      ea d5 15 e6 9b c4 ee 8d b3 08 50 25 3d 9b ca 6c
 00 00                                  no static naturals, no static types
-01                                     one byte of the reply
+60                                     96 bytes of the reply, for three coins
 ```
 
 The function `sha2-256.mgf1` is MGF1 of RFC 8017 with SHA-256. It hashes the question with a counter
@@ -486,14 +488,11 @@ the check of an opening asks a hash too, and what it asks there is not in the fi
 **Compare the coins, and not the verdicts alone.** A wrong coin shows in `drawn`, and it need not
 show in a verdict. Each instance has an accepted proof that is rejected at other coins:
 
-- at equal ratio `true-claim`, and at the equality of two logarithms too;
+- at the equality of two logarithms `true-claim`;
 - at the opened entry `zero-at-0` to `zero-at-3`. The verifier asks for the entry at the sum of the
   first two coins modulo 4, which is to be zero, and the evidence is right at this place alone. That
   of `zero-everywhere` is right at each place. The third coin shows in no verdict here, unless it is
   taken for 0: then `false-claim` is accepted;
-- at the repeated round `false-claim-accepted`, by the one of its two coins that is the value in the
-  message before it. A true claim is accepted there at any coins, and no example is accepted by the
-  other coin;
 - at the four schemes of [the release of sum-check](../releases/sum-check/theorems.txt)
   `true-claim`, by each coin but the last one, and at the two that are about a circuit not by the
   last coin of a layer's sum-check either. At these coins the verifier computes a value itself,
@@ -547,10 +546,16 @@ is wrong.
 
 ## A whole verifier
 
-The [text of equal ratio](../schemes/QuodSchemes/EqualRatioLine/equal_ratio_line.quod) says the rest
-of its verifier. A claim is four elements of the integers modulo 2^255 − 19, each in 32 bytes. The
-prover says a message of two elements, one coin is drawn, which is an element, and the prover says a
-message of one element. The verifier checks two equations.
+The [text of sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) says the rest of the verifier
+of its scheme `Table`. Its static naturals are `d` and `n`, and a claim is a table of `d` columns and
+`2 ^ n` rows with a number, which is to be the sum of the products of the rows. All of them are
+integers modulo 2^255 − 19, each in 32 bytes: the table row by row, and then the number. In each of
+the `n` rounds the prover says a message of `d + 1` such integers, the coefficients of a polynomial,
+the constant one first, and then one coin is drawn, which is one of them too. The values of the
+polynomial at 0 and at 1 are to add up to the number. The next round has the value of the polynomial
+at the coin for the number, and half as many rows: each is on the line through two that follow each
+other, which stand at 0 and at 1, at the place of the coin. After the last round the product of the
+one row that is left is to be the number.
 
 ```python
 PRIME = 2 ** 255 - 19
@@ -569,18 +574,31 @@ def accepts(instance, record, claim, proof):
     """Whether a proof is accepted. A ValueError where there is no verdict: the record is not that
     of the instance, or the claim is no value."""
     purpose, use, coins, naturals = read_record(instance, record)
-    g, h, u, v = elements(claim, 4)
+    d, n = naturals
+    *table, total = elements(claim, d * 2 ** n + 1)
     try:
-        said, answered = chunks(proof)
-        (a, b), (z,) = elements(said, 2), elements(answered, 1)
+        said = chunks(proof)
+        polynomials = [elements(message, d + 1) for message in said]
     except ValueError:
         return False
-    asked = question(use, coins, line(instance, purpose, naturals, claim, [said]))
+    if len(said) != n:
+        return False
     slot, = use[3]
-    c = coin(reply(asked, slot * coins), slot, 0, PRIME)
-    return (z * g - a - c * u) % PRIME == 0 and (z * h - b - c * v) % PRIME == 0
+    for heard, polynomial in enumerate(polynomials, start=1):
+        if (polynomial[0] + sum(polynomial) - total) % PRIME != 0:
+            return False
+        asked = question(use, coins, line(instance, purpose, naturals, claim, said[:heard]))
+        r = coin(reply(asked, slot * coins), slot, 0, PRIME)
+        total = sum(value * r ** power for power, value in enumerate(polynomial)) % PRIME
+        table = [(low + r * (high - low)) % PRIME for at in range(0, len(table), 2 * d)
+                 for low, high in zip(table[at:at + d], table[at + d:at + 2 * d])]
+    product = 1
+    for value in table:
+        product = product * value % PRIME
+    return product == total
 ```
 
-`just check` compares what this code says of each example of this release with the verdict there.
-The code is for this instance alone: at another digest nothing tells that the checks are the same.
+`just check` compares what this code says of each example at the released instance of this scheme
+with the verdict there. The code is for this instance alone: at another digest nothing tells that the
+checks are the same.
 The published theorem is about the program that the instance names, and not about this code.

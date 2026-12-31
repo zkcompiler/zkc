@@ -114,18 +114,6 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "Some(true)"),
         ("the line has another purpose", "PURPOSE: &[u8] = &[7]", "PURPOSE: &[u8] = &[6]"),
     ),
-    "by-hand/src/repeated_round.rs": (
-        ("a claim that is no Boolean is true", "[1] => Some(true)", "[_] => Some(true)"),
-        ("a natural above the top is taken", "(value <= self.top).then_some(value)", "Some(value)"),
-        ("a natural is taken in a longer form", " || *last == 0 && !front.is_empty()", ""),
-        ("a coin is drawn before the message that it is after",
-         "line.hear(said);\n                running |= self.drawn(&line)? == value;",
-         "running |= self.drawn(&line)? == value;\n                line.hear(said);"),
-        ("the claim that comes out at last is not asked", "Some(running && rest.is_empty())",
-         "Some(rest.is_empty())"),
-        ("bytes after the last message are taken", "Some(running && rest.is_empty())",
-         "Some(running)"),
-    ),
     "by-hand/src/run.rs": (
         ("the prover does not hash what it says", "self.line.hear(&message);", ""),
         ("the verifier does not hash what it hears", "self.line.hear(message);", ""),

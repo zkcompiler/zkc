@@ -68,6 +68,10 @@ example : OverLine.overField (Line.withUses
 
 /-! ## The error of a goal -/
 
+/-- The verifier draws a coin in each round, so the blocks that the error is about are as many as
+the rounds. -/
+example : [0, 3, 80].map (OverLine.blocks Line.scheme [·]) = [0, 3, 80] := by decide +kernel
+
 /-- The error of the goal of soundness covers one element of the field at each coin, and not two.
 That of the goal of completeness is zero and covers nothing. -/
 example : OverLine.covers Line.scheme [3] (1 / Primes.p25519) Line.goals[0].error = true ∧
