@@ -56,17 +56,6 @@ It provides no kind; the place of the body of an operation of a kind does
 
 /-! ## What the check of a package gives -/
 
-/-- What `forM` passes in `Except`, it passes at each item. -/
-private theorem forM_ok_of_mem {α ε : Type} (check : α → Except ε Unit) :
-    (items : List α) → items.forM check = .ok () → ∀ item ∈ items, check item = .ok ()
-  | [], _, _, member => nomatch member
-  | first :: rest, passed, item, member => by
-    simp only [List.forM] at passed
-    obtain ⟨_, firstPassed, restPassed⟩ := ok_of_bind passed
-    rcases List.mem_cons.mp member with here | later
-    · rw [here, firstPassed]
-    · exact forM_ok_of_mem check rest restPassed item later
-
 /-- A checked package holds the rules of its header, and its signature is well formed in its
 vocabulary. -/
 theorem rules_of_packageCheck {package : Package} {statement : Bool}
@@ -95,7 +84,7 @@ theorem checkOperation_of_check {package : Package} {statement : Bool}
     ∀ entry ∈ package.operations, package.checkOperation statement entry = .ok () := by
   obtain ⟨_, -, passed⟩ := ok_of_bind checked
   obtain ⟨_, -, passed⟩ := ok_of_bind passed
-  exact forM_ok_of_mem _ _ passed
+  exact Check.of_forM passed
 
 /-- The body of an operation that passes its check is one at the operation's declaration: at
 the package's parameters, its state and the arguments of the body's shape, it gives the pair of

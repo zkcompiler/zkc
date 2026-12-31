@@ -31,17 +31,11 @@ variable {vocabulary : Vocabulary} (I : Interpretation vocabulary) (environment 
 
 /-! ## Steps of `Except` -/
 
-theorem except_bind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
-    (Except.ok value >>= next) = next value := rfl
-
-/-- The same at the function that the monad's bind is. -/
+/-- A sequence that starts with a value, at the function that the monad's bind is. -/
 theorem exceptBind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
     (Except.ok value).bind next = next value := rfl
 
 theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α) = .ok value := rfl
-
-theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
-    (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
 
 /-! ## A statement -/
 

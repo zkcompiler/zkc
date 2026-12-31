@@ -8,6 +8,7 @@ public import Demonstrandum.Semantics.Checked.Function
 public import Demonstrandum.Semantics.Positions
 public import Demonstrandum.Semantics.Plain
 public import Demonstrandum.Theory.Hash.Tree
+public import Quod.Bytes.Frame
 import Demonstrandum.Semantics.UseKey
 import Quod.Datum.KeyBytes
 
@@ -411,7 +412,7 @@ theorem stepPath (install : TreeInstallation I use width) (packs : Packs I (name
   unfold checkCode checkPath
   simp only [Binders.Code.run_compute, Binders.Code.run_op, Binders.Expression.value,
     orEnd, List.mapM_cons, List.mapM_nil, List.map_nil, List.map_cons, length, depth, pad,
-    sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, leaf, sides,
+    sized_literal, Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, leaf, sides,
     show (emptyEnv I).families = [] from rfl, format, noStatics,
     Binders.performAt_noStatics (emptyEnv I) ns _ _ _ _ (ofValues_leaf install _),
     bind_map_left]

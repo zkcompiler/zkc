@@ -213,22 +213,6 @@ theorem action_binds {d : Description} {indices : Nat} {context after : List Bou
     cases typed
     exact ⟨type, rfl⟩
 
-/-- Each of the things that a check goes through passes it. -/
-theorem forM_ok {ε α : Type} {check : α → Except ε Unit} : {items : List α} →
-    items.forM check = .ok () → ∀ item ∈ items, check item = .ok ()
-  | first :: others, passed, _, .head _ => by
-    have unfolded : (first :: others).forM check = check first >>= fun _ => others.forM check :=
-      rfl
-    rw [unfolded] at passed
-    obtain ⟨⟨⟩, here, -⟩ := ok_of_bind passed
-    exact here
-  | first :: others, passed, item, .tail _ member => by
-    have unfolded : (first :: others).forM check = check first >>= fun _ => others.forM check :=
-      rfl
-    rw [unfolded] at passed
-    obtain ⟨_, -, later⟩ := ok_of_bind passed
-    exact forM_ok later item member
-
 /-- **A value held within a group of roles is held by a group only where that group of roles is.**
 So a group with no part in a branch holds none of the values that the branch yields. -/
 theorem heldBy_of_within {d : Description} {holders roles : Holders} {has : Nat → Bool}
@@ -399,7 +383,7 @@ theorem loopView_bare {has : Nat → Bool} {bound : Size} {carried : List Carrie
     simp only [Prod.mk.injEq, List.cons.injEq, Local.loop.injEq, and_true] at same
     obtain ⟨⟨-, none, -, -⟩, rfl⟩ := same
     refine ⟨rfl, fun value member => ?_⟩
-    have counted := mapM_length positions
+    have counted := (List.mapM_eq_ok_iff_forall₂.mp positions).length_eq
     have empty : carried.filter (·.holders.heldBy has) = [] := by
       rcases held : carried.filter (·.holders.heldBy has) with _ | ⟨first, others⟩
       · exact held
@@ -662,7 +646,7 @@ theorem paired_node {d : Description} {has : Nat → Bool} {indices : Nat} {step
             simp [isTaken, Holders.isEveryone] at taken
         · rename_i unheld
           cases viewed
-          have within := forM_ok inside
+          have within := Check.of_forM inside
           refine .hidden results.reverse (fun bound member => ?_) (fun bound member => ?_) rest
           · cases held : bound.holders.heldBy has with
             | false => rfl
@@ -802,7 +786,7 @@ theorem view_root {signature : DescriptionSignature} {nodes : List LayoutNode} {
       view.body.results = own :: kept ∧ after.position claim = .ok own ∧
       after.marked ((List.range signature.roles.length).map group.contains) results = .ok kept := by
   unfold Layout.view at viewed
-  obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
+  obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
   rw [LayoutBlock.view] at blockViewed
   obtain ⟨⟨steps, last⟩, stepsViewed, blockViewed⟩ := ok_of_bind blockViewed
   obtain ⟨positions, marked, final⟩ := ok_of_bind blockViewed

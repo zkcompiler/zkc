@@ -292,7 +292,7 @@ theorem view_grounded {d : Description} {group : List Nat} {view : View}
     cases typed
     obtain ⟨steps, start, nodes, last, positions, stepsTyped, body⟩ := layout_body laidOut
     unfold Layout.view at viewed
-    obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
+    obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
     rw [body] at blockViewed
     obtain ⟨mine, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
     exact checkSteps_grounded d group.contains .everyone 0 steps start nodes last stepsTyped _
@@ -385,7 +385,7 @@ theorem header_of_typed {d : Description} (typed : passed d.typed = true) :
     (∀ rule ∈ d.toHeader.rules, rule.1 = true) ∧ d.packages = [] := by
   have laidOut : d.typed = .ok () := ok_of_passed typed
   unfold Description.typed at laidOut
-  obtain ⟨layout, laidOut, -⟩ := map_ok laidOut
+  obtain ⟨layout, laidOut, -⟩ := Except.map_eq_ok.mp laidOut
   unfold Description.layout at laidOut
   obtain ⟨_, _, laidOut⟩ := ok_of_bind laidOut
   obtain ⟨_, ruled, _⟩ := ok_of_bind laidOut

@@ -118,21 +118,21 @@ theorem ExpressionScoped.rename {source : Place} {indices : Nat} {ε : Type}
     value.rename rename = .ok renamed → ExpressionScoped source indices value →
     ExpressionScoped source indices renamed
   | .function key statics arguments, _, done, written => by
-    obtain ⟨_, _, rfl⟩ := map_ok done
+    obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done
     exact written
   | .natural value, _, done, written => by
     cases done
     exact written
   | .namedHandle kind statics name, _, done, written => by
-    obtain ⟨_, _, rfl⟩ := map_ok done
+    obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done
     exact written
   | .boolean _, _, done, _ => by cases done; trivial
   | .bytes _, _, done, _ => by cases done; trivial
-  | .tuple _, _, done, _ => by obtain ⟨_, _, rfl⟩ := map_ok done; trivial
-  | .project _ _, _, done, _ => by obtain ⟨_, _, rfl⟩ := map_ok done; trivial
-  | .inject _ _, _, done, _ => by obtain ⟨_, _, rfl⟩ := map_ok done; trivial
-  | .sequence _, _, done, _ => by obtain ⟨_, _, rfl⟩ := map_ok done; trivial
-  | .handleName _, _, done, _ => by obtain ⟨_, _, rfl⟩ := map_ok done; trivial
+  | .tuple _, _, done, _ => by obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done; trivial
+  | .project _ _, _, done, _ => by obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done; trivial
+  | .inject _ _, _, done, _ => by obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done; trivial
+  | .sequence _, _, done, _ => by obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done; trivial
+  | .handleName _, _, done, _ => by obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp done; trivial
 
 /-! ## What typing demands -/
 
@@ -154,14 +154,14 @@ theorem action_scoped {d : Description} {indices : Nat} {context after : List Bo
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, checked, _⟩ := ok_of_bind typed
-    obtain ⟨renamed, renamedBy, rfl⟩ := map_ok viewed
+    obtain ⟨renamed, renamedBy, rfl⟩ := Except.map_eq_ok.mp viewed
     exact (expression_scoped value checked).rename value renamedBy
   | .call type slot naturals arguments, typed, names, mine, viewed => by
     simp only [Joint.action] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, checked, _⟩ := ok_of_bind typed
-    obtain ⟨renamed, _, rfl⟩ := map_ok viewed
+    obtain ⟨renamed, _, rfl⟩ := Except.map_eq_ok.mp viewed
     exact call_scoped checked
 
 /-- The naturals of a typed call of a child are in scope. -/
@@ -235,14 +235,14 @@ theorem shared_reads {d : Description} {has : Nat → Bool} {indices : Nat}
     ∀ {names : GroupLevels} {mine : Action}, task.local names = .ok mine →
       StepReads d has (.shared mine)
   | .compute _ _, _, _, _, viewed => by
-    obtain ⟨_, _, rfl⟩ := map_ok viewed
+    obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp viewed
     trivial
   | .call _ slot _ _, typed, _, _, viewed => by
     simp only [Joint.action] at typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, _, typed⟩ := ok_of_bind typed
     obtain ⟨_, checked, _⟩ := ok_of_bind typed
-    obtain ⟨_, _, rfl⟩ := map_ok viewed
+    obtain ⟨_, _, rfl⟩ := Except.map_eq_ok.mp viewed
     simp only [Place.checkStatement] at checked
     split at checked
     · cases checked
@@ -612,7 +612,7 @@ theorem view_typed {d : Description} {group : List Nat} {view : View}
     cases typed
     obtain ⟨steps, start, nodes, last, positions, stepsTyped, body⟩ := layout_body laidOut
     unfold Layout.view at viewed
-    obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
+    obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
     rw [body] at blockViewed
     obtain ⟨mine, _, _, bodyViewed, rfl⟩ := blockView_ok blockViewed
     exact checkSteps_typed d group.contains steps .everyone 0 start nodes last stepsTyped _ mine

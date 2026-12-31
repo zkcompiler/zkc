@@ -142,25 +142,6 @@ section
 
 variable {v : Vocabulary} {statement : Bool}
 
-/-- Every value of a list that a map in a computation that may end gives is the image of an
-item of the list. -/
-theorem mem_of_mapM_ok {α β ε : Type} {f : α → Except ε β} :
-    {items : List α} → {values : List β} → items.mapM f = .ok values →
-      ∀ value ∈ values, ∃ item ∈ items, f item = .ok value
-  | [], _, done, value, member => by
-    rw [List.mapM_nil] at done
-    cases done
-    cases member
-  | item :: items, _, done, value, member => by
-    rw [List.mapM_cons] at done
-    obtain ⟨first, made, rest⟩ := ok_of_bind done
-    obtain ⟨others, madeOthers, final⟩ := ok_of_bind rest
-    cases final
-    rcases List.mem_cons.mp member with rfl | member
-    · exact ⟨item, List.mem_cons_self, made⟩
-    · obtain ⟨other, inside, image⟩ := mem_of_mapM_ok madeOthers value member
-      exact ⟨other, List.mem_cons_of_mem _ inside, image⟩
-
 /-- A call that projection binds is the code that the view of its protocol gives at the call's
 request, with the leading sizes of the protocol's edge. -/
 theorem view_of_bind {children : List (ProtocolView × List Size)} {call : ProjectedCall}
@@ -198,7 +179,8 @@ theorem emit_makesNoHandle : (description : ResolvedDescription) →
     refine fillersMakeNoHandle_iff.mpr fun entry member => ?_
     rcases List.mem_append.mp member with inSlots | inCalls
     · exact fillersMakeNoHandle_iff.mp slotsPlain entry inSlots
-    · obtain ⟨call, _, bound⟩ := mem_of_mapM_ok called entry inCalls
+    · obtain ⟨_, place⟩ := List.mem_iff_getElem?.mp inCalls
+      obtain ⟨call, _, bound⟩ := forall₂_getElem? (List.mapM_eq_ok_iff_forall₂.mp called).flip place
       obtain ⟨_, found, viewed⟩ := view_of_bind bound
       exact viewsMakeNoHandle protocols childrenChecked found viewed
         (checkedAll_iff.mp fillersChecked entry member)

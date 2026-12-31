@@ -10,6 +10,7 @@ import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.HandleValues
 public import Demonstrandum.Semantics.Checked.Iteration
 public import Demonstrandum.Semantics.Checked.Safe
+public import Quod.Datum.Check.Mentions
 
 /-!
 # A checked body, and a checked definition

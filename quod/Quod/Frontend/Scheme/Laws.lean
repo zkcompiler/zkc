@@ -64,8 +64,8 @@ theorem settings_of_numbersFirst {place : Position} : ∀ {keys : List Key}
       settings.map Setting.held = keys.zip (numbers.map .inl) ++ rest.map Setting.held
   | [], _, _, _, accepted => by cases accepted; exact ⟨rfl, rfl⟩
   | _ :: _, _, _, _, accepted => by
-    obtain ⟨⟨number, after⟩, first, accepted⟩ := of_bind accepted
-    obtain ⟨⟨numbers, left⟩, others, accepted⟩ := of_bind accepted
+    obtain ⟨⟨number, after⟩, first, accepted⟩ := Check.of_bind accepted
+    obtain ⟨⟨numbers, left⟩, others, accepted⟩ := Check.of_bind accepted
     cases accepted
     obtain ⟨many, said⟩ := settings_of_numbersFirst others
     refine ⟨congrArg (· + 1) many, ?_⟩
@@ -78,13 +78,13 @@ theorem settings_of_allAnswers {place : Position} : ∀ {opens : List Opened}
       settings.map Setting.held =
         (opens.map (·.setting)).zip (said.map fun | .named function => .inr function)
   | [], _, _, accepted => by
-    obtain ⟨_, ended, accepted⟩ := of_bind accepted
+    obtain ⟨_, ended, accepted⟩ := Check.of_bind accepted
     cases accepted
     cases eq_of_noFurther ended
     exact ⟨rfl, rfl⟩
   | _ :: _, _, _, accepted => by
-    obtain ⟨⟨bytes, after⟩, first, accepted⟩ := of_bind accepted
-    obtain ⟨said, others, accepted⟩ := of_bind accepted
+    obtain ⟨⟨bytes, after⟩, first, accepted⟩ := Check.of_bind accepted
+    obtain ⟨said, others, accepted⟩ := Check.of_bind accepted
     cases accepted
     obtain ⟨many, there⟩ := settings_of_allAnswers others
     refine ⟨congrArg (· + 1) many, ?_⟩
@@ -139,13 +139,13 @@ theorem fitting_of_readUse {kinds : List Key} {units : List UnitName} {records :
     (accepted : readUse kinds units records line = .ok read) :
     Fitting kinds units records read.record.part read.use read.record ∧
       line.Says records read.use := by
-  obtain ⟨record, found, accepted⟩ := of_bind accepted
-  obtain ⟨_, version, accepted⟩ := of_bind accepted
+  obtain ⟨record, found, accepted⟩ := Check.of_bind accepted
+  obtain ⟨_, version, accepted⟩ := Check.of_bind accepted
   dsimp only at accepted
   split at accepted
   · nomatch accepted
-  obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := of_bind accepted
-  obtain ⟨implementations, said, accepted⟩ := of_bind accepted
+  obtain ⟨⟨arguments, settings⟩, numbers, accepted⟩ := Check.of_bind accepted
+  obtain ⟨implementations, said, accepted⟩ := Check.of_bind accepted
   obtain ⟨named, found⟩ := find_of_givenUnder found
   obtain ⟨many, numbers⟩ := settings_of_numbersFirst numbers
   obtain ⟨all, said⟩ := settings_of_answers said
@@ -167,8 +167,8 @@ theorem fitting_of_readUses {kinds : List Key} {units : List UnitName}
     cases accepted
     exact ⟨fun _ none => (List.not_mem_nil none).elim, fun _ none => (List.not_mem_nil none).elim⟩
   | first :: _, _, accepted => by
-    obtain ⟨read, here, accepted⟩ := of_bind accepted
-    obtain ⟨rest, others, accepted⟩ := of_bind accepted
+    obtain ⟨read, here, accepted⟩ := Check.of_bind accepted
+    obtain ⟨rest, others, accepted⟩ := Check.of_bind accepted
     cases accepted
     obtain ⟨fits, says⟩ := fitting_of_readUse here
     obtain ⟨before, after⟩ := fitting_of_readUses others
@@ -219,9 +219,9 @@ theorem of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {carr
   dsimp only at accepted
   split at accepted
   next line =>
-    obtain ⟨⟨purpose, settings⟩, first, accepted⟩ := of_bind accepted
-    obtain ⟨⟨format, left⟩, second, accepted⟩ := of_bind accepted
-    obtain ⟨_, ended, accepted⟩ := of_bind accepted
+    obtain ⟨⟨purpose, settings⟩, first, accepted⟩ := Check.of_bind accepted
+    obtain ⟨⟨format, left⟩, second, accepted⟩ := Check.of_bind accepted
+    obtain ⟨_, ended, accepted⟩ := Check.of_bind accepted
     cases eq_of_noFurther ended
     split at accepted
     · nomatch accepted
@@ -233,8 +233,8 @@ theorem of_readCarrier {item : DeploymentItem} {transports : List ReadUse} {carr
   · split at accepted
     case h_2 => nomatch accepted
     next found =>
-      obtain ⟨⟨format, left⟩, second, accepted⟩ := of_bind accepted
-      obtain ⟨_, ended, accepted⟩ := of_bind accepted
+      obtain ⟨⟨format, left⟩, second, accepted⟩ := Check.of_bind accepted
+      obtain ⟨_, ended, accepted⟩ := Check.of_bind accepted
       cases eq_of_noFurther ended
       split at accepted
       · cases accepted
@@ -265,8 +265,8 @@ theorem of_readDeployment {kinds : List KindDecl} {units : List UnitName}
       (∀ part use, (part, use) ∈ choices.parts ↔
         ∃ read ∈ uses, read.record.part = part ∧ read.use = use) ∧
       ∀ kind ∈ choices.kinds, kind ∈ kinds := by
-  obtain ⟨uses, read, accepted⟩ := of_bind accepted
-  obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := of_bind accepted
+  obtain ⟨uses, read, accepted⟩ := Check.of_bind accepted
+  obtain ⟨⟨carrier, format⟩, carried, accepted⟩ := Check.of_bind accepted
   obtain ⟨name, settings, transport⟩ := of_readCarrier carried
   dsimp only at accepted
   split at accepted
@@ -462,10 +462,10 @@ variable {scope : BoundScope} {choices : DeploymentChoices} {counted : Key → P
 theorem given_of_valuesOf {written : Exp} {number : Number}
     (accepted : scope.valuesOf written = .ok number) :
     Given scope.environment.vocabulary scope.statics.naturals.length choices number := by
-  obtain ⟨type, head, accepted⟩ := of_bind accepted
-  obtain ⟨_, taken, accepted⟩ := of_bind accepted
+  obtain ⟨type, head, accepted⟩ := Check.of_bind accepted
+  obtain ⟨_, taken, accepted⟩ := Check.of_bind accepted
   cases accepted
-  obtain ⟨_, -, head⟩ := of_bind head
+  obtain ⟨_, -, head⟩ := Check.of_bind head
   split at head
   case isFalse => nomatch head
   next forms =>
@@ -532,14 +532,14 @@ theorem reads_of_amountOf (over : scope.Over choices counted) {numbers : List Nu
       Valued.mono (Nat.le_add_right _ _) (over.statics _ (List.mem_of_find?_eq_some found))⟩
   | case9 =>
     intro _ lists accepted
-    obtain ⟨number, given, accepted⟩ := of_bind accepted
+    obtain ⟨number, given, accepted⟩ := Check.of_bind accepted
     cases accepted
     exact lists.numbered (given_of_valuesOf given)
   | case11 _ _ _ _ _ first second =>
     intro _ lists accepted
-    obtain ⟨⟨_, between⟩, left, accepted⟩ := of_bind accepted
-    obtain ⟨⟨_, after⟩, right, accepted⟩ := of_bind accepted
-    obtain ⟨_, both, accepted⟩ := of_bind accepted
+    obtain ⟨⟨_, between⟩, left, accepted⟩ := Check.of_bind accepted
+    obtain ⟨⟨_, after⟩, right, accepted⟩ := Check.of_bind accepted
+    obtain ⟨_, both, accepted⟩ := Check.of_bind accepted
     cases accepted
     obtain ⟨lists, few, one⟩ := first lists left
     obtain ⟨lists, more, other⟩ := second _ lists right
@@ -560,14 +560,14 @@ theorem goals_of_readGoals (over : scope.Over choices counted) {parts : List (Ke
     cases accepted
     exact ⟨rfl, lists, Nat.le_refl _, fun _ none => (List.not_mem_nil none).elim⟩
   | first :: _, _, _, _, lists, accepted => by
-    obtain ⟨⟨goal, _⟩, here, accepted⟩ := of_bind accepted
-    obtain ⟨⟨rest, _⟩, others, accepted⟩ := of_bind accepted
+    obtain ⟨⟨goal, _⟩, here, accepted⟩ := Check.of_bind accepted
+    obtain ⟨⟨rest, _⟩, others, accepted⟩ := Check.of_bind accepted
     cases accepted
     unfold readGoal at here
     dsimp only at here
     split at here
     case isFalse => nomatch here
-    obtain ⟨⟨amount, _⟩, bound, here⟩ := of_bind here
+    obtain ⟨⟨amount, _⟩, bound, here⟩ := Check.of_bind here
     cases here
     obtain ⟨lists, few, amount⟩ := reads_of_amountOf over lists bound
     obtain ⟨names, lists, more, before⟩ := goals_of_readGoals over lists others
@@ -607,13 +607,13 @@ theorem of_assemble {environment : Environment} {item : SchemeItem} {made : Sche
           split at accepted
           case h_2 => nomatch accepted
           next related linked =>
-            obtain ⟨scope, named, accepted⟩ := of_bind accepted
-            obtain ⟨⟨choices, uses⟩, read, accepted⟩ := of_bind accepted
+            obtain ⟨scope, named, accepted⟩ := Check.of_bind accepted
+            obtain ⟨⟨choices, uses⟩, read, accepted⟩ := Check.of_bind accepted
             dsimp only at accepted
             split at accepted
             · nomatch accepted
-            obtain ⟨parts, -, accepted⟩ := of_bind accepted
-            obtain ⟨⟨goals, _⟩, bounds, accepted⟩ := of_bind accepted
+            obtain ⟨parts, -, accepted⟩ := Check.of_bind accepted
+            obtain ⟨⟨goals, _⟩, bounds, accepted⟩ := Check.of_bind accepted
             dsimp only at accepted
             split at accepted
             · nomatch accepted

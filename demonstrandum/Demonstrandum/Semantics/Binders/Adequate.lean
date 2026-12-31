@@ -58,31 +58,11 @@ theorem valuesAt_tail {α : Type} (first : α) (values : List α) :
     valuesAt (first :: values) (List.range' 1 values.length) = some values := by
   rw [valuesAt_shift first values values.length 0, valuesAt_all]
 
-/-- A list mapped where every item is found has the length of the list. -/
-theorem mapM_length {α β : Type} (f : α → Option β) :
-    ∀ (list : List α) (found : List β), list.mapM f = some found → found.length = list.length
-  | [], found, mapped => by
-    simp only [List.mapM_nil] at mapped
-    cases mapped
-    rfl
-  | head :: tail, found, mapped => by
-    rw [List.mapM_cons] at mapped
-    cases atHead : f head with
-    | none => simp [atHead] at mapped
-    | some first =>
-      cases atTail : tail.mapM f with
-      | none => simp [atHead, atTail] at mapped
-      | some others =>
-        simp only [atHead, atTail, Option.pure_def, Option.bind_eq_bind, Option.bind_some,
-          Option.some.injEq] at mapped
-        subst mapped
-        simp [mapM_length f tail others atTail]
-
 /-- The items at a round are as many as the sequences. -/
 theorem itemsAt_length {carrier : Carriers} {sequences : List (Val carrier)} {position : Nat}
     {items : List (Val carrier)} (found : itemsAt sequences position = some items) :
     items.length = sequences.length :=
-  mapM_length _ _ _ found
+  (List.mapM_eq_some_iff_forall₂.mp found).length_eq.symm
 
 /-! ## Each form of a statement -/
 

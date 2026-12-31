@@ -73,7 +73,7 @@ theorem levelRun (install : TreeInstallation I use width) (ns : List Nat) (i d :
   have chunk := asPairs I row size
   unfold levelCode
   simp only [Code.run_compute, Expression.value, orEnd, List.mapM_cons, List.mapM_nil,
-    List.map_cons, List.map_nil, size_at, sized_literal, except_bind_ok, exceptBind_ok,
+    List.map_cons, List.map_nil, size_at, sized_literal, Bytes.ok_bind, exceptBind_ok,
     except_pure_ok, pure_bind, digest_family, chunk]
   refine (mapped (emptyEnv I) ns _ _ _ _ _ _ _ [i,d] _ (size_at ns i d [])
     (pairs row) count (fun p => [pair I p]) (askNode install) (encode I.carrier _)
@@ -81,7 +81,7 @@ theorem levelRun (install : TreeInstallation I use width) (ns : List Nat) (i d :
   · intro j p
     simp only [Round.run_item, Round.run_code, Code.run_compute, Code.run_op, Code.run_ret,
       Expression.value, orEnd, List.mapM_cons, List.mapM_nil, List.map_cons, List.map_nil,
-      sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, noStatics,
+      sized_literal, Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, noStatics,
       digest_family, pair_left, pair_right, performAt_noStatics (emptyEnv I) ns _ _ _ _
         (ofValues_node install _ _), askNode, bind_pure_comp, Functor.map_map]
     rfl
@@ -220,7 +220,7 @@ theorem commitRun (scope : Scoped s ns) (shaped : shape? kind = some s)
   refine bind_congr fun r => ?_
   simp only [Code.run_compute, Code.run_ret, Expression.value, projectAt, orEnd, inScope,
     List.getElem?_cons_succ, List.getElem?_cons_zero, List.mapM_cons, List.mapM_nil,
-    List.map_cons, List.map_nil, sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok,
+    List.map_cons, List.map_nil, sized_literal, Bytes.ok_bind, exceptBind_ok, except_pure_ok,
     pure_bind, digest_family, last_one, noStatics, packs.packed]
   rfl
 

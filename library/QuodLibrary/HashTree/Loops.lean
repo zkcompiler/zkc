@@ -63,7 +63,7 @@ theorem unroll (env : Environment I) (ns : List Nat)
       roundsOver (pairStep I env ns indices count body inputs) 0 xs initial >>= fun result =>
         (rest (.tuple [result.1, .sequence result.2.toArray])).run I env ns indices := by
   simp only [Code.run, loopMeaning, loopRounds, List.getElem?_cons_zero, inScope, counted,
-    valuesAt_tail, except_bind_ok, except_pure_ok]
+    valuesAt_tail, Bytes.ok_bind, except_pure_ok]
   rw [bind_map_left]
   simp only [← List.toArray_ofFn]
   refine (rounds_over id id xs (pairStep I env ns indices count body inputs)
@@ -376,7 +376,7 @@ theorem leavesRun (install : TreeInstallation I use width) (scope : Scoped s ns)
   · intro i x
     simp only [Round.run_item, Round.run_code, Code.run_compute, Code.run_op, Code.run_ret,
       Expression.value, orEnd, List.mapM_cons, List.mapM_nil, List.map_cons, List.map_nil,
-      sized_literal, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, noStatics,
+      sized_literal, Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, noStatics,
       show (emptyEnv I).families = [] from rfl, write_lifted, performAt_noStatics (emptyEnv I)
         ns _ _ _ _ (ofValues_leaf install _), askItem, askLeaf, bind_pure_comp, Functor.map_map]
     rfl
@@ -399,7 +399,7 @@ theorem leavesRun (install : TreeInstallation I use width) (scope : Scoped s ns)
   unfold sequence at join
   simp only [Code.run_compute, Expression.value, projectAt, inScope, orEnd, List.getElem?_cons_succ,
     List.getElem?_cons_zero, List.mapM_cons, List.mapM_nil, List.map_cons, List.map_nil,
-    length, pad, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, digest_family]
+    length, pad, Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, digest_family]
   erw [join, pure_bind]
   rfl
 

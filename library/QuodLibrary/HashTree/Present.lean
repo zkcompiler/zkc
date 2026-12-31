@@ -248,7 +248,7 @@ theorem follow_one (packs : Packs I (names use) width) (ns : List Nat) (zero : D
   simp only [follow, pairStep, high, siblingRound, Round.run_item, Round.run_code,
     Code.run_ret, Code.run_compute, Expression.value, projectAt, inScope, orEnd, List.mapM_cons,
     List.mapM_nil, List.map_nil, List.map_cons, size_at, size_above, sized_literal,
-    except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, split, turn, pair,
+    Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, split, turn, pair,
     List.getElem?_cons_zero, List.getElem?_cons_succ, digest_family, read, noStatics,
     packs.packed]
 
@@ -290,7 +290,7 @@ theorem presentRun (packs : Packs I (names use) width) (scope : Scoped s ns)
   have below : index < 2 ^ s.depth.eval ns [] := by rw [← sum shaped ns]; omega
   unfold presentCode
   simp only [Code.run_compute, Expression.value, orEnd, List.mapM_cons, List.mapM_nil,
-    List.map_nil, length, pad, except_bind_ok, exceptBind_ok, except_pure_ok, pure_bind, leaf]
+    List.map_nil, length, pad, Bytes.ok_bind, exceptBind_ok, except_pure_ok, pure_bind, leaf]
   refine (unroll (emptyEnv I) ns _ _ _ _ _ _ (siblingRound I use width) _ [] _ depth
     rows h.length (fun xs => [sequence I xs]) (items_mapped rows (sequence I))).trans ?_
   rw [follows_rows packs ns zero _ rows 0 _ index (Nat.zero_add _) h below, pure_bind]

@@ -134,7 +134,7 @@ theorem nodeView_counted (has : Nat → Bool) :
     rw [StepCounted]
     refine ⟨?_, nodeViews_counted has _ _ mine _ bodyViewed⟩
     rw [blockView_length blockViewed, marks_length, List.length_zip, List.length_map,
-      (mapM_ok_at _ _ placed).1, Nat.min_self]
+      ← (List.mapM_eq_ok_iff_forall₂.mp placed).length_eq, Nat.min_self]
   | .node (.loop _ _ _ _) _ _ [], _, _, _, viewed => by
     simp only [LayoutNode.view] at viewed
     cases viewed
@@ -208,7 +208,7 @@ theorem view_counted {d : Description} {group : List Nat} {view : View}
   unfold Description.view at viewed
   obtain ⟨layout, _, viewed⟩ := ok_of_bind viewed
   unfold Layout.view at viewed
-  obtain ⟨block, blockViewed, rfl⟩ := map_ok viewed
+  obtain ⟨block, blockViewed, rfl⟩ := Except.map_eq_ok.mp viewed
   cases body : layout.body with
   | mk nodes positions =>
     rw [body] at blockViewed

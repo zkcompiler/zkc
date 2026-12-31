@@ -6,6 +6,7 @@ public import QuodLibrary.Commitment.Closed
 public import QuodLibrary.Commitment.Interfaces
 public import QuodLibrary.Commitment.Prover.Law
 public import Demonstrandum.Semantics.Function
+import Quod.Bytes.Frame
 
 /-!
 # The flat hash's check is the decision of its validity
@@ -148,7 +149,7 @@ theorem flatCheck_law (use : Key) (profile width : Nat) (types : List TypeDecl)
   simp only [Expression.value, Except.bind,
     show (emptyEnv I).families = [] from rfl] at reads
   simp only [Flat.checkCode,Flat.hashCode,Code.run_compute,Expression.value,List.mapM_cons,
-    List.mapM_nil,except_pure_ok,sized_literal,except_bind_ok,Except.bind,List.map,
+    List.mapM_nil,except_pure_ok,sized_literal,Bytes.ok_bind,Except.bind,List.map,
     show (emptyEnv I).families = [] from rfl,pre,orEnd,pure_bind,Code.run_op,
     Flat.sends]
   erw [simulateQ_bind,hashes]
@@ -195,7 +196,7 @@ theorem flatCommit_law (use : Key) (profile width : Nat) (types : List TypeDecl)
     (encode I.carrier _ payload)
   erw [Code.adequate_body I (emptyEnv I) naturals related []]
   simp only [Flat.commitCode, Flat.hashCode, Code.run_compute, Expression.value, List.mapM_cons,
-    List.mapM_nil, except_pure_ok, sized_literal, except_bind_ok, Except.bind, List.map,
+    List.mapM_nil, except_pure_ok, sized_literal, Bytes.ok_bind, Except.bind, List.map,
     show (emptyEnv I).families = [] from rfl, pre, orEnd, pure_bind, Code.run_op,
     Flat.sends]
   erw [simulateQ_bind, hashes]

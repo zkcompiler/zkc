@@ -119,7 +119,7 @@ theorem rounds_of_row {d : Description} {has : Nat → Bool} {indices : Nat} {st
       (none : (over.filter found.holds).mapM found.position = .ok []) :
       ∀ joint ∈ over, found.holds joint = false := by
     intro joint member
-    have empty := List.eq_nil_of_length_eq_zero (mapM_length none).symm
+    have empty := List.eq_nil_of_length_eq_zero (List.mapM_eq_ok_iff_forall₂.mp none).length_eq
     simpa using List.filter_eq_nil_iff.mp empty joint member
   rw [LayoutBlock.view] at blockViewed blockShown
   obtain ⟨⟨steps, finish⟩, stepsViewed, blockViewed⟩ := ok_of_bind blockViewed
@@ -133,17 +133,19 @@ theorem rounds_of_row {d : Description} {has : Nat → Bool} {indices : Nat} {st
       (carried.filter (·.holders.heldBy has)).length := by
     rw [List.filter_map, List.length_map]
     rfl
+  have initials := List.mapM_eq_ok_iff_forall₂.mp initialAt
   have width : ((List.map (·.type) (carried.filter (·.holders.heldBy has))).zip initial).length =
       (carried.filter (·.holders.heldBy has)).length := by
-    rw [List.length_zip, List.length_map, mapM_length initialAt, Nat.min_self]
+    rw [List.length_zip, List.length_map, ← initials.length_eq, Nat.min_self]
   have inClass : body.all isStep = true := List.all_eq_true.mpr fun step member =>
     isStep_of_isChallenge (List.all_eq_true.mp (challenges_of_row row) step member)
   refine ⟨rfl, sizedHere, fun position member => ?_, (counted.trans carries).trans width.symm,
     ⟨inner, last, _, _, finish, finishShown, paired_of_checked d has (indices + 2) joint inner
       nodes last stepsTyped _ _ _ _ _ _ stepsViewed stepsShown taken inClass, each,
       fun aligned current long => ?_⟩, fun aligned sequence finals long => ?_⟩
-  · rw [List.map_snd_zip (by rw [List.length_map, mapM_length initialAt])] at member
-    obtain ⟨value, -, found⟩ := Provenance.mem_of_mapM_ok initialAt position member
+  · rw [List.map_snd_zip (by rw [List.length_map, ← initials.length_eq])] at member
+    obtain ⟨_, place⟩ := List.mem_iff_getElem?.mp member
+    obtain ⟨value, -, found⟩ := forall₂_getElem? initials.flip place
     exact ⟨_, found⟩
   · refine Aligned.keepInOrder _ _ carried (aligned.keepInOrder _ _ over [] ?_ (silent readTAt))
       current (long.trans width) bare
