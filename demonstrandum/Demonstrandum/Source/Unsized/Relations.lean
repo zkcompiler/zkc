@@ -352,10 +352,8 @@ theorem drawn_le {α : Type} [SampleableType α] {event : α → Prop} {count : 
     Pr{let drawn ← $ᵗ α}[event drawn] ≤ (count : ENNReal) / (Nat.card α : ENNReal) := by
   classical
   let _ : Fintype α := .ofFinite α
-  rw [SampleableType.prEvent_uniformSample, Nat.card_eq_fintype_card]
-  refine ENNReal.div_le_div_right (Nat.cast_le.mpr (le_of_eq_of_le ?_ few)) _
-  rw [Set.ncard_eq_toFinset_card']
-  exact congrArg Finset.card (by ext; simp)
+  rw [Nat.card_eq_fintype_card, SampleableType.prEvent_uniformSample_le_div_iff]
+  simpa [Set.ncard_eq_toFinset_card'] using few
 
 /-- **What an author proves where one coin is the last step, from a count**: the first part of `Few`
 at such a block. -/

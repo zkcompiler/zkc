@@ -326,17 +326,9 @@ theorem LeftPrimitive.runs {α : Type} (prog : OracleComp prim α) (c : prim.Que
         (QueryCache.addEquiv prim other (c, d)) =
       (fun z => (z.1, QueryCache.addEquiv prim other (z.2, d))) <$>
         (simulateQ prim.randomOracle prog).run c := by
-  induction prog using OracleComp.inductionOn generalizing c with
-  | pure value => simp
-  | query_bind t next ih =>
-    rw [liftComp_bind, liftComp_query]
-    change (simulateQ (prim + other).randomOracle
-      (liftM ((prim + other).query (.inl t)) >>= fun v =>
-        liftComp (next v) (prim + other))).run _ = _
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, LeftPrimitive.paired,
-      bind_map_left, map_bind]
-    refine bind_congr fun z => ?_
-    exact ih z.1 _
+  rw [← map_run_simulateQ_parallelStateT_randomOracle,
+    QueryImpl.run_simulateQ_parallelStateT_liftComp_left, Functor.map_map]
+  rfl
 
 /-- The same at the second primitive. -/
 theorem RightPrimitive.runs {α : Type} (prog : OracleComp other α) (c : prim.QueryCache)
@@ -345,17 +337,9 @@ theorem RightPrimitive.runs {α : Type} (prog : OracleComp other α) (c : prim.Q
         (QueryCache.addEquiv prim other (c, d)) =
       (fun z => (z.1, QueryCache.addEquiv prim other (c, z.2))) <$>
         (simulateQ other.randomOracle prog).run d := by
-  induction prog using OracleComp.inductionOn generalizing d with
-  | pure value => simp
-  | query_bind t next ih =>
-    rw [liftComp_bind, liftComp_query]
-    change (simulateQ (prim + other).randomOracle
-      (liftM ((prim + other).query (.inr t)) >>= fun v =>
-        liftComp (next v) (prim + other))).run _ = _
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, RightPrimitive.paired,
-      bind_map_left, map_bind]
-    refine bind_congr fun z => ?_
-    exact ih z.1 _
+  rw [← map_run_simulateQ_parallelStateT_randomOracle,
+    QueryImpl.run_simulateQ_parallelStateT_liftComp_right, Functor.map_map]
+  rfl
 
 end Sides
 
@@ -465,15 +449,8 @@ theorem simulateQ_liftComp_left {ι κ : Type} {first : OracleSpec.{0, 0} ι}
     {second : OracleSpec.{0, 0} κ} {α : Type}
     (table : (index : ι ⊕ κ) → (first + second).Range index) (program : OracleComp first α) :
     simulateQ (⟨table⟩ : QueryImpl (first + second) Id) (liftComp program (first + second)) =
-      simulateQ (⟨fun index => table (.inl index)⟩ : QueryImpl first Id) program := by
-  induction program using OracleComp.inductionOn with
-  | pure value => simp
-  | query_bind asked next ih =>
-    rw [liftComp_bind, liftComp_query]
-    change simulateQ _ (liftM ((first + second).query (.inl asked)) >>= fun value =>
-      liftComp (next value) (first + second)) = _
-    rw [simulateQ_query_bind, simulateQ_query_bind]
-    exact ih _
+      simulateQ (⟨fun index => table (.inl index)⟩ : QueryImpl first Id) program :=
+  QueryImpl.simulateQ_liftComp_left_eq_of_apply _ _ (fun _ => rfl) program
 
 /-- A program over the second family, lifted to the sum, at a table: the program at the table's
 second side. -/
@@ -481,15 +458,8 @@ theorem simulateQ_liftComp_right {ι κ : Type} {first : OracleSpec.{0, 0} ι}
     {second : OracleSpec.{0, 0} κ} {α : Type}
     (table : (index : ι ⊕ κ) → (first + second).Range index) (program : OracleComp second α) :
     simulateQ (⟨table⟩ : QueryImpl (first + second) Id) (liftComp program (first + second)) =
-      simulateQ (⟨fun index => table (.inr index)⟩ : QueryImpl second Id) program := by
-  induction program using OracleComp.inductionOn with
-  | pure value => simp
-  | query_bind asked next ih =>
-    rw [liftComp_bind, liftComp_query]
-    change simulateQ _ (liftM ((first + second).query (.inr asked)) >>= fun value =>
-      liftComp (next value) (first + second)) = _
-    rw [simulateQ_query_bind, simulateQ_query_bind]
-    exact ih _
+      simulateQ (⟨fun index => table (.inr index)⟩ : QueryImpl second Id) program :=
+  QueryImpl.simulateQ_liftComp_right_eq_of_apply _ _ (fun _ => rfl) program
 
 end Demonstrandum.Opening.Tables
 

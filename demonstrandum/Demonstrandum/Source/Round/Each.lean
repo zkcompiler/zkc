@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Round.Record
-public import Demonstrandum.Theory.Bounds
 
 /-!
 # An error for each challenge
@@ -109,8 +108,8 @@ theorem after_le_add {α : Type} (first : ProbComp α) {after : α → ProbComp 
     {bad : α → Prop} {before later : ENNReal} (badly : Pr{let value ← first}[bad value] ≤ before)
     (then_ : ∀ value, ¬ bad value → prEvent (after value) ≤ later) :
     prEvent (first >>= after) ≤ before + later := by
-  simpa using prEvent_bind_le_add first after bad (fun held => held) badly
-    fun value _ fails => by simpa using then_ value fails
+  grw [← badly]
+  simpa using prEvent_bind_le_prEvent_add first after bad id (by simpa using then_)
 
 /-- **The condition after a block holds with at most the errors of its challenges together**, where
 the one at its start does not hold. -/
@@ -118,7 +117,7 @@ theorem Points.after_le_block : {wire : List Entry} → (points : Points I At wi
     (errors : Errors wire) → points.Sound errors → (coins : Drawable v wire) → ¬ points.here →
     prEvent ((points.byBlock true).after coins) ≤ errors.block
   | [], _, _, _, _, fails | .said _ :: _, _, _, _, _, fails
-  | .committed _ :: _, _, _, _, _, fails => (prEvent_pure_mono (second := False) fails).trans (by
+  | .committed _ :: _, _, _, _, _, fails => (prEvent_pure_mono (Q := False) fails).trans (by
       classical
       rw [prEvent_pure_prop, ite_eq_right not_false]
       exact zero_le)

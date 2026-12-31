@@ -88,8 +88,7 @@ theorem secret_fails :
         (some ((), [.heard bit, .coin () value]))) ↔ value = 0 := by
     intro bit value
     simp [bitThenCoin, Hearing.advance]
-  refine (prEvent_bind_le_add _ _ (fun _ => False) _ (before := 0) (later := 1 / 4) (by simp)
-    fun bit _ _ => ?_).trans (by simp)
+  refine prEvent_bind_le_of_forall_le _ _ _ fun bit => ?_
   rw [bind_pure_comp, prEvent_map]
   refine (le_of_eq (prEvent_congr _ _ _ fun value => event bit value)).trans ?_
   rw [SampleableType.prEvent_uniformSample_eq_singleton]

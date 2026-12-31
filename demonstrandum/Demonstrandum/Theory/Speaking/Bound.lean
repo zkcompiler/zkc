@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Theory.Speaking
 public import Demonstrandum.Theory.Compose.Iterate
 public import Demonstrandum.Theory.Compose.InStep
-public import Demonstrandum.Theory.Bounds
 import Demonstrandum.Theory.StateRestoration.Replay
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
@@ -195,8 +194,7 @@ theorem FailsAtMost.coin [∀ type, SampleableType (Coin type)] {α Transcript :
   rw [Speaking.said_coin]
   simp only [uniformly, OptionT.run_bind, OptionT.run_lift, Option.elimM, bind_assoc, pure_bind,
     Option.elim, List.nil_append]
-  refine (prEvent_bind_le_add _ _ (fun _ => False) _ (before := 0) (later := error) (by simp)
-    fun value _ _ => ?_).trans (by simp)
+  refine prEvent_bind_le_of_forall_le _ _ _ fun value => ?_
   have last := bound value
   unfold FailsAtMost at last
   rw [Speaking.said_from, OptionT.run_map, prEvent_map]
@@ -227,7 +225,7 @@ theorem FailsAtMost.seq {answer : QueryImpl own (OptionT ProbComp)}
           later transcript result last final) (before + latter) := by
   unfold FailsAtMost
   rw [Speaking.said_bind, OptionT.run_bind]
-  refine prEvent_bind_le_add _ _ (fun ended => ¬ Ends hearing good ended) _ first ?_
+  refine (prEvent_bind_le_prEvent_add_of_support _ _ _ _ ?_).trans (add_le_add first le_rfl)
   rintro (_ | ⟨result, path⟩) - passed
   · exact (passed Ends.not_none).elim
   obtain ⟨transcript, reached, holds⟩ := Ends.some_iff.mp (not_not.mp passed)

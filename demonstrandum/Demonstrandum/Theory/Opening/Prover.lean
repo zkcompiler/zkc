@@ -142,7 +142,7 @@ theorem Prover.said_committing {α : Type} (answers : QueryImpl prim Id)
   induction speaker using OracleComp.inductionOn generalizing start with
   | pure value => simp [Speaking.said]
   | query_bind asked next ih =>
-    rw [run_query_bind]
+    rw [run_simulateQ_query_bind]
     rcases asked with ((value | ⟨label, handle⟩) | type) | asked
     · change Speaking.said _ draw
         ((Speaking.say (.plain value) >>= fun _ => pure ((), _)) >>= _) _ = _

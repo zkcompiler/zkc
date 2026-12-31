@@ -5,6 +5,7 @@ public import Demonstrandum.Theory.Interaction.Split
 public import Demonstrandum.Theory.Route.Carried
 import Demonstrandum.Theory.Route.Draws
 import Demonstrandum.Theory.StateRestoration.TableWorld
+import PolyFun.PFunctor.Free.Cost.Loops
 
 /-!
 # The runs of the two built players, and what they ask
@@ -368,12 +369,8 @@ that number for each item. -/
 theorem isQueryBoundP_forM {κ : Type} {spec : OracleSpec.{0, 0} κ} {α : Type}
     (counted : κ → Prop) [DecidablePred counted] (step : α → OracleComp spec Unit) (each : ℕ)
     (single : ∀ item, IsQueryBoundP (step item) counted each) :
-    ∀ items : List α, IsQueryBoundP (items.forM step) counted (items.length * each)
-  | [] => by simp
-  | item :: rest => by
-    rw [List.length_cons, Nat.add_mul, Nat.one_mul, Nat.add_comm]
-    exact isQueryBoundP_bind (single item) fun _ _ =>
-      isQueryBoundP_forM counted step each single rest
+    ∀ items : List α, IsQueryBoundP (items.forM step) counted (items.length * each) :=
+  fun _ => PFunctor.FreeM.isChargeBound_forM_const fun item _ => single item
 
 /-- The built player of the game of commitments declares at most `messages` commitments for
 each cell that the given player asks. -/

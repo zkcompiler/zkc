@@ -2,8 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Opening.Services
 public import Demonstrandum.Bridge.Table.OracleTable
-import VCVio.OracleComp.MapLens
-import Demonstrandum.Theory.Route.Draws
 
 /-!
 # The handler of a table of services: its queries, the player's budget and its steps
@@ -13,9 +11,6 @@ import Demonstrandum.Theory.Route.Draws
 its input (`ServiceTable.handler_paid`), at an operation of a hash the primitive at its query
 (`ServiceTable.handler_hashed`), and at a sample only draws, which ask no counted query
 (`ServiceTable.isQueryBoundP_liftComp_draws`).
-
-**A computation lifted beside the cells of a table** asks a class of the oracles beside them as
-often as it did (`IsQueryBoundP.liftComp_cells`).
 
 **The built player keeps to the budget of the hashes' charges** (`ServiceTable.player_within`):
 a player of the game of soundness within a budget is carried by the built player into the game
@@ -33,40 +28,6 @@ an operation of the line's service goes on at the answer of the line's random or
 -/
 
 @[expose] public section
-
-/-! ## A computation lifted beside cells -/
-
-namespace Demonstrandum
-
-open OracleSpec OracleComp
-
-section Cells
-
-variable {κ K Seed : Type} {others : OracleSpec.{0, 0} κ}
-
-/-- A computation lifted beside cells asks a class of the oracles beside them as often as it
-did a class that agrees with it on the computation's oracles. -/
-theorem IsQueryBoundP.liftComp_cells {α : Type} {computation : OracleComp others α}
-    {counted : κ → Bool} (lifted : κ ⊕ K → Bool)
-    (agrees : ∀ index, lifted (.inl index) = counted index)
-    {count : Nat} (held : computation.IsQueryBoundP (fun index => counted index = true) count) :
-    (liftComp computation (others + Table K Seed)).IsQueryBoundP
-      (fun index => lifted index = true) count := by
-  induction computation using OracleComp.inductionOn generalizing count with
-  | pure value => simp
-  | query_bind asked continuation same =>
-    rw [isQueryBoundP_query_bind_iff] at held
-    rw [liftComp_bind, liftComp_query]
-    change IsQueryBoundP (liftM ((others + Table K Seed).query (.inl asked)) >>=
-      fun value => liftComp (continuation value) (others + Table K Seed)) _ count
-    rw [isQueryBoundP_query_bind_iff]
-    refine ⟨by simpa [agrees] using held.1, fun value => ?_⟩
-    have next := same value (held.2 value)
-    rcases hit : counted asked <;> simpa [hit, agrees] using next
-
-end Cells
-
-end Demonstrandum
 
 /-! ## Lifting one operation charges only its own service -/
 
@@ -107,18 +68,9 @@ cell. -/
 theorem isQueryBoundP_liftComp_draws (counted : (ℕ ⊕ HashService.Asked a.hashes) ⊕ X → Prop)
     [DecidablePred counted]
     (free : ∀ n, ¬ counted (.inl (.inl n))) {α : Type} (computation : ProbComp α) :
-    IsQueryBoundP (liftComp computation a.Oracles) counted 0 := by
-  have twice : liftComp computation a.Oracles =
-      liftComp (liftComp computation (unifSpec + a.prim)) a.Oracles := by
-    rw [liftComp_liftComp_eq_mapLens, liftComp_eq_mapLens_liftLens]
-    rfl
-  have beside := isQueryBoundP_liftComp_left (others := a.prim)
-    (fun index => decide (counted (.inl index)) = true) (by simpa using free) computation
-  have lifted := IsQueryBoundP.liftComp_cells (K := X) (Seed := Seed)
-    (counted := fun index => decide (counted (.inl index))) (fun index => decide (counted index))
-    (fun _ => rfl) beside
-  rw [twice]
-  simpa using lifted
+    IsQueryBoundP (liftComp computation a.Oracles) counted 0 :=
+  isQueryBoundP_simulateQ_zero computation fun n =>
+    (isQueryBoundP_query_iff counted (.inl (.inl n)) 0).2 fun counts => absurd counts (free n)
 
 /-- **An operation answered by the handler asks at most one query of a class**, where the class
 counts no draw: one where the class counts the line's cells and the operation is of the line's

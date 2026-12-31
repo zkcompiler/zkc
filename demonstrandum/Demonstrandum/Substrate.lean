@@ -1,7 +1,6 @@
 module
 
 public import VCVio.OracleComp.SimSemantics.StateT.Basic
-public import VCVio.OracleComp.SimSemantics.Append
 public import VCVio.OracleComp.SimSemantics.StateT.StateSeparating
 
 /-!

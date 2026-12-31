@@ -3,6 +3,7 @@ module
 public import QuodSchemes.OpenedEntry.Soundness
 public import Demonstrandum.Theory.StateRestoration.Bound
 public import Demonstrandum.Theory.Oracle.Salt
+import VCVio.OracleComp.EvalDist.Sum
 
 /-!
 # An entry opened: knowledge at the ideal game of the commitment

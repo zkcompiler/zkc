@@ -59,25 +59,9 @@ public section
 variable {Message CoinType : Type} {Coin : CoinType → Type} [∀ type, SampleableType (Coin type)]
   {View Later : Type} {wins : View → Prop} {errors : Nat → ENNReal}
 
-/-- A proposition drawn after a first draw is no likelier than another that is likelier after each
-first result. -/
-theorem prEvent_bind_mono {α : Type} (first : ProbComp α) {after other : α → ProbComp Prop}
-    (each : ∀ value, Pr{let held ← after value}[held] ≤ Pr{let held ← other value}[held]) :
-    Pr{let held ← first >>= after}[held] ≤ Pr{let held ← first >>= other}[held] := by
-  simpa using prEvent_bind_mono_of_forall_le first after other (fun held => held)
-    (fun held => held) (by simpa using each)
-
-theorem prEvent_bind_congr {α : Type} (first : ProbComp α) {after other : α → ProbComp Prop}
-    (each : ∀ value, Pr{let held ← after value}[held] = Pr{let held ← other value}[held]) :
-    Pr{let held ← first >>= after}[held] = Pr{let held ← first >>= other}[held] :=
-  le_antisymm (prEvent_bind_mono first fun value => (each value).le)
-    (prEvent_bind_mono first fun value => (each value).ge)
-
 theorem Hearing.winning_pure {holds : Prop} :
     0 < Pr{let won ← (pure holds : ProbComp Prop)}[won] ↔ holds := by
-  classical
-  rw [prEvent_pure_prop]
-  by_cases held : holds <;> simp [held]
+  classical simp [pos_iff_ne_zero]
 
 @[simp] theorem Hearing.winning_done {view : View} :
     (Hearing.done view : Hearing Message CoinType Coin View).Winning wins errors ↔ wins view :=
@@ -148,7 +132,7 @@ theorem Hearing.leaves_block (hearing : Hearing Message CoinType Coin View) :
       simp only [Hearing.block, map_eq_bind_pure_comp]
       rfl
     rw [drawn, map_bind]
-    refine prEvent_bind_congr _ fun value => (inner value).trans ?_
+    refine prEvent_bind_congr_of_support _ _ _ fun value _ => (inner value).trans ?_
     rw [Functor.map_map]
 
 variable [DecidableEq CoinType] {Claim Transcript Output Given : Type}
