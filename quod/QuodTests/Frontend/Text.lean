@@ -16,6 +16,16 @@ namespace QuodTests.Frontend.Text
 
 open Quod.Datum Quod.Frontend
 
+/-! ## The numbers of a text -/
+
+-- The kernel finds which numbers the characters of a text are, however many bytes one has. The test
+-- of the text of a file has it find this of the file (`file_gives_data`).
+example : characters% "a//\n\"ß→𝔽" = "a//\n\"ß→𝔽".toList.map (·.toNat) := by kernel_rfl
+
+/-- error: (kernel) declaration type mismatch -/
+#guard_msgs (substring := true) in
+example : characters% "module n" = "module m".toList.map (·.toNat) := by kernel_rfl
+
 /-! ## Tokens and their places -/
 
 example :

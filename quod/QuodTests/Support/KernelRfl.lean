@@ -7,8 +7,9 @@ public meta import Lean.Meta.AppBuilder
 /-!
 A tactic for the tests of code and of meanings that are computed. The elaborator's own
 comparison of two terms does not unfold a definition by well-founded recursion, does arithmetic
-on numerals only in a term with no variable, and is slow on a process with many nodes; the
-kernel has none of these limits.
+on numerals only in a term with no variable, and is slow on a process with many nodes. The
+kernel has neither of the last two limits, and it computes a definition by well-founded
+recursion where one natural goes down at each call.
 -/
 
 open Lean Elab Tactic Meta

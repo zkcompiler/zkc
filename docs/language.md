@@ -601,11 +601,12 @@ The programs of the roles are no part of the module: the projection of the print
 takes them from there in its module [`Generated`](../schemes/QuodSchemes/OpenedEntry/Generated.lean), and the proofs of
 the scheme say what they do.
 
-**The kernel ties the two.** A [test of each text](#the-texts-of-the-repository) reads the file, and the kernel finds
-that under each of its names the text gives the values that the module declares there. The test also asks that the
-module is, word for word, the one that is written from the text. So nothing rests on the printer: where it writes
-another value, or a value under another name, the test fails. That the data says what the text means is another
-question. Of the code of the definitions and the relations and of the programs of the protocols [it is
+**The kernel ties the two.** A [test of each text](#the-texts-of-the-repository) reads the file. It takes the text as
+the numbers of its characters, and the kernel finds that these are the characters of the string that Lean reads from
+the file. Then it finds that under each of its names the text gives the values that the module declares there. The test
+also asks that the module is, word for word, the one that is written from the text. So nothing rests on the printer:
+where it writes another value, or a value under another name, the test fails. That the data says what the text means is
+another question. Of the code of the definitions and the relations and of the programs of the protocols [it is
 proved](#what-a-text-says), and of the schemes it rests on the frontend.
 
 Lake builds the test again when what the module gives its importers changes. So in a tree that was built before, two

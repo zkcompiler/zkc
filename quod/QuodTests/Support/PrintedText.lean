@@ -15,8 +15,10 @@ prints, so a module in which a name stands above the value of another is refused
 
 `gives_data` has the kernel compare. `file_gives_data` does so for the text of a file and the module
 beside it, and asks that this module is, word for word, the one that is written from the text. So
-what the module says besides the values is of the text as well. `printed_text` prints the data of a
-text, has Lean read the module in the place of the command, and then has the kernel compare.
+what the module says besides the values is of the text as well. A test has the text as the numbers
+of its characters, and here the kernel finds that these are the characters of the file.
+`printed_text` prints the data of a text, has Lean read the module in the place of the command, and
+then has the kernel compare.
 `exchanged_data` does so for a module in which names stand in the place of each other. The kernel
 finds that the text does not give its declarations, and that it does where these names are exchanged
 again: every other name of the module has its value.
@@ -163,14 +165,16 @@ macro "gives_data " read:term:max space:ident : command => do
     run_cmd QuodTests.Printer.tie (Lean.mkIdent $name) ``text $(quote space.getId) $read)
 
 open Lean in
-/-- The kernel finds that the text of a file, read beside these units and these records, gives the
-declarations of a namespace, and the module of data beside the file is the one that is written from
-it. The file is named from the folder of the test. -/
+/-- The kernel finds that the numbers which a test has for the text of a file are the characters of
+the string that Lean reads there (`include_str`). And it finds that the text, read beside these
+units and these records, gives the declarations of a namespace. The module of data beside the file
+is the one that is written from it. The file is named from the folder of the test. -/
 macro "file_gives_data " file:str units:term:max records:term:max space:ident : command => do
   let path := System.FilePath.mk file.getString
   let name := Syntax.mkStrLit (path.fileName.getD "")
   let beside := Syntax.mkStrLit (path.withFileName "Datum.lean").toString
-  `(gives_data (Quod.Frontend.elaborateWith $units (file_characters% $file) $records) $space
+  `(example : file_characters% $file = (include_str $file).toList.map (·.toNat) := by kernel_rfl
+    gives_data (Quod.Frontend.elaborateWith $units (file_characters% $file) $records) $space
     run_cmd
       QuodTests.Printer.asWritten $units $records $(quote space.getId) $name
         (include_str $file) (include_str $beside))
