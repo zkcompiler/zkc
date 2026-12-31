@@ -330,6 +330,45 @@ A loop carries the `mut` names that its body updates, in the order in which they
 name: `collect (rows = row)` is the sequence of the values of `row`. A loop that does neither is refused.
 `carry (t: Table<n - i>)` writes the type of a carried name before the round `i`, where it depends on `i`.
 
+## The functions of the language
+
+Beside the functions of the units in use a text has these, which the [core](../quod/Quod/Datum/Core.lean) of the
+language declares. Their static naturals stand before the type of an item.
+
+| Function | Type | Meaning |
+|---|---|---|
+| `x == y` | `(T, T) -> bool`, for a type `T` of data | whether the two values are equal |
+| `bool::or`, `bool::and` | `(bool, bool) -> bool` | of two values that are both computed, where `or` and `and` [compute what decides](#definitions) |
+| `bool::not` | `(bool) -> bool` | |
+| `nat::add`, `nat::mul` | `(nat, nat) -> nat` | the sum and the product |
+| `nat::lt` | `(nat, nat) -> bool` | whether the first is below the second |
+| `bounded::natural<n>` | `(index<n>) -> nat` | the position as a natural |
+| `bounded::is<n>` | `(nat, index<n>) -> bool` | whether the natural is the position |
+| `bounded::add<m, n>` | `(index<m>, index<n>) -> index<m + n>` | the sum |
+| `bounded::left<m, n>` | `(index<m>) -> index<m + n>` | the same position |
+| `bounded::pair<n, k>` | `(index<n>, index<k>) -> index<n * k>` | the first times `k`, and the second |
+| `bounded::split<n, k>` | `(index<n * k>) -> (index<n>, index<k>)` | the quotient and the remainder by `k` |
+| `bounded::reverse<n>` | `(index<n>) -> index<n>` | `n - 1 - i` |
+| `bounded::bits<n>` | `(index<2 ^ n>) -> [bool; n]` | the bits, the lowest first |
+| `xs[e]` | | the item at a position known statically |
+| `sequence::item<n, T>` | `([T; n], index<n>) -> T` | the item at a position of the run |
+| `sequence::update<n, T>` | `([T; n], index<n>, T) -> [T; n]` | one item replaced |
+| `sequence::append<m, n, T>` | `([T; m], [T; n]) -> [T; m + n]` | the first, then the second |
+| `sequence::chunks<n, k, T>` | `([T; n * k]) -> [[T; k]; n]` | `n` rows of `k` |
+| `bytes::concat` | `(bytes, bytes) -> bytes` | the bytes of the first, then those of the second |
+| `format::write<p, T>` | `(T) -> bytes`, for a type `T` of data | a value as bytes, in the format at the profile `p` |
+| `bounded::of<n>`, `format::read<p, T>`, `coin::decode<T>` | a case of a variant, which [no expression of a text opens](#what-has-no-form-in-a-text) | the natural as a position, where it is below `n`; a value back from bytes, for a type `T` of data; the coin that bytes reduce to, for a type `T` of coins |
+
+Sizes are sums, products and powers of two. Positions and sequences follow them. The static naturals of a function name
+the sizes in the order of the values that carry them, the outer first: `bounded::pair<n, k>` takes a position below `n`
+and a position below `k`, `bounded::split<n, k>` returns that pair, and `sequence::chunks<n, k, T>` returns `n` rows of
+`k` items. Code that takes the rows of a level, splits a position and pairs it again writes the three calls at one pair
+of static naturals. A product of sizes is one size in either order, so the order is a convention of the declarations.
+
+A difference of two naturals and a division of a natural with no bound are not declared: each comes with its first use,
+in a form whose result type says where it has no answer. A position that is already below a product divides by
+`bounded::split`.
+
 ## Protocols
 
 ```
