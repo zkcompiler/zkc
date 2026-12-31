@@ -1,5 +1,6 @@
 module
 
+import Demonstrandum.Source.Round.Winning
 import Demonstrandum.Source.Tally.Bounds
 import Quod.Description.Demand
 import DemonstrandumTests.Support.Sources
@@ -160,12 +161,6 @@ def say (value : Bool) : Path.Step (Val I.carrier) (CoinTypeOf vocabulary) (Coin
 def bit (value : Bool) : Path.Step (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) :=
   .coin ⟨.bool, rfl⟩ value
 
-/-- The blocks of a path that starts inside a block that is counted, or outside one. -/
-def blocksOn : Bool → Along → Nat
-  | _, [] => 0
-  | _, .heard _ :: rest => blocksOn false rest
-  | opened, .coin _ _ :: rest => blocksOn true rest + if opened then 0 else 1
-
 /-- The most coins of one block of a path, after as many of the open one. -/
 def widestOn : Nat → Along → Nat
   | opened, [] => opened
@@ -175,38 +170,6 @@ def widestOn : Nat → Along → Nat
 section Paths
 
 variable {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)}
-
-/-- A bound of the blocks is no less than the blocks of a path that the hearing follows. -/
-theorem blocksOn_le : (path : Along) →
-    {hearing : Hearing (Val I.carrier) (CoinTypeOf vocabulary) (CoinOf I) (Val I.carrier)} →
-    (hearing.advance path).isSome = true → {bound : Nat} →
-    (hearing.blocksAtMost bound → blocksOn false path ≤ bound) ∧
-      (hearing.blocksInside bound → blocksOn true path ≤ bound)
-  | [], _, _, _ => ⟨fun _ => Nat.zero_le _, fun _ => Nat.zero_le _⟩
-  | step :: rest, hearing, follows, bound => by
-    cases hearing with
-    | done _ => cases step <;> cases follows
-    | reject => cases step <;> cases follows
-    | hear next =>
-      cases step with
-      | coin _ _ => cases follows
-      | heard message =>
-        have later := (blocksOn_le rest (hearing := next message) follows (bound := bound)).1
-        exact ⟨fun held => later (held message), fun held => later (held message)⟩
-    | coin type next =>
-      cases step with
-      | heard _ => cases follows
-      | coin drawn value =>
-        simp only [Hearing.advance] at follows
-        split at follows
-        · rename_i same
-          subst same
-          refine ⟨fun held => ?_, fun held => ?_⟩
-          · cases bound with
-            | zero => exact held.elim
-            | succ bound => exact Nat.succ_le_succ ((blocksOn_le rest follows).2 (held value))
-          · exact (blocksOn_le rest follows).2 (held value)
-        · cases follows
 
 /-- A bound of the values heard is no less than the values of a path that the hearing follows. -/
 theorem messages_le : (path : Along) →
@@ -267,9 +230,13 @@ theorem widestOn_le {width : Nat} : (path : Along) →
             exact widestOn_le rest follows (opened + 1) (by omega) (held.2 value)
         · cases follows
 
-theorem not_blocks (path : Along) (follows : (hearing.advance path).isSome = true) {bound : Nat}
-    (more : bound < blocksOn false path) : ¬ hearing.blocksAtMost bound := fun held =>
-  absurd ((blocksOn_le path follows).1 held) (Nat.not_le.mpr more)
+/-- A hearing that stands at a coin after a path has no bound below the blocks of the path with that
+coin's (`Demonstrandum.Hearing.blocks_along`). -/
+theorem not_blocks (path : Along) (atCoin : (hearing.advance path).any (·.atCoin) = true)
+    {bound : Nat} (more : bound < Path.blocksAlong false path) : ¬ hearing.blocksAtMost bound := by
+  obtain ⟨later, reached, coin⟩ := (Option.any_eq_true ..).mp atCoin
+  exact fun held => absurd ((Hearing.blocks_along path hearing later bound reached coin).1 held)
+    (Nat.not_le.mpr more)
 theorem not_heard (path : Along) (follows : (hearing.advance path).isSome = true) {bound : Nat}
     (more : bound < (Path.messages path).length) : ¬ hearing.heardAtMost bound := fun held =>
   absurd (messages_le path follows held) (Nat.not_le.mpr more)
@@ -316,7 +283,7 @@ end Paths
 
 -- The challenge: a block, a coin in it, and two values.
 example : ¬ (heard challengeLinked []).blocksAtMost 0 :=
-  not_blocks [say true, bit false] (by kernel_rfl) (by decide)
+  not_blocks [say true] (by kernel_rfl) (by decide)
 example : ¬ (heard challengeLinked []).permits (fun _ => True) 0 :=
   not_permits [say true, bit false] (by kernel_rfl) (by decide)
 example : ¬ (heard challengeLinked []).heardAtMost 1 :=
@@ -325,17 +292,16 @@ example : ¬ (heard challengeLinked []).heardAtMost 1 :=
 example : ¬ (heard (alone twoCoins) []).permits (fun _ => True) 1 :=
   not_permits [.heard (.tuple []), bit true, bit true] (by kernel_rfl) (by decide)
 example : ¬ (heard (alone twoCoins) []).blocksAtMost 1 :=
-  not_blocks [.heard (.tuple []), bit true, bit true, .heard (.inject 1 (.bool true)), bit true]
+  not_blocks [.heard (.tuple []), bit true, bit true, .heard (.inject 1 (.bool true))]
     (by kernel_rfl) (by decide)
 -- A value and a block each round, at three rounds.
 example : ¬ (heard (alone rounds) [3]).heardAtMost 2 :=
   not_heard [say true, bit true, say true, bit true, say true] (by kernel_rfl) (by decide)
 example : ¬ (heard (alone rounds) [3]).blocksAtMost 2 :=
-  not_blocks [say true, bit true, say true, bit true, say true, bit true] (by kernel_rfl)
-    (by decide)
+  not_blocks [say true, bit true, say true, bit true, say true] (by kernel_rfl) (by decide)
 -- The coins of a child are one block, and the value that a child hears is the caller's.
 example : ¬ (heard countedCallerLinked []).blocksAtMost 0 :=
-  not_blocks [bit true] (by kernel_rfl) (by decide)
+  not_blocks [] (by kernel_rfl) (by decide)
 example : ¬ (heard callerLinked []).heardAtMost 0 :=
   not_heard [.heard (.tuple [])] (by kernel_rfl) (by decide)
 
