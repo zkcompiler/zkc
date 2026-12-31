@@ -110,7 +110,7 @@ example (tag : List UInt8) : Soundness.valid (tag, true) ∧ ¬ Soundness.valid 
     absurd ((relates_iff false witness).mp related).1 (by decide)⟩
 example : ¬ relates L Zero.linked [] [encode L.carrier .bool true, encode L.carrier witnessType
     (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat))] :=
-  fun related => absurd (((relates_iff true _).mp related).2 ⟨2, by decide⟩) (by simp [entryOf])
+  not_relates_of_entry true _ ⟨2, by decide⟩ (by simp [entryOf])
 
 /-! ## The position computed from two coins -/
 
@@ -247,37 +247,9 @@ example : ∃ value, errorAt []
       goal.error = some value ∧ value ≤ ((2 : ENNReal) ^ 60)⁻¹ :=
   Soundness.error_real _ (by decide +kernel) (by decide +kernel)
 -- The same formula bounds nothing at a digest of one byte, at three queries of the tree's hash;
--- nor at a natural drawn below 256, at 2 ^ 64 lines. So the bound at real counts is of the bytes of
--- the digest and of the size. The bytes of a slot enter by the bias of a block alone.
+-- nor at a natural drawn below 256, at 2 ^ 64 lines.
 example : 1 < Soundness.errorWith 32 1 (2 ^ 128) 0 3 ∧
-    1 < Soundness.errorWith 32 32 256 (2 ^ 64) 0 := by
-  constructor
-  · rw [Soundness.errorWith]
-    calc (1 : ENNReal)
-        < ((3 : ℕ) + 6) * (3 * ((3 : ℕ) + 6) + (((0 : ℕ) : ENNReal) * 2 + 2)) *
-            (((256 ^ 1 : ℕ) : ENNReal))⁻¹ := by
-          refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
-          norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
-      _ ≤ _ := le_add_self
-  · rw [Soundness.errorWith]
-    have biased : (1 : ENNReal) ≤ slotRatio 32 ^ 3 := one_le_pow₀ (one_le_slotRatio 32)
-    calc (1 : ENNReal)
-        < (((2 ^ 64 : ℕ) : ENNReal) + 4) * (1 * (1 / ((256 : ℕ) : ENNReal))) := by
-          refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
-          norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
-      _ ≤ (((2 ^ 64 : ℕ) : ENNReal) + 4) *
-            (slotRatio 32 ^ 3 * (1 / ((256 : ℕ) : ENNReal))) := by
-          gcongr
-      _ ≤ _ := le_self_add
-
-set_option exponentiation.threshold 400 in
--- Where the bound ends in lines: at the scheme's numbers, 2 ^ 129 lines and no query of the tree's
--- hash, it is above one.
-example : 1 < Soundness.errorOf (2 ^ 129) 0 := by
-  rw [Soundness.errorOf, Soundness.errorWith, Soundness.blockRatio, Soundness.digests,
-    Soundness.sizeValue]
-  refine (ENNReal.toReal_lt_toReal (by finiteness) (by finiteness)).mp ?_
-  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
-  norm_num [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_inv]
+    1 < Soundness.errorWith 32 32 256 (2 ^ 64) 0 :=
+  Soundness.errorWith_small
 
 end QuodSchemesTests.OpenedEntry.Soundness

@@ -61,6 +61,7 @@ import QuodSchemes.OpenedEntry.Installation
 import QuodSchemes.OpenedEntry.Tree
 import QuodSchemes.OpenedEntry.Stage
 import QuodSchemes.OpenedEntry.Soundness
+import QuodSchemes.OpenedEntry.Knowledge
 import QuodSchemes.OpenedEntry.Speaker
 import QuodSchemes.OpenedEntry.Prover
 import QuodSchemes.OpenedEntry.Instance
@@ -70,6 +71,7 @@ import QuodSchemesTests.OpenedEntry.Goal
 import QuodSchemesTests.OpenedEntry.Instance
 import QuodSchemesTests.OpenedEntry.Published
 import QuodSchemesTests.OpenedEntry.Refused
+import QuodSchemesTests.OpenedEntry.Steps
 import QuodSchemesTests.OpenedEntry.Verdict
 
 /-! Check the schemes, the selected interpretations and the proofs of their goals. Include every
@@ -380,12 +382,14 @@ over 2718 declarations
 #language_recorded Demonstrandum.Sound Demonstrandum.Complete Quod.Datum.Instance.verdict
   QuodLibrary.catalogue
 
-/-! That the ideal decision of the opened entry accepts a related claim rests on no hole. Nor does
-what is said of its deployments. -/
+/-! That the ideal hearing and acceptance of the opened entry follow from its two views by the rules
+of steps, and are the scheme's own, rests on no hole. Nor does that its ideal decision accepts a
+related claim, nor what is said of its deployments. -/
 
 /-- info: [] -/
 #guard_msgs in
-#rests_on_holes QuodSchemesTests.OpenedEntry.Completeness QuodSchemesTests.OpenedEntry.Instance
+#rests_on_holes QuodSchemesTests.OpenedEntry.Steps QuodSchemesTests.OpenedEntry.Completeness
+  QuodSchemesTests.OpenedEntry.Instance
 
 /-! The digest of a statement covers what the statement is stated over in each library of this
 package: the goal of a scheme is stated over all four. -/

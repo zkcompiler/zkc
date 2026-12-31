@@ -125,6 +125,12 @@ theorem relates_zeros :
     inRelation I Zero.linked [] .bool witnessType true (zeroVector (I := I)) :=
   (relates_iff true _).mpr ⟨rfl, fun _ => rfl⟩
 
+/-- A claim is in the relation with no witness that has an entry other than zero. -/
+theorem not_relates_of_entry (claim : Bool) (witness : El I.carrier witnessType)
+    (place : Fin length) (other : entryOf witness place ≠ 0) :
+    ¬ inRelation I Zero.linked [] .bool witnessType claim witness :=
+  fun related => other (((relates_iff claim witness).mp related).2 place)
+
 /-- A true claim is valid, at any tag: the vector of zeros is a witness. -/
 theorem valid_true (tag : List UInt8) :
     QuodLibrary.Commitment.taggedValid I Zero.linked [] .bool witnessType

@@ -529,6 +529,18 @@ noncomputable def evidence [∀ type, SampleableType (CoinOf I type)] {Payload :
   RoundByRound.idealRoute (idealSound read profile) Com drawing 1
     (idealNames_blocks read Com profile) (1 / (size : ENNReal)) fun _ _ => le_rfl
 
+/-- The error of the evidence at a budget: the cells asked and one block, at the ratio of the
+drawing and one in the size. -/
+theorem evidence_error [∀ type, SampleableType (CoinOf I type)] {Payload : OracleLabel → Type}
+    [∀ label, DecidableEq (Payload label)] [DecidableEq (El I.carrier .bool)]
+    (read : (label : OracleLabel) → Payload label → QueryPosition I label → AnswerOf I label)
+    (profile : Nat) (Com : OracleLabel → Type)
+    [∀ label, DecidableEq (Com label)] (drawing : Drawing (CoinTypeOf vocabulary) (CoinOf I))
+    (budget : Budget) :
+    (evidence read profile Com drawing).error budget [] =
+      ((budget cells + 1 : Nat) : ENNReal) * (drawing.ratio * (1 / (size : ENNReal))) :=
+  rfl
+
 end
 
 end QuodSchemes.OpenedEntry.Evidence
