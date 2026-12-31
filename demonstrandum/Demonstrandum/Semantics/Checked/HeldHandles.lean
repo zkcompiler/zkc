@@ -4,6 +4,7 @@ public import Demonstrandum.Semantics.Checked.HeldBody
 public import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Operation
+import Quod.Datum.Induction
 
 /-!
 # The handles of a held kind in checked code
@@ -34,17 +35,6 @@ open Quod.Datum OracleSpec OracleComp
 public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
-
-theorem checkedPackages_member {statement : Bool} :
-    {packages : List (ResolvedPackage × List Size)} →
-    checkedPackages vocabulary statement packages = true →
-    ∀ entry ∈ packages, entry.1.checked vocabulary statement = true
-  | [], _, _, member => nomatch member
-  | (filler, _) :: rest, checked, entry, member => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    rcases List.mem_cons.mp member with rfl | inside
-    · exact checked.1
-    · exact checkedPackages_member checked.2 entry inside
 
 /-- The bindings of an instance that fits its header are within their bounds. -/
 theorem honors_of_fits {header : Header} {naturals : Nat} {families : List Ty}
@@ -135,25 +125,23 @@ theorem signatures_apart {header : Header} {naturals : Nat} {families : List Ty}
       List.getElem_zip⟩)
   simp only [Bool.and_eq_true, PackageSignature.fills, PackageSignature.atLeading,
     PackageSignature.atInstance, List.all_eq_true, List.contains_iff_mem] at fit
-  have entryApart := signature_apart (packageApart_of_member apart (List.getElem_mem inPackages))
+  have entryApart :=
+    signature_apart (packagesServeApart_iff.mp apart _ (List.getElem_mem inPackages))
   unfold PackageSignature.servesApart at entryApart ⊢
   rw [← of_decide_eq_true fit.2.2]
   exact List.all_eq_true.mpr fun key inside =>
     List.all_eq_true.mp entryApart key (fit.2.1.1.2 key inside)
 
-mutual
-
-/-- **Checked code in hand keeps to permitted names**, for every predicate that permits the names of
-the kinds beyond some, where every package in its reach holds those of the kinds that it serves. -/
-theorem keepsCode (statement : Bool) : (code : Resolved) →
-    code.checked vocabulary statement = true → code.servesApart kinds = true →
-        KeepsCode I kinds code
-  | .mk definition count families interfaces slots packages, checked, apart => by
-    have slotsKeep := keepsSlots statement slots
-    have packagesKeep := keepsPackages statement packages
-    simp only [Resolved.checked, Bool.and_eq_true] at checked
-    simp only [Resolved.servesApart, Bool.and_eq_true] at apart
-    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
+private theorem inHand_keeps (statement : Bool) :
+    (∀ code : Resolved, code.checked vocabulary statement = true → code.servesApart kinds = true →
+      KeepsCode I kinds code) ∧
+    ∀ code : ResolvedPackage, code.checked vocabulary statement = true →
+      code.servesApart kinds = true →
+        KeepsPackage I kinds [] code.signature (packageMeaning I code) := by
+  refine inHand_checked_induct ?_ ?_
+  · intro definition count families interfaces slots packages holds passes fitted slotsChecked
+      packagesChecked slotsKeep packagesKeep apart
+    simp only [Resolved.servesApart, Bool.and_eq_true, fillersServeApart_iff] at apart
     intro P free given values length reads known
     obtain ⟨own, naturals, ownCount, fits, typed, meant, -⟩ := meaning_at I statement definition
       count families interfaces slots packages (ok_of_passed passes) fitted holds
@@ -163,75 +151,51 @@ theorem keepsCode (statement : Bool) : (code : Resolved) →
     exact keepsDef (ok_of_passed passes) fits
       (keeping_instance definition.toHeader definition.signature.naturals statement
         (rules_of_check (ok_of_passed passes)).1 families interfaces slots packages own
-        (by rw [ownCount]; exact fitted) (slotsKeep slotsChecked apart.1)
-        fun entry member _ => packagesKeep packagesChecked apart.2 entry member)
+        (by rw [ownCount]; exact fitted)
+        (fun entry member => slotsKeep entry member (apart.1 entry member))
+        fun entry member _ =>
+          packagesKeep entry member (packagesServeApart_iff.mp apart.2 entry member))
       (signatures_apart fitted apart.2) free typed known
-termination_by structural code => code
-
-/-- **A checked package in hand keeps to permitted names**, where it and every package in the reach
-of its fillers hold those of the kinds that they serve. -/
-theorem keepsPackageCode (statement : Bool) : (code : ResolvedPackage) →
-    code.checked vocabulary statement = true → code.servesApart kinds = true →
-      KeepsPackage I kinds [] code.signature (packageMeaning I code)
-  | .mk package count families interfaces slots packages, checked, apart => by
-    have slotsKeep := keepsSlots statement slots
-    have packagesKeep := keepsPackages statement packages
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    simp only [ResolvedPackage.servesApart, Bool.and_eq_true] at apart
-    obtain ⟨⟨⟨⟨holds, passes⟩, fitted⟩, slotsChecked⟩, packagesChecked⟩ := checked
+  · intro package count families interfaces slots packages holds passes fitted slotsChecked
+      packagesChecked slotsKeep packagesKeep apart
+    simp only [ResolvedPackage.servesApart, Bool.and_eq_true, fillersServeApart_iff] at apart
     have keeps := fun own (ownCount : own.length = count) fits =>
       keepsPackage (I := I) (kinds := kinds) (ok_of_passed passes)
         (environment := instanceEnvironment I own families slots packages) (bindings := interfaces)
-            fits
+        fits
         (keeping_instance package.toHeader package.naturals statement
           (rules_of_packageCheck (ok_of_passed passes)).1 families interfaces slots packages own
-          (by rw [ownCount]; exact fitted) (slotsKeep slotsChecked apart.2.1)
-          fun entry member _ => packagesKeep packagesChecked apart.2.2 entry member)
+          (by rw [ownCount]; exact fitted)
+          (fun entry member => slotsKeep entry member (apart.2.1 entry member))
+          fun entry member _ =>
+            packagesKeep entry member (packagesServeApart_iff.mp apart.2.2 entry member))
         apart.1 (signatures_apart fitted apart.2.2)
-    refine ⟨?_, fun P free given values length reads known handler installed => ?_⟩
-    · exact (heldRules_of_check (ok_of_passed passes)).1
-    · obtain ⟨own, naturals, ownCount, counted, fits, typed, meant, state⟩ := packageMeaning_at I
-        statement package count families interfaces slots packages (ok_of_passed passes) fitted
-            holds
-        (meanings_safe I statement slots slotsChecked)
-        (packageMeanings_safe I statement packages packagesChecked) given values length reads
-      rw [meant] at installed
-      rw [state]
-      exact (keeps own ownCount fits).2 P free naturals values counted typed known handler installed
-termination_by structural code => code
+    refine ⟨(heldRules_of_check (ok_of_passed passes)).1,
+      fun P free given values length reads known handler installed => ?_⟩
+    obtain ⟨own, naturals, ownCount, counted, fits, typed, meant, state⟩ := packageMeaning_at I
+      statement package count families interfaces slots packages (ok_of_passed passes) fitted holds
+      (meanings_safe I statement slots slotsChecked)
+      (packageMeanings_safe I statement packages packagesChecked) given values length reads
+    rw [meant] at installed
+    rw [state]
+    exact (keeps own ownCount fits).2 P free naturals values counted typed known handler installed
 
-theorem keepsSlots (statement : Bool) : (slots : List (Resolved × List Size)) →
-    checkedAll vocabulary statement slots = true → fillersServeApart kinds slots = true →
-    ∀ entry ∈ slots, KeepsCode I kinds entry.1
-  | [], _, _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked, apart => by
-    simp only [checkedAll, Bool.and_eq_true] at checked
-    simp only [fillersServeApart, Bool.and_eq_true] at apart
-    have here := keepsCode statement filler checked.1 apart.1
-    have later := keepsSlots statement rest checked.2 apart.2
-    intro entry member
-    cases member with
-    | head => exact here
-    | tail _ inside => exact later entry inside
-termination_by structural slots => slots
+/-- **A checked package in hand keeps to permitted names**, where it and every package in the reach
+of its fillers hold those of the kinds that they serve. -/
+theorem keepsPackageCode (statement : Bool) (code : ResolvedPackage)
+    (checked : code.checked vocabulary statement = true) (apart : code.servesApart kinds = true) :
+    KeepsPackage I kinds [] code.signature (packageMeaning I code) :=
+  (inHand_keeps statement).2 code checked apart
 
-theorem keepsPackages (statement : Bool) : (packages : List (ResolvedPackage × List Size)) →
-    checkedPackages vocabulary statement packages = true → packagesServeApart kinds packages =
-        true →
-    ∀ entry ∈ packages, KeepsPackage I kinds [] entry.1.signature (packageMeaning I entry.1)
-  | [], _, _ => fun _ absent => nomatch absent
-  | (filler, _) :: rest, checked, apart => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    simp only [packagesServeApart, Bool.and_eq_true] at apart
-    have here := keepsPackageCode statement filler checked.1 apart.1
-    have later := keepsPackages statement rest checked.2 apart.2
-    intro entry member
-    cases member with
-    | head => exact here
-    | tail _ inside => exact later entry inside
-termination_by structural packages => packages
-
-end
+/-- **Checked code in hand keeps to permitted names**, for every predicate that permits the names of
+the kinds beyond some, where every package in its reach holds those of the kinds that it serves:
+here of what fills slots. -/
+theorem keepsSlots (statement : Bool) (slots : List (Resolved × List Size))
+    (checked : checkedAll vocabulary statement slots = true)
+    (apart : fillersServeApart kinds slots = true) :
+    ∀ entry ∈ slots, KeepsCode I kinds entry.1 :=
+  fun entry member => (inHand_keeps statement).1 entry.1 (checkedAll_iff.mp checked entry member)
+    (fillersServeApart_iff.mp apart entry member)
 
 /-! ## The property -/
 
@@ -342,7 +306,7 @@ theorem keeping_held (statement : Bool) (header : Header) (count : Nat)
   refine keeping_instance header count statement rules families interfaces slots packages own fitted
     (keepsSlots statement slots slotsChecked (slotsApart_of_subset subset slots apart.1))
     fun entry inside shown => ?_
-  exact keepsPackageCode statement entry.1 (checkedPackages_member packagesChecked entry inside)
+  exact keepsPackageCode statement entry.1 (checkedPackages_iff.mp packagesChecked entry inside)
     (packageApart_of_reach (reachApart_of_subset subset (apart.2 entry inside)) shown)
 
 /-- **In checked code a handle of a kind that a package holds is made by that package alone and

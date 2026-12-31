@@ -415,18 +415,6 @@ section
 
 variable {ofDef : Def → Vocabulary} {ofPackage : Package → Vocabulary}
 
-theorem mapVocabularyAll_eq_map : (slots : List (Resolved × List Size)) →
-    mapVocabularyAll ofDef ofPackage slots =
-      slots.map fun entry => (entry.1.mapVocabulary ofDef ofPackage, entry.2)
-  | [] => rfl
-  | (_, _) :: rest => congrArg (_ :: ·) (mapVocabularyAll_eq_map rest)
-
-theorem mapVocabularyPackages_eq_map : (packages : List (ResolvedPackage × List Size)) →
-    mapVocabularyPackages ofDef ofPackage packages =
-      packages.map fun entry => (entry.1.mapVocabulary ofDef ofPackage, entry.2)
-  | [] => rfl
-  | (_, _) :: rest => congrArg (_ :: ·) (mapVocabularyPackages_eq_map rest)
-
 theorem ResolvedPackage.signature_mapVocabulary (code : ResolvedPackage) :
     (code.mapVocabulary ofDef ofPackage).signature = code.signature := by
   cases code

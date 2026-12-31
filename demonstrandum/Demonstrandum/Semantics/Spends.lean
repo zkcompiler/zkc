@@ -5,6 +5,7 @@ public import Demonstrandum.Semantics.Spec.Cost
 public import Demonstrandum.Semantics.Spec.Eval
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Cost
+import Quod.Datum.Induction
 
 /-!
 # What a meaning performs, against the cost of the code
@@ -541,39 +542,71 @@ end
 
 /-! ## Code in hand performs at most what its cost counts -/
 
-mutual
+/-- What fills the slots of an instance performs within its cost, where each filler does. -/
+private theorem slotsWithin_meanings (own : List Nat) : (slots : List (Resolved × List Size)) →
+    (∀ slot ∈ slots, ∀ performing given (values : List (Val I.carrier)),
+      Within I performing (meaning I slot.1 given values) (costIn slot.1 performing given)) →
+    SlotsWithin I (meanings I own slots) (costsOf own slots)
+  | [], _, _, _, found => by cases found
+  | _ :: rest, each, position + 1, callee, found =>
+    slotsWithin_meanings own rest (fun slot member => each slot (.tail _ member)) position callee
+      found
+  | (_, leading) :: _, each, 0, _, found => by
+    cases found
+    refine ⟨_, rfl, fun performing given values => ?_⟩
+    dsimp only
+    cases valued : leading.mapM (sized own []) with
+    | error which => exact within_exit performing _ _
+    | ok sizes =>
+      rw [sizesAt_of_mapM_sized leading sizes valued]
+      exact each _ (.head _) performing (sizes ++ given) values
 
-/-- The meaning of code in hand performs at most what its cost counts where it is called, at
-the naturals that it is given and at any values. -/
-theorem within_meaning : (code : Resolved) → (performing : Performing) → (given : List Nat) →
-    (values : List (Val I.carrier)) →
-      Within I performing (meaning I code given values) (costIn code performing given)
-  | .mk code naturals _ _ slots packages, performing, given, values => by
-    rw [meaning_mk, costIn_mk]
-    split
-    · unfold eval
-      split
-      · exact within_evalBody _ _ _ (slotsWithin_meanings (given.take naturals) slots)
-          (packagesWithin_packageMeanings (given.take naturals) packages) _ code.body
-          performing [] _
-      · exact within_exit performing _ _
-    · exact within_exit performing _ _
+/-- What fills the packages of an instance answers within its cost, where each filler does. -/
+private theorem packagesWithin_packageMeanings (own : List Nat) :
+    (packages : List (ResolvedPackage × List Size)) →
+      (∀ slot ∈ packages, ∀ performing given (values : List (Val I.carrier)) handler,
+        packageMeaning I slot.1 given values = .ok handler → AnswersWithin I performing
+          (fun key own =>
+            (packageCostIn slot.1 performing given key own).getD (performing key own)) handler) →
+      PackagesWithin I (packageMeanings I own packages) (packageCostsOf own packages)
+  | [], _, _, _, found => by cases found
+  | _ :: rest, each, position + 1, install, found =>
+    packagesWithin_packageMeanings own rest (fun slot member => each slot (.tail _ member)) position
+      install found
+  | (_, leading) :: _, each, 0, _, found => by
+    cases found
+    refine ⟨_, rfl, fun performing given values handler installed => ?_⟩
+    cases valued : leading.mapM (sized own []) with
+    | error which => rw [valued] at installed; cases installed
+    | ok sizes =>
+      rw [valued] at installed
+      rw [sizesAt_of_mapM_sized leading sizes valued]
+      exact each _ (.head _) performing (sizes ++ given) values handler installed
 
-/-- A package in hand, where it is installed, answers each operation within what its cost
-says that answering it costs there; an operation that it does not provide, within what
-performing it costs there. -/
-theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Performing) →
-    (given : List Nat) → (values : List (Val I.carrier)) →
-    (handler : QueryImpl.Stateful (signature I) (operations I) (PackageState I)) →
-    packageMeaning I code given values = .ok handler →
-      AnswersWithin I performing
+/-- Beside what `within_meaning` says of a definition, a package in hand, where it is installed,
+answers each operation within what its cost says that answering it costs there; an operation that
+it does not provide, within what performing it costs there. -/
+private theorem inHand_within :
+    (∀ (code : Resolved) performing given (values : List (Val I.carrier)),
+      Within I performing (meaning I code given values) (costIn code performing given)) ∧
+    ∀ (code : ResolvedPackage) performing given (values : List (Val I.carrier)) handler,
+      packageMeaning I code given values = .ok handler → AnswersWithin I performing
         (fun key own => (packageCostIn code performing given key own).getD (performing key own))
-        handler
-  | .mk code naturals _ _ slots packages, performing, given, values, handler, installed => by
+        handler := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro code naturals _ _ slots packages slotwise packagewise performing given values
+    have slotsWithin := slotsWithin_meanings (given.take naturals) slots slotwise
+    have packagesWithin := packagesWithin_packageMeanings (given.take naturals) packages packagewise
+  · rw [meaning_mk, costIn_mk]
+    unfold eval
+    repeat' split
+    · exact within_evalBody _ _ _ slotsWithin packagesWithin _ code.body performing [] _
+    all_goals exact within_exit performing _ _
+  · intro handler installed operation state
     rw [packageMeaning_mk] at installed
     split at installed
-    · intro operation state
-      rw [evalPackage_tableStep installed]
+    · rw [evalPackage_tableStep installed]
       dsimp only
       rw [packageCostIn_mk]
       refine packageTableStep_cases (motive := fun process => Within I performing process _)
@@ -582,50 +615,17 @@ theorem answers_packageMeaning : (code : ResolvedPackage) → (performing : Perf
       · simp only [absent]
         exact within_map _ (within_perform performing operation)
       · simp only [found]
-        exact within_bind_nothing (within_evalBody _ _ _
-          (slotsWithin_meanings (given.take naturals) slots)
-          (packagesWithin_packageMeanings (given.take naturals) packages) _ body performing [] _)
+        exact within_bind_nothing
+          (within_evalBody _ _ _ slotsWithin packagesWithin _ body performing [] _)
           fun value => within_orEnd performing _ _
     · cases installed
 
-/-- What fills the slots of an instance performs within its cost. -/
-theorem slotsWithin_meanings (own : List Nat) : (slots : List (Resolved × List Size)) →
-    SlotsWithin I (meanings I own slots) (costsOf own slots)
-  | [], _, _, found => by cases found
-  | (filler, leading) :: rest, position, callee, found => by
-    cases position with
-    | zero =>
-      cases found
-      refine ⟨_, rfl, fun performing given values => ?_⟩
-      dsimp only
-      cases valued : leading.mapM (sized own []) with
-      | error which => exact within_exit performing _ _
-      | ok sizes =>
-        rw [sizesAt_of_mapM_sized leading sizes valued]
-        exact within_meaning filler performing (sizes ++ given) values
-    | succ position => exact slotsWithin_meanings own rest position callee found
-
-/-- What fills the packages of an instance answers within its cost. -/
-theorem packagesWithin_packageMeanings (own : List Nat) :
-    (packages : List (ResolvedPackage × List Size)) →
-      PackagesWithin I (packageMeanings I own packages) (packageCostsOf own packages)
-  | [], _, _, found => by cases found
-  | (filler, leading) :: rest, position, install, found => by
-    cases position with
-    | zero =>
-      cases found
-      refine ⟨_, rfl, fun performing given values handler installed => ?_⟩
-      cases valued : leading.mapM (sized own []) with
-      | error which =>
-        rw [valued] at installed
-        cases installed
-      | ok sizes =>
-        rw [valued] at installed
-        rw [sizesAt_of_mapM_sized leading sizes valued]
-        exact answers_packageMeaning filler performing (sizes ++ given) values handler installed
-    | succ position => exact packagesWithin_packageMeanings own rest position install found
-
-end
+/-- The meaning of code in hand performs at most what its cost counts where it is called, at
+the naturals that it is given and at any values. -/
+theorem within_meaning (code : Resolved) (performing : Performing) (given : List Nat)
+    (values : List (Val I.carrier)) :
+    Within I performing (meaning I code given values) (costIn code performing given) :=
+  inHand_within.1 code performing given values
 
 end
 

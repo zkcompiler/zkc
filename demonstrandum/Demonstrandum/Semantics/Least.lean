@@ -3,6 +3,7 @@ module
 public import Quod.Datum.Check.Code
 public import Quod.Description.Least
 public import Demonstrandum.Semantics.Steps
+import Quod.Datum.Induction
 
 /-!
 # The meaning under the least vocabulary
@@ -23,6 +24,10 @@ meaning (`meaning_of_bare`). The programs of a description and of the same descr
 least vocabularies are such code (`meaning_program_least`). That the least description has a
 program where the description has one is not proved here: it is computed for the description at
 hand.
+
+What fills the slots and the packages of an instance is one function of each filler
+(`meanings_eq_map`, `packageMeanings_eq_map`), so fillers that are changed and mean what they meant
+leave the instance as it was (`meanings_map`, `packageMeanings_map`).
 -/
 
 namespace Demonstrandum
@@ -32,6 +37,52 @@ open Quod.Datum
 public section
 
 variable {vocabulary : Vocabulary} (I : Interpretation vocabulary)
+
+section
+
+variable {I : Interpretation vocabulary}
+
+/-- The meanings of what fills the slots, one function of each filler. -/
+theorem meanings_eq_map (own : List Nat) :
+    (slots : List (Resolved × List Size)) → meanings I own slots = slots.map fun filler =>
+      fun given values =>
+        match filler.2.mapM (sized own []) with
+        | .ok sizes => meaning I filler.1 (sizes ++ given) values
+        | .error which => exit which
+  | [] => meanings_nil I own
+  | (filler, leading) :: rest => by
+    rw [meanings_cons, meanings_eq_map own rest]
+    rfl
+
+/-- The meanings of what fills the packages, one function of each filler. -/
+theorem packageMeanings_eq_map (own : List Nat) :
+    (packages : List (ResolvedPackage × List Size)) →
+      packageMeanings I own packages = packages.map fun filler =>
+        fun given values =>
+          (filler.2.mapM (sized own [])).bind fun sizes =>
+            packageMeaning I filler.1 (sizes ++ given) values
+  | [] => packageMeanings_nil I own
+  | (filler, leading) :: rest => by
+    rw [packageMeanings_cons, packageMeanings_eq_map own rest]
+    rfl
+
+end
+
+/-- Fillers that are changed and mean what they meant leave what fills the slots as it was. -/
+theorem meanings_map {change : Resolved → Resolved} {slots : List (Resolved × List Size)}
+    (same : ∀ slot ∈ slots, meaning I (change slot.1) = meaning I slot.1) (own : List Nat) :
+    meanings I own (slots.map fun slot => (change slot.1, slot.2)) = meanings I own slots := by
+  simp only [meanings_eq_map, List.map_map]
+  exact List.map_congr_left fun slot member => by simp only [Function.comp_apply, same slot member]
+
+/-- The same of the packages. -/
+theorem packageMeanings_map {change : ResolvedPackage → ResolvedPackage}
+    {slots : List (ResolvedPackage × List Size)}
+    (same : ∀ slot ∈ slots, packageMeaning I (change slot.1) = packageMeaning I slot.1)
+    (own : List Nat) : packageMeanings I own (slots.map fun slot => (change slot.1, slot.2)) =
+      packageMeanings I own slots := by
+  simp only [packageMeanings_eq_map, List.map_map]
+  exact List.map_congr_left fun slot member => by simp only [Function.comp_apply, same slot member]
 
 /-- The meaning of a definition stays under another vocabulary in its header, where the
 vocabulary of the interpretation holds both. -/
@@ -72,62 +123,29 @@ section
 
 variable {statement : Bool} {ofDef : Def → Vocabulary} {ofPackage : Package → Vocabulary}
 
-mutual
+private theorem inHand_mapVocabulary (held : StaysHeld vocabulary ofDef ofPackage) :
+    (∀ code : Resolved, code.checked vocabulary statement = true →
+      meaning I (code.mapVocabulary ofDef ofPackage) = meaning I code) ∧
+    ∀ code : ResolvedPackage, code.checked vocabulary statement = true →
+      packageMeaning I (code.mapVocabulary ofDef ofPackage) = packageMeaning I code := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro code _ _ _ _ _ holds _ _ _ _ slotwise packagewise
+    funext given values
+  · rw [Resolved.mapVocabulary, meaning_mk, meaning_mk, mapVocabularyAll_eq_map,
+      mapVocabularyPackages_eq_map, meanings_map I slotwise, packageMeanings_map I packagewise,
+      eval_withVocabulary I _ code holds (held.definition code holds)]
+  · rw [ResolvedPackage.mapVocabulary, packageMeaning_mk, packageMeaning_mk,
+      mapVocabularyAll_eq_map, mapVocabularyPackages_eq_map, meanings_map I slotwise,
+      packageMeanings_map I packagewise,
+      evalPackage_withVocabulary I _ code holds (held.package code holds)]
 
 /-- **The meaning of checked code in hand stays when the vocabularies of its headers change and
 are still held.** -/
-theorem meaning_mapVocabulary (held : StaysHeld vocabulary ofDef ofPackage) :
-    (code : Resolved) → code.checked vocabulary statement = true →
-      meaning I (code.mapVocabulary ofDef ofPackage) = meaning I code
-  | .mk code naturals families interfaces slots packages, checked => by
-    simp only [Resolved.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨holds, _⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    funext given values
-    rw [Resolved.mapVocabulary, meaning_mk, meaning_mk,
-      eval_withVocabulary I _ code holds (held.definition code holds),
-      meanings_mapVocabularyAll held slots slotsChecked,
-      packageMeanings_mapVocabularyPackages held packages packagesChecked]
-termination_by structural code => code
-
-/-- The meaning of a checked package in hand stays when the vocabularies change and are held. -/
-theorem packageMeaning_mapVocabulary (held : StaysHeld vocabulary ofDef ofPackage) :
-    (code : ResolvedPackage) → code.checked vocabulary statement = true →
-      packageMeaning I (code.mapVocabulary ofDef ofPackage) = packageMeaning I code
-  | .mk code naturals families interfaces slots packages, checked => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at checked
-    obtain ⟨⟨⟨⟨holds, _⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    funext given values
-    rw [ResolvedPackage.mapVocabulary, packageMeaning_mk, packageMeaning_mk,
-      evalPackage_withVocabulary I _ code holds (held.package code holds),
-      meanings_mapVocabularyAll held slots slotsChecked,
-      packageMeanings_mapVocabularyPackages held packages packagesChecked]
-termination_by structural code => code
-
-theorem meanings_mapVocabularyAll (held : StaysHeld vocabulary ofDef ofPackage) :
-    (slots : List (Resolved × List Size)) → checkedAll vocabulary statement slots = true → ∀ own,
-      meanings I own (mapVocabularyAll ofDef ofPackage slots) = meanings I own slots
-  | [], _, _ => rfl
-  | (filler, leading) :: rest, checked, own => by
-    simp only [checkedAll, Bool.and_eq_true] at checked
-    rw [mapVocabularyAll, meanings_cons, meanings_cons,
-      meaning_mapVocabulary held filler checked.1,
-      meanings_mapVocabularyAll held rest checked.2 own]
-termination_by structural slots => slots
-
-theorem packageMeanings_mapVocabularyPackages (held : StaysHeld vocabulary ofDef ofPackage) :
-    (packages : List (ResolvedPackage × List Size)) →
-      checkedPackages vocabulary statement packages = true → ∀ own,
-        packageMeanings I own (mapVocabularyPackages ofDef ofPackage packages) =
-          packageMeanings I own packages
-  | [], _, _ => rfl
-  | (filler, leading) :: rest, checked, own => by
-    simp only [checkedPackages, Bool.and_eq_true] at checked
-    rw [mapVocabularyPackages, packageMeanings_cons, packageMeanings_cons,
-      packageMeaning_mapVocabulary held filler checked.1,
-      packageMeanings_mapVocabularyPackages held rest checked.2 own]
-termination_by structural packages => packages
-
-end
+theorem meaning_mapVocabulary (held : StaysHeld vocabulary ofDef ofPackage) (code : Resolved) :
+    code.checked vocabulary statement = true →
+      meaning I (code.mapVocabulary ofDef ofPackage) = meaning I code :=
+  (inHand_mapVocabulary I held).1 code
 
 end
 

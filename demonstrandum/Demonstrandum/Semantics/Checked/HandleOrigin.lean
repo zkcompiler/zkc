@@ -2,6 +2,7 @@ module
 
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.PackageStep
+import Quod.Datum.Induction
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package
 public import Quod.Description.Hearer
@@ -487,73 +488,41 @@ theorem prepare {header : Header} {count : Nat} {families : List Ty}
     Option.map_some, Option.getD_some, Ty.family]
   exact ofClass_eval _ _ _ _ _ _ _ rule (fun _ _ absent => nomatch absent)
 
-mutual
+private theorem inHand_of_checked (I : Interpretation v) (statement : Bool) :
+    (∀ r : Resolved, r.checked v statement = true → r.makesNoHandle = true →
+      Keeps P (meaning I r)) ∧
+    ∀ r : ResolvedPackage, r.checked v statement = true → r.makesNoHandle = true →
+      Serves P (packageMeaning I r) := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro _ count _ _ _ _ held checked fit _ _ keeps serves plain ns vs
+    simp only [Resolved.makesNoHandle, ResolvedPackage.makesNoHandle, Bool.and_eq_true,
+      fillersMakeNoHandle_iff, packagesMakeNoHandle_iff] at plain
+    have prepared := fun n => prepare (P := P) (own := ns.take count) (count := n)
+      (statement := statement) held fit (fun r m => keeps r m (plain.1.2 r m))
+      fun q m => serves q m (plain.2 q m)
+  · intro good
+    simp only [meaning_mk]
+    split
+    · exact evaluates (prepared _) (ok_of_passed checked) _ _ good
+    · exact .exit
+  · intro h good install
+    simp only [packageMeaning_mk] at install
+    split at install
+    · exact handler (prepared _) (ok_of_passed checked) plain.1.1 _ _ _ good install
+    · cases install
+
 /-- **Checked code in hand that makes no handle cannot invent one**: at values that hold
 permitted names only, its meaning requests and gives permitted names only. -/
 theorem of_checked (I : Interpretation v) (statement : Bool) (r : Resolved)
     (valid : r.checked v statement = true) (plain : r.makesNoHandle = true) :
-    Keeps P (meaning I r) := by
-  cases r with
-  | mk code count fs bs rs qs =>
-    simp only [Resolved.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨held, checked⟩, fit⟩, d⟩, p⟩ := valid
-    simp only [Resolved.makesNoHandle, Bool.and_eq_true] at plain
-    intro ns vs good
-    simp only [meaning_mk]
-    split
-    · refine evaluates ?_ (ok_of_passed checked) _ _ good
-      exact prepare (own := ns.take count) held fit
-        (allBound I statement rs d plain.1.2) (allHandled I statement qs p plain.2)
-    · exact .exit
-termination_by structural r
+    Keeps P (meaning I r) :=
+  (inHand_of_checked I statement).1 r valid plain
 
 theorem handled (I : Interpretation v) (statement : Bool) (r : ResolvedPackage)
     (valid : r.checked v statement = true) (plain : r.makesNoHandle = true) :
-    Serves P (packageMeaning I r) := by
-  cases r with
-  | mk code count fs bs rs qs =>
-    simp only [ResolvedPackage.checked, Bool.and_eq_true] at valid
-    obtain ⟨⟨⟨⟨held, checked⟩, fit⟩, d⟩, p⟩ := valid
-    simp only [ResolvedPackage.makesNoHandle, Bool.and_eq_true] at plain
-    intro ns vs h good install
-    simp only [packageMeaning_mk] at install
-    split at install
-    · refine handler ?_ (ok_of_passed checked) plain.1.1 _ _ _ good install
-      exact prepare (own := ns.take count) held fit
-        (allBound I statement rs d plain.1.2) (allHandled I statement qs p plain.2)
-    · cases install
-termination_by structural r
-
-theorem allBound (I : Interpretation v) (statement : Bool) (rs : List (Resolved × List Size))
-    (valid : checkedAll v statement rs = true) (plain : fillersMakeNoHandle rs = true) :
-    ∀ r ∈ rs, Keeps P (meaning I r.1) := by
-  cases rs with
-  | nil => simp
-  | cons r rs =>
-    obtain ⟨r, arg⟩ := r
-    rw [checkedAll, Bool.and_eq_true] at valid
-    rw [fillersMakeNoHandle, Bool.and_eq_true] at plain
-    intro x m
-    rcases List.mem_cons.mp m with rfl | m
-    · exact of_checked I statement r valid.1 plain.1
-    · exact allBound I statement rs valid.2 plain.2 x m
-termination_by structural rs
-
-theorem allHandled (I : Interpretation v) (statement : Bool) (qs : List (ResolvedPackage × List Size))
-    (valid : checkedPackages v statement qs = true) (plain : packagesMakeNoHandle qs = true) :
-    ∀ r ∈ qs, Serves P (packageMeaning I r.1) := by
-  cases qs with
-  | nil => simp
-  | cons r qs =>
-    obtain ⟨r, arg⟩ := r
-    rw [checkedPackages, Bool.and_eq_true] at valid
-    rw [packagesMakeNoHandle, Bool.and_eq_true] at plain
-    intro x m
-    rcases List.mem_cons.mp m with rfl | m
-    · exact handled I statement r valid.1 plain.1
-    · exact allHandled I statement qs valid.2 plain.2 x m
-termination_by structural qs
-end
+    Serves P (packageMeaning I r) :=
+  (inHand_of_checked I statement).2 r valid plain
 
 end
 
