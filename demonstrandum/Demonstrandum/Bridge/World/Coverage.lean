@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Statement.Coverage
 public import Demonstrandum.Bridge.World.Safety
-import Demonstrandum.Semantics.Checked.Reads
 
 /-!
 # What the coverage of a goal fixes
@@ -40,11 +39,9 @@ none of its result. Coverage does not fix the condition: it keeps the model's ow
 operations of a kind, but it routes the code's queries of a kind to the table, and a verifier that
 runs a stage under a package that makes handles of a kind may also ask the world's table at another.
 
-**The typed run is the run** at code that the model runs and that reads the table rightly
-(`Model.runsAt_of_runsCode`): every value that it gives reads at its result type, so reading
-it there and writing it back changes nothing. Where every value that the prover gives reads at
-the proof type, the honest run is the run that hands the prover's value on as it is
-(`Model.honest_of_reads`): a proof about the honest run ports by that rewrite.
+**The typed run is the run** of code that the model runs and that reads the table rightly
+(`Model.runsAt_of_runsCode`): every value that it gives reads at its result type, so reading it
+there, as every game does, changes nothing.
 -/
 
 namespace Demonstrandum
@@ -55,34 +52,6 @@ public section
 
 variable {v : Vocabulary} {scheme : CheckedScheme} {position : Fin scheme.goals.length}
   {deployment : Deployment}
-
-/-- A run of code that the model runs at the naturals and that reads the world's table rightly,
-at values that read at its parameters and hold no handle, ends with a value of its result type
-or a verdict. -/
-theorem Model.valid_of_runsCode (m : Model v) {statement : Bool} {naturals : List Nat}
-    {code : Resolved} (runs : m.runsCode statement naturals code = true)
-    (rightly : Execution.readsRightly code = true)
-    (args : List (Val m.interpretation.carrier))
-    (types : ReadsAll m.interpretation (parametersAt code naturals) args)
-    (plain : Val.anyHoldsHandle args = false) (initial : m.world.State)
-    {final : m.world.State} {result : Except Ending (Val m.interpretation.carrier)}
-    (hit : (result, final) ∈ support ((m.runs code naturals args).run initial)) :
-    Execution.ValidResult (Reads m.interpretation (code.signature.result.eval naturals [] []))
-      result := by
-  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
-  exact Execution.validResult_of_check m.services initial statement code runs.1.1 rightly
-    naturals args runs.1.2 types plain runs.2 hit
-
-/-- No run of code that the model runs at the naturals and that reads the world's table rightly
-ends with a fault. -/
-theorem Model.no_fault_of_runsCode (m : Model v) {statement : Bool} {naturals : List Nat}
-    {code : Resolved} (runs : m.runsCode statement naturals code = true)
-    (rightly : Execution.readsRightly code = true)
-    (args : List (Val m.interpretation.carrier))
-    (types : ReadsAll m.interpretation (parametersAt code naturals) args)
-    (plain : Val.anyHoldsHandle args = false) (initial final : m.world.State) :
-    (.error .fault, final) ∉ support ((m.runs code naturals args).run initial) :=
-  fun hit => m.valid_of_runsCode runs rightly args types plain initial hit rfl
 
 /-- **Coverage, read off**: a model covers a goal exactly where the theory has the template of
 its property, the template's preparation gives pieces at the scheme and the goal's constructed
@@ -255,8 +224,10 @@ theorem Model.verifier_safe_of_prepared (m : Model v) {template : Template v} {k
         (.error .fault, final) ∉ support ((m.runs verify scheme.naturals args).run initial)) := by
   obtain ⟨verify, generated, member⟩ := Template.verifier_of_prepared found prepared
   have runs := List.all_eq_true.mp running _ member
+  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
   exact ⟨verify, generated, fun rightly args types plain initial final =>
-    m.no_fault_of_runsCode runs rightly args types plain initial final⟩
+    m.runs_no_fault initial _ verify runs.1.1 rightly scheme.naturals args runs.1.2 types plain
+      runs.2 final⟩
 
 /-- **The prover does not fault where the model runs the code of the game of completeness**: where
 the generated prover reads the world's table rightly, a run of it at values that read at its
@@ -276,54 +247,16 @@ theorem Model.honest_safe_of_prepared (m : Model v) {construction : Option (Cons
           (Reads m.interpretation (prove.signature.result.eval scheme.naturals [] [])) result) := by
   obtain ⟨prove, proving, member⟩ := completeness_prover_of_prepared prepared
   have runs := List.all_eq_true.mp running _ member
+  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
   exact ⟨prove, proving, fun rightly args types plain initial next result hit =>
-    m.valid_of_runsCode runs rightly args types plain initial hit⟩
+    Execution.validResult_of_check m.services initial _ prove runs.1.1 rightly scheme.naturals args
+      runs.1.2 types plain runs.2 hit⟩
 
 /-! ## The typed run -/
 
-/-- **The typed run is the run** where every value that the run gives reads at the type: the
-typed run, its value written back in universal form, is the run. -/
-theorem Model.runsAt_of_reads (m : Model v) {entry : Resolved} {naturals : List Nat}
-    {values : List (Val m.interpretation.carrier)} {type : GroundTy}
-    (reads : ∀ initial, ∀ ended ∈ support ((m.runs entry naturals values).run initial),
-      ∀ value, ended.1 = .ok value → Reads m.interpretation type value) :
-    Except.map (encode m.interpretation.carrier type) <$> m.runsAt entry naturals values type =
-      m.runs entry naturals values := by
-  unfold Model.runsAt
-  rw [Functor.map_map]
-  apply StateT.ext
-  intro initial
-  rw [StateT.run_map]
-  conv_rhs => rw [← id_map ((m.runs entry naturals values).run initial)]
-  rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
-  refine bind_congr_of_forall_mem_support _ fun ended member => ?_
-  obtain ⟨result, final⟩ := ended
-  cases result with
-  | error which => rfl
-  | ok value =>
-    obtain ⟨typed, decoded⟩ := Option.isSome_iff_exists.mp (reads initial _ member value rfl)
-    simp [readEnd, decoded, Except.map, Provenance.reencode _ _ _ decoded]
-
-/-- At code that the model runs and that reads the world's table rightly, run at values that read
-at its parameters and hold no handle, every value that a run gives reads at the code's result
-type. -/
-theorem Model.reads_of_runsCode (m : Model v) {statement : Bool} {naturals : List Nat}
-    {code : Resolved} (runs : m.runsCode statement naturals code = true)
-    (rightly : Execution.readsRightly code = true)
-    (args : List (Val m.interpretation.carrier))
-    (types : ReadsAll m.interpretation (parametersAt code naturals) args)
-    (plain : Val.anyHoldsHandle args = false) :
-    ∀ initial, ∀ ended ∈ support ((m.runs code naturals args).run initial),
-      ∀ value, ended.1 = .ok value →
-        Reads m.interpretation (code.signature.result.eval naturals [] []) value := by
-  rintro initial ⟨result, final⟩ member value returned
-  have valid := m.valid_of_runsCode runs rightly args types plain initial member
-  cases returned
-  exact valid
-
-/-- **The typed run is the run at code that the model runs and that reads the world's table
-rightly**, at values that read at its parameters and hold no handle: read at the code's result
-type and written back, its value is the run's. -/
+/-- **The typed run is the run** of code that the model runs and that reads the world's table
+rightly, at values that read at its parameters and hold no handle: its value, read at the code's
+result type and written back, is the run's. -/
 theorem Model.runsAt_of_runsCode (m : Model v) {statement : Bool} {naturals : List Nat}
     {code : Resolved} (runs : m.runsCode statement naturals code = true)
     (rightly : Execution.readsRightly code = true)
@@ -332,23 +265,24 @@ theorem Model.runsAt_of_runsCode (m : Model v) {statement : Bool} {naturals : Li
     (plain : Val.anyHoldsHandle args = false) :
     Except.map (encode m.interpretation.carrier _) <$>
         m.runsAt code naturals args (code.signature.result.eval naturals [] []) =
-      m.runs code naturals args :=
-  m.runsAt_of_reads (m.reads_of_runsCode runs rightly args types plain)
-
-/-- **The honest run, where the prover's values read at the proof type**, is the run that hands
-the prover's value on as it is: a proof about the honest run ports by this rewrite. -/
-theorem Model.honest_of_reads (m : Model v) {verify prove : Resolved} {naturals : List Nat}
-    {proof : GroundTy} {leading : List (Val m.interpretation.carrier)}
-    {known : Val m.interpretation.carrier}
-    (reads : ∀ initial, ∀ ended ∈ support ((m.runs prove naturals (leading ++ [known])).run
-        initial), ∀ value, ended.1 = .ok value → Reads m.interpretation proof value) :
-    m.honest verify prove naturals proof leading known = (do
-      match ← m.runs prove naturals (leading ++ [known]) with
-      | .ok made => accepts <$> m.runs verify naturals (leading ++ [made])
-      | .error _ => pure false) := by
-  rw [← m.runsAt_of_reads reads, Model.honest, map_eq_bind_pure_comp, bind_assoc]
-  refine bind_congr fun ended => ?_
-  cases ended <;> rfl
+      m.runs code naturals args := by
+  simp only [Model.runsCode, Bool.and_eq_true, beq_iff_eq] at runs
+  unfold Model.runsAt
+  rw [Functor.map_map]
+  apply StateT.ext
+  intro initial
+  rw [StateT.run_map]
+  conv_rhs => rw [← id_map ((m.runs code naturals args).run initial)]
+  rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp]
+  refine bind_congr_of_forall_mem_support _ fun ended member => ?_
+  obtain ⟨result, final⟩ := ended
+  cases result with
+  | error which => rfl
+  | ok value =>
+    obtain ⟨typed, decoded⟩ := Option.isSome_iff_exists.mp
+      (Execution.validResult_of_check m.services initial statement code runs.1.1 rightly naturals
+        args runs.1.2 types plain runs.2 member)
+    simp [readEnd, decoded, Except.map, Provenance.reencode _ _ _ decoded]
 
 /-! ## What coverage gives of counts -/
 

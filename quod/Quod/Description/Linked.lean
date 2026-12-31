@@ -171,23 +171,6 @@ theorem ResolvedDescription.typed_of_checked {v : Vocabulary} {d : ResolvedDescr
     | ok => rfl
     | error => simp [Description.check, h, bind, Except.bind, passed] at accepted
 
-/-- The code selected at a request comes from precisely this projection and passes
-the ordinary check. This lets a client apply the execution laws without opening the
-instance or reconstructing the bindings of its slots. -/
-theorem ResolvedDescription.program_origin {v : Vocabulary} {request : Request}
-    {d : ResolvedDescription} {r : Resolved} (selected : d.program? v request = some r) :
-    (request.generate d.source).map Projection.code = .ok r.source ∧ r.checked v = true := by
-  obtain ⟨emitted, checked⟩ := program_spec.mp selected
-  refine ⟨?_, checked⟩
-  cases d with
-  | mk source n fs bs slots pkgs children =>
-    simp only [emit, Description.materialize, bind, Except.bind, pure, Except.pure] at emitted
-    change (request.generate source).map _ = _
-    cases h : request.generate source <;> simp only [h] at emitted
-    · contradiction
-    split at emitted <;> cases emitted
-    rfl
-
 /-- The signature of a selected program is the request's signature of the description, read at
 the instance. -/
 theorem ResolvedDescription.program_signature {v : Vocabulary} {request : Request}

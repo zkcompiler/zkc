@@ -128,7 +128,9 @@ an oracle handler as a parameter.
    public output and the roles' results at theirs, and the signer's secret at
    the witness type; a value that does not read ends the run as a fault does,
    and where the model runs the code, which reads the world's table rightly,
-   at values of its parameters, the typed run is the run. The extractor of a goal of knowledge gives a witness of the
+   at values of its parameters, the typed run is the run
+   ([`Model.runsAt_of_runsCode`](../demonstrandum/Demonstrandum/Bridge/World/Coverage.lean)).
+   The extractor of a goal of knowledge gives a witness of the
    witness type or none, and a value that its code gives outside that type is
    no witness. So the statement of a goal of
    knowledge gives the statement of a goal of soundness with no constructed

@@ -20,9 +20,7 @@ proves it of the modulus that it names, or takes it as a premise.
 
 The functions are those of the unit's specification (`functionsAt`), at any carriers that hold the
 integers at the key of the field, so the unit stands beside units that supply other types. That key
-is one whatever the key of the use, so a deployment with two uses of the unit means nothing. Alone,
-its type gives the carriers, the equality, the ranks and the formats of the unit's specification
-(`ranks_supplied`, `formats_supplied`; the first two by computation).
+is one whatever the key of the use, so a deployment with two uses of the unit means nothing.
 
 **The operators of the record are those of the ring** (`operator_law`): at every two values the
 function under `+` gives their sum, the function under `-` the first less the second, and the
@@ -46,33 +44,6 @@ open Quod.Datum Demonstrandum
 def supplied (F : Type) [Nonempty F] [DecidableEq F] (presented : Presented F) : SuppliedType :=
   .ofFormat key% "field" F presented.write presented.read (by exact presented.read_write)
     (by exact fun _ _ _ => presented.write_of_read) (some presented.ranked)
-
-/-! ## The unit alone -/
-
-section Alone
-
-variable (F : Type) [Field F] [DecidableEq F] (presented : Presented F)
-
-theorem ranks_supplied : SuppliedType.ranks [supplied F presented] = ranks F presented := by
-  funext key
-  by_cases here : key = key% "field"
-  · subst here
-    rfl
-  · refine (dite_eq_right here).trans ?_
-    refine Eq.trans ?_ (dite_eq_right here).symm
-    rfl
-
-theorem formats_supplied : SuppliedType.formats [supplied F presented] = formats F presented := by
-  refine congrArg (Formats.mk (SuppliedType.formats [supplied F presented]).write) ?_
-  funext profile key bytes
-  by_cases here : key = key% "field"
-  · subst here
-    rfl
-  · refine (dite_eq_right here).trans ?_
-    refine Eq.trans ?_ (dite_eq_right here).symm
-    rfl
-
-end Alone
 
 /-! ## The unit in a deployment -/
 

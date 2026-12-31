@@ -74,10 +74,9 @@ query-only prover and a prover that can sample locally.
 
 ## Effects of execution
 
-Starting from a successful selection, `ResolvedDescription.program_origin` identifies
-the generated definition of the returned code and supplies its ordinary check.
-`ResolvedDescription.typed_of_checked` recovers the joint judgment from the checked
-root.
+A program that is selected is the code that projection emits, and it passes the ordinary
+check (`ResolvedDescription.program_spec`). `ResolvedDescription.typed_of_checked`
+recovers the joint judgment from the checked root.
 
 ## Invoke a child
 
@@ -195,7 +194,7 @@ its players and then give both roles to one player. Each occurrence of a child h
 arguments and performs its own effects.
 
 - `ResolvedDescription.program_spec` says what a program is: the code that projection emits,
-  checked. `ResolvedDescription.program_origin` gives the generated source of it.
+  checked.
 - `ResolvedDescription.typed_of_checked` gives the joint check of the source from `checked`.
 
 ## Install the two sides

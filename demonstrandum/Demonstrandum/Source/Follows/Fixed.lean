@@ -13,9 +13,7 @@ carries what is known of an export at values to the rules and back, once for eve
 
 - an output claim selected at values is selected (`Exported.selects_fixed`);
 - the interaction at values agrees with the one at what is kept (`Exported.agree_fixed`);
-- an export at values is one at values with nothing kept (`Exported.exportFixed`), with the same
-  error (`Exported.exportFixed_error`), and an export of a part comes back to values
-  (`Export.unkept`).
+- an export at values is one at values with nothing kept (`Exported.exportFixed`).
 -/
 
 namespace Demonstrandum.Source
@@ -84,13 +82,6 @@ abbrev _root_.Demonstrandum.Interaction.unkept {Transcript : Type}
     Part I Message (Val I.carrier) Transcript (Val I.carrier) :=
   part.inFrame (fun claim => (claim, ())) fun _ _ output => output.1
 
-/-- What a part closed by an observation hears at values. -/
-theorem _root_.Demonstrandum.Interaction.unkept_hearing {Transcript After : Type}
-    (part : Part I Message (Val I.carrier × Unit) Transcript After)
-    (next : Val I.carrier × Unit → Transcript → After) (gives : After → Val I.carrier × Unit)
-    (claim : Val I.carrier) :
-    (part.observed next gives).unkept.hearing claim = part.hearing (claim, ()) := rfl
-
 /-- Interactions that agree at a claim with nothing kept agree there at values. -/
 theorem _root_.Demonstrandum.Interaction.AgreeAt.unkept {First Second : Type}
     {part : Part I Message (Val I.carrier × Unit) First (Val I.carrier × Unit)}
@@ -133,24 +124,6 @@ noncomputable def Exported.exportFixed
         rintro _ packet ⟨rfl, accepts⟩ output accepted
         exact ⟨output.1, (accepts output.1).mpr accepted, rfl⟩).changeInput
     (fun _ witness => witness.2) fun _ _ holds => holds.2)
-
-/-- An export of a part at values with nothing kept is one of the part at values. -/
-noncomputable def _root_.Demonstrandum.Export.unkept {Transcript : Type}
-    {part : Part I Message (Val I.carrier × Unit) Transcript (Val I.carrier × Unit)}
-    (evidence : Export part (fun claim => relationIn claim.1)
-      (fun output => relationOut output.1)) :
-    Export part.unkept relationIn relationOut :=
-  (Export.inFrame evidence (fun claim : Val I.carrier => (claim, ())) (fun _ _ output => output.1)
-    (fun _ after => (after, ())) (fun _ _ _ _ _ _ => rfl) (fun _ (_ : Unit) => True) relationOut
-    (fun witness => ((), witness)) (fun _ _ _ _ _ _ _ holds => ⟨trivial, holds⟩)).changeInput
-      (fun _ witness => witness.2) fun _ _ holds => holds.2
-
-/-- The error of an export with nothing kept is the export's. -/
-theorem Exported.exportFixed_error
-    (evidence : Export (exported.detailed I read answers sizes) relationIn relationOut)
-    (claim : Val I.carrier × Unit) (path : Path Message (CoinTypeOf v) (CoinOf I)) :
-    (exported.exportFixed read answers sizes evidence).error claim path =
-      evidence.error claim.1 path := rfl
 
 end
 
