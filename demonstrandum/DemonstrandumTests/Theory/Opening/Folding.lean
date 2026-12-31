@@ -152,35 +152,36 @@ def matrix (n : Nat) : Tree.Layout Unit :=
 /-- The tariff of a query: `n + 1` for a column, `1` for a pair. -/
 def tariff (n r : Nat) : Kind r → Nat := Sum.elim (fun _ => n + 1) (fun _ => 1)
 
-/-- The check of the rounds fits one query and one unit of work for each round. -/
+/-- The check of the rounds is within one query and one unit of work for each round. -/
 theorem layers_fit {n r t : Nat} (m : Nat) (view : View n r t)
     (j : Fin (2 ^ n)) (rounds : List (Fin r)) (current : Nat) :
-    Fits (tariff n r) (layers m view j rounds current) rounds.length rounds.length := by
+    PFunctor.FreeM.IsChargeBound (layers m view j rounds current) (charge (tariff n r))
+      (rounds.length, rounds.length) := by
   induction rounds generalizing current with
-  | nil => trivial
+  | nil => exact PFunctor.FreeM.isChargeBound_pure _
   | cons i rest ih =>
     rw [layers, List.length_cons]
-    refine Fits.after (n := rest.length) (w := rest.length) ?_
+    refine isChargeBound_query_bind (n := rest.length) (w := rest.length) ?_
     intro pair
-    exact Fits.bind (m := 0) (v := 0) (ih _) (fun _ => trivial)
+    exact (ih _).bind (B₂ := 0) fun _ => PFunctor.FreeM.isChargeBound_pure _
 
-/-- The check at the sample positions fits `r + 1` queries and `n + 1 + r` units of work for
+/-- The check at the sample positions is within `r + 1` queries and `n + 1 + r` units of work for
 each position. -/
 theorem samples_fit {n r t : Nat} (m : Nat) (view : View n r t) (indices : List (Fin t)) :
-    Fits (tariff n r) (samples m view indices)
-      (indices.length * (r + 1)) (indices.length * (n + 1 + r)) := by
+    PFunctor.FreeM.IsChargeBound (samples m view indices) (charge (tariff n r))
+      (indices.length * (r + 1), indices.length * (n + 1 + r)) := by
   induction indices with
-  | nil => trivial
+  | nil => exact PFunctor.FreeM.isChargeBound_pure _
   | cons s rest ih =>
     rw [samples, List.length_cons, Nat.succ_mul, Nat.succ_mul]
     rw [show rest.length * (r + 1) + (r + 1) = r + rest.length * (r + 1) + 1 by omega,
       show rest.length * (n + 1 + r) + (n + 1 + r) =
         r + rest.length * (n + 1 + r) + (n + 1) by omega]
-    refine Fits.after (n := r + rest.length * (r + 1))
+    refine isChargeBound_query_bind (n := r + rest.length * (r + 1))
       (w := r + rest.length * (n + 1 + r)) ?_
     intro column
-    refine Fits.bind (n := r) (w := r) ?_ (fun _ =>
-      Fits.bind (m := 0) (v := 0) ih (fun _ => trivial))
+    refine PFunctor.FreeM.IsChargeBound.bind (B₁ := (r, r)) ?_ (fun _ =>
+      ih.bind (B₂ := 0) fun _ => PFunctor.FreeM.isChargeBound_pure _)
     simpa using layers_fit m view (view.samples s) (List.finRange r)
       ((List.finRange m).foldl (fun acc i => column i + view.mix.val * acc) 0)
 
@@ -226,7 +227,7 @@ theorem bounds (m n r t : Nat) :
   · intro claim view
     have h := samples_fit m view (List.finRange t)
     rw [List.length_finRange] at h
-    exact Fits.bind (m := 0) (v := 0) h (fun _ => trivial)
+    exact h.bind (B₂ := 0) fun _ => PFunctor.FreeM.isChargeBound_pure _
   · rintro (v | ⟨(⟨⟩ | _), x⟩) <;> try trivial
     exact fun seed => (next seed.1).1
   · rintro (v | ⟨(⟨⟩ | _), x⟩) <;> try trivial

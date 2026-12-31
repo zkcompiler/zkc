@@ -178,19 +178,24 @@ theorem binding_consistent : ¬binding.Broken [] [offer false, offer false] := b
     simp [offer] at member
     exact ne member
 
-/-- The decision that asks twice fits a count of two and a work of two at a tariff of one. -/
-theorem two_fits : Fits (fun _ => 1) two 2 2 := by
-  exact ⟨by decide, by decide, fun _ => ⟨by decide, by decide, fun _ => trivial⟩⟩
+/-- The decision that asks twice is within a count of two and a work of two at a tariff of
+one. -/
+theorem two_fits : PFunctor.FreeM.IsChargeBound two (charge fun _ => 1) (2, 2) :=
+  (isChargeBound_query_bind_iff _ _).2 ⟨by decide, by decide, fun _ =>
+    (isChargeBound_query_bind_iff _ _).2 ⟨by decide, by decide, fun _ =>
+      PFunctor.FreeM.isChargeBound_pure _⟩⟩
 
-/-- The decision that asks twice does not fit a count of one. -/
-theorem one_short : ¬ Fits (fun _ => 1) two 1 2 := by
+/-- The decision that asks twice is not within a count of one. -/
+theorem one_short : ¬ PFunctor.FreeM.IsChargeBound two (charge fun _ => 1) (1, 2) := by
   intro h
-  exact (Nat.lt_irrefl 0) (h.2.2 false).1
+  exact (Nat.lt_irrefl 0)
+    ((isChargeBound_query_bind_iff _ _).1 (((isChargeBound_query_bind_iff _ _).1 h).2.2 false)).1
 
-/-- The decision that asks twice does not fit a work of one. -/
-theorem underpaid : ¬ Fits (fun _ => 1) two 2 1 := by
+/-- The decision that asks twice is not within a work of one. -/
+theorem underpaid : ¬ PFunctor.FreeM.IsChargeBound two (charge fun _ => 1) (2, 1) := by
   intro h
-  exact (by decide : ¬ 1 ≤ 0) (h.2.2 false).2.1
+  exact (by decide : ¬ 1 ≤ 0)
+    ((isChargeBound_query_bind_iff _ _).1 (((isChargeBound_query_bind_iff _ _).1 h).2.2 false)).2.1
 
 /-- Reject a handle in place of a reply. -/
 example : (driveDecision (Coin := fun _ : Unit => Unit) chunks two).advance

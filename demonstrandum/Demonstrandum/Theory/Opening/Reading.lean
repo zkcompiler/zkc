@@ -10,13 +10,13 @@ The decision driven by a format (`driveDecision`, of `Core`) does not choose its
 each query is heard when the decision asks it, and the next query may read the reply. At a query the
 driven decision hears one value, and a handle or a value that the format does not read is a
 rejection (`driveDecision_step`). It has no block of coins (`driveDecision_no_coins`), and where the
-program fits a count it hears at most that many values (`driveDecision_heard`).
+program stays within a count it hears at most that many values (`driveDecision_heard`).
 
 A result records a run of a program (`Recorded`) where it holds at most the count of
 occurrences, their cost is at most the work, each is at one of the handles, and every function
 of answers that agrees with the recorded replies makes the program give the result's output.
-Where the program is located at the handles (`Located`, of `Located`) and fits its budget,
-every transcript of the driven decision records a run (`driveDecision_recorded`): the list
+Where every query of the program asks one of the handles and the program stays within its
+budget, every transcript of the driven decision records a run (`driveDecision_recorded`): the list
 records the occurrences heard, and agreement with a function is asked only where the list is
 read against it.
 
@@ -120,17 +120,17 @@ theorem driveDecision_no_coins
       · exact Hearing.blocksAtMost_map _ _ (ih _)
     · trivial
 
-/-- The driven decision of a program that fits a count hears at most that many values. -/
+/-- The driven decision of a program within a count hears at most that many values. -/
 theorem driveDecision_heard (tariff : Label → Nat)
     (program : OracleComp (Queries Label Com Position Reply) (Option Output))
-    {count work : Nat} (ok : Fits tariff program count work) :
+    {count work : Nat}
+    (ok : PFunctor.FreeM.IsChargeBound program (charge tariff) (count, work)) :
     (driveDecision (Coin := Coin) format program).heardAtMost count := by
   induction program using OracleComp.inductionOn generalizing count work with
   | pure value => cases value <;> trivial
   | query_bind q next ih =>
     obtain ⟨l, root, pos⟩ := q
-    change 0 < count ∧ tariff l ≤ work ∧
-      ∀ a, Fits tariff (next a) (count - 1) (work - tariff l) at ok
+    rw [isChargeBound_query_bind_iff] at ok
     cases count with
     | zero => exact (Nat.lt_irrefl _ ok.1).elim
     | succ n =>
@@ -158,7 +158,10 @@ def Recorded (handles : Handles Label Com) (tariff : Label → Nat) (count work 
 is required only when reading the resulting list against a function. -/
 theorem driveDecision_recorded (handles : Handles Label Com) (tariff : Label → Nat)
     (program : OracleComp (Queries Label Com Position Reply) (Option Output))
-    {count work : Nat} (located : Located handles program) (ok : Fits tariff program count work) :
+    {count work : Nat}
+    (located : AllQueriesSatisfy program
+      fun q => (⟨q.1, q.2.1⟩ : (l : Label) × Com l) ∈ handles)
+    (ok : PFunctor.FreeM.IsChargeBound program (charge tariff) (count, work)) :
     (driveDecision (Coin := Coin) format program).EndsWith
       (Recorded handles tariff count work program) := by
   induction program using OracleComp.inductionOn generalizing count work with
@@ -170,9 +173,9 @@ theorem driveDecision_recorded (handles : Handles Label Com) (tariff : Label →
       exact ⟨Nat.zero_le _, Nat.zero_le _, by simp, fun _ _ => rfl⟩
   | query_bind q next ih =>
     obtain ⟨l, root, pos⟩ := q
-    change 0 < count ∧ tariff l ≤ work ∧
-      ∀ a, Fits tariff (next a) (count - 1) (work - tariff l) at ok
-    change (⟨l, root⟩ : (l : Label) × Com l) ∈ handles ∧ ∀ a, Located handles (next a) at located
+    rw [isChargeBound_query_bind_iff] at ok
+    dsimp only at ok
+    rw [allQueriesSatisfy_query_bind_iff] at located
     rw [driveDecision_step]
     rintro (chunk | ⟨⟩)
     · dsimp only

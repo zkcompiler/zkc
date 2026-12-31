@@ -228,15 +228,14 @@ theorem different_code : ¬ ∀ entry ∈ withSetups J (uses := Run.clear) Clear
 theorem count_short : ¬Opening.Bounded names Tree.tariff 1 6 := by
   intro ok
   have both := ok tagUnit Tree.transcript
-  have late := both.2.2 (4 : Nat)
-  exact Nat.lt_irrefl 0 late.1
+  have spent : (2 : Nat) ≤ 1 := (Prod.le_def.1 (both.2 (4 : Nat)).1).1
+  omega
 
 /-- The interaction at names is not bounded at `Tree.tariff`, the count 2 and the work 5. -/
 theorem work_short : ¬Opening.Bounded names Tree.tariff 2 5 := by
   intro ok
   have both := ok tagUnit Tree.transcript
-  have late := both.2.2 (4 : Nat)
-  have under : (3 : Nat) ≤ 2 := late.2.1
+  have spent : (6 : Nat) ≤ 5 := (Prod.le_def.1 (both.2 (4 : Nat)).1).2
   omega
 
 end QuodLibraryTests.Commitment.Premises.Controls

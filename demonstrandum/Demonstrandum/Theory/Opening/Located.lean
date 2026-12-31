@@ -1,12 +1,13 @@
 module
 
-public import Demonstrandum.Theory.Opening.Core
+public import Demonstrandum.Theory.Opening.Budgets
 
 /-!
 # Decisions positioned at handles and carried through a map of handles
 
-A program over queries is located at a list of handles (`Located`) where every query along every
-branch of its answers asks one of the handles. A map of handles gives the handler that asks each
+Every query of a program over queries asks one of a list of handles where the handle of every
+query along every branch of its answers is in the list (the probability library's
+`AllQueriesSatisfy`). A map of handles gives the handler that asks each
 query at the handle through the map (`redirect`). A decision at names resolved by position at
 handles through a map is the decision resolved at the handles and then redirected through the
 map (`position_map`); the map need not be one-to-one. So the decision of an interaction at names
@@ -16,14 +17,15 @@ by the function at the handles through the map (`simulate_redirect`).
 
 Resolving a name by its position among the handles (`byPosition`, of
 `Demonstrandum.Theory.Oracle`) asks the handle at the name, or rejects at once where no handle
-of the query's label is there. The decision so resolved is located at the handles and fits the
-budget of the decision at names (`position_fits`): the count and the tariffs hold on every
-branch, inconsistent answers included.
+of the query's label is there. Every query of the decision so resolved asks one of the handles,
+and the decision stays within the budget of the decision at names (`position_fits`): the count
+and the tariffs hold on every branch, inconsistent answers included.
 -/
 
 namespace Demonstrandum.Opening
 
 open OracleSpec OracleComp
+open PFunctor.FreeM (IsChargeBound)
 
 @[expose] public section
 
@@ -33,14 +35,6 @@ variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι}
 
 
 variable {Handle Other : Label → Type} {α β : Type}
-
-/-- A program over queries located at handles: every query along every branch of its answers
-asks one of the handles. -/
-def Located (handles : Handles Label Handle)
-    (c : OracleComp (Queries Label Handle Position Reply) α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun _ => True)
-    (fun q _ rest => (⟨q.1, q.2.1⟩ : (l : Label) × Handle l) ∈ handles ∧
-      ∀ reply, rest reply) c
 
 /-- The handler that asks each query at the handle through a map of handles. -/
 def redirect (f : ∀ l, Handle l → Other l) :
@@ -79,17 +73,19 @@ theorem position_map (f : ∀ l, Handle l → Other l) (handles : Handles Label 
 and the count are preserved even on inconsistent answer sequences. -/
 theorem position_fits (handles : Handles Label Handle)
     (c : OracleComp (Queries Label (Name Label) Position Reply) α)
-    (out : Option α → β) (f : Label → Nat) {n w : Nat} (bound : Fits f c n w) :
-    Located handles (out <$> (simulateQ (byPosition handles) c).run) ∧
-    Fits f (out <$> (simulateQ (byPosition handles) c).run) n w := by
+    (out : Option α → β) (f : Label → Nat) {n w : Nat}
+    (bound : IsChargeBound c (charge f) (n, w)) :
+    AllQueriesSatisfy (out <$> (simulateQ (byPosition handles) c).run)
+        (fun q => (⟨q.1, q.2.1⟩ : (l : Label) × Handle l) ∈ handles) ∧
+      IsChargeBound (out <$> (simulateQ (byPosition handles) c).run) (charge f) (n, w) := by
   induction c using OracleComp.inductionOn generalizing n w with
-  | pure value => simp [Located, Fits]
+  | pure value => simp
   | query_bind q next ih =>
     obtain ⟨l, name, pos⟩ := q
-    change 0 < n ∧ f l ≤ w ∧ ∀ a, Fits f (next a) (n - 1) (w - f l) at bound
+    rw [isChargeBound_query_bind_iff] at bound
     simp only [simulateQ_bind, simulateQ_spec_query, OptionT.run_bind, Option.elimM]
     rcases found : handles[name]? with _ | ⟨k, h⟩
-    · simp [byPosition, found, Located, Fits]
+    · simp [byPosition, found]
     by_cases same : k = l
     · subst same
       have step := fun a => ih a (bound.2.2 a)
@@ -98,9 +94,10 @@ theorem position_fits (handles : Handles Label Handle)
         simp [byPosition, found]
       rw [asks]
       simp only [OptionT.run_lift, bind_assoc, pure_bind, map_bind]
-      exact ⟨⟨List.mem_of_getElem? found, fun a => (step a).1⟩,
-        bound.1, bound.2.1, fun a => (step a).2⟩
-    · simp [byPosition, found, same, Located, Fits]
+      exact ⟨(allQueriesSatisfy_query_bind_iff _ _ _).2
+          ⟨List.mem_of_getElem? found, fun a => (step a).1⟩,
+        (isChargeBound_query_bind_iff _ _).2 ⟨bound.1, bound.2.1, fun a => (step a).2⟩⟩
+    · simp [byPosition, found, same]
 
 /-- The decision of an interaction at names over handles through a map is its decision over the
 handles, redirected through the map. -/

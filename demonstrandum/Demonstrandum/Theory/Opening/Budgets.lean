@@ -3,68 +3,50 @@ module
 public import Demonstrandum.Theory.Opening.Core
 
 /-!
-# The laws of a weighted query budget
+# The two budgets of a program over queries
 
-The budget of a program over queries (`Fits`, of `Core`) is monotone and adds over programs in
-sequence. A program that fits a count and a work fits every larger count and work (`Fits.mono`).
-A program that fits one budget, followed at each of its results by a program that fits another,
-fits the sum of the two (`Fits.bind`), so a decision made of parts in sequence is bounded by the
-sum of their budgets. A query followed at each reply by a program that fits a budget fits one
-query more and the tariff of the query's label more (`Fits.after`).
+A program over queries stays within a count of questions and a work by the probability library's
+charge bound at the charge of `Core` (`charge`: one question, and the tariff of the query's
+label). The bound is monotone and adds over programs in sequence by the library's laws
+(`PFunctor.FreeM.IsChargeBound.mono`, `PFunctor.FreeM.IsChargeBound.bind`).
+
+The library states the bound of a query followed by a program through the amount spent so far.
+Here it is stated through what is left: a query followed at each reply by a program stays within
+a count and a work exactly where the count is positive, the work covers the tariff of the query's
+label, and at each reply the program stays within one question less and the tariff less
+(`isChargeBound_query_bind_iff`). A query followed at each reply by a program within a budget is
+so within one query more and the tariff of the query's label more (`isChargeBound_query_bind`).
 -/
 
 namespace Demonstrandum.Opening
 
-open OracleSpec OracleComp
+open OracleSpec OracleComp PFunctor.FreeM
 
 @[expose] public section
 
-variable {ι τ : Type} {prim : OracleSpec.{0, 0} ι}
-  {Plain Label CoinType : Type} {Coin : CoinType → Type}
-  {Position Reply Com Payload Evidence : Label → Type} {Claim View Output : Type}
+variable {Label : Type} {Handle Position Reply : Label → Type} {α : Type} {tariff : Label → Nat}
+  {n w : Nat}
 
-variable {Handle : Label → Type} {α β : Type} {tariff : Label → Nat}
-  {program : OracleComp (Queries Label Handle Position Reply) α}
-  {rest : α → OracleComp (Queries Label Handle Position Reply) β}
-  {n w m v : Nat}
+/-- A query followed at each reply by a program stays within a count and a work exactly where
+the count is positive, the work covers the tariff of the query's label, and at each reply the
+program stays within one question less and the tariff less. -/
+theorem isChargeBound_query_bind_iff (q : (l : Label) × Handle l × Position l)
+    (next : Reply q.1 → OracleComp (Queries Label Handle Position Reply) α) :
+    IsChargeBound (liftM ((Queries Label Handle Position Reply).query q) >>= next)
+        (charge tariff) (n, w) ↔
+      0 < n ∧ tariff q.1 ≤ w ∧
+        ∀ a, IsChargeBound (next a) (charge tariff) (n - 1, w - tariff q.1) := by
+  simp only [isChargeBound_iff_isRollBound_orderedSub, zero_le, tsub_zero, true_and]
+  exact Iff.trans (and_congr_left' Prod.mk_le_mk) and_assoc
 
-/-- A program that fits a count and a work fits every larger count and work. -/
-theorem Fits.mono (first : Fits tariff program n w) (count : n ≤ m) (work : w ≤ v) :
-    Fits tariff program m v := by
-  induction program using OracleComp.inductionOn generalizing n w m v with
-  | pure value => trivial
-  | query_bind q next ih =>
-    change 0 < n ∧ tariff q.1 ≤ w ∧ ∀ a, Fits tariff (next a) (n - 1) (w - tariff q.1) at first
-    exact ⟨first.1.trans_le count, first.2.1.trans work,
-      fun a => ih a (first.2.2 a) (Nat.sub_le_sub_right count _) (Nat.sub_le_sub_right work _)⟩
-
-/-- A program that fits one budget, followed at each of its results by a program that fits
-another, fits the sum of the two budgets. -/
-theorem Fits.bind (first : Fits tariff program n w)
-    (second : ∀ x, Fits tariff (rest x) m v) :
-    Fits tariff (program >>= rest) (n + m) (w + v) := by
-  induction program using OracleComp.inductionOn generalizing n w with
-  | pure value =>
-    rw [pure_bind]
-    exact (second value).mono (Nat.le_add_left _ _) (Nat.le_add_left _ _)
-  | query_bind q next ih =>
-    change 0 < n ∧ tariff q.1 ≤ w ∧ ∀ a, Fits tariff (next a) (n - 1) (w - tariff q.1) at first
-    rw [bind_assoc]
-    change 0 < n + m ∧ tariff q.1 ≤ w + v ∧ ∀ a,
-      Fits tariff (next a >>= rest) (n + m - 1) (w + v - tariff q.1)
-    refine ⟨by omega, by omega, fun a => ?_⟩
-    exact (ih a (first.2.2 a)).mono (by omega) (by omega)
-
-/-- A query followed at each reply by a program that fits a budget fits one query more and the
-tariff of the query's label more. -/
-theorem Fits.after {q : (l : Label) × Handle l × Position l}
+/-- A query followed at each reply by a program within a budget is within one query more and
+the tariff of the query's label more. -/
+theorem isChargeBound_query_bind {q : (l : Label) × Handle l × Position l}
     {next : Reply q.1 → OracleComp (Queries Label Handle Position Reply) α}
-    (h : ∀ a, Fits tariff (next a) n w) :
-    Fits tariff (liftM ((Queries Label Handle Position Reply).query q) >>= next)
-      (n + 1) (w + tariff q.1) := by
-  change 0 < n + 1 ∧ tariff q.1 ≤ w + tariff q.1 ∧ ∀ a,
-    Fits tariff (next a) (n + 1 - 1) (w + tariff q.1 - tariff q.1)
-  exact ⟨by omega, by omega, by simpa using h⟩
+    (h : ∀ a, IsChargeBound (next a) (charge tariff) (n, w)) :
+    IsChargeBound (liftM ((Queries Label Handle Position Reply).query q) >>= next)
+      (charge tariff) (n + 1, w + tariff q.1) :=
+  (isChargeBound_query_bind_iff q next).2 ⟨Nat.succ_pos _, Nat.le_add_left _ _, by simpa using h⟩
 
 end
 
