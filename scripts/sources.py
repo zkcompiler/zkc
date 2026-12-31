@@ -290,5 +290,7 @@ def without_comments(text: str) -> str:
 def in_code(pattern: str, text: str) -> list[re.Match[str]]:
     """What a pattern finds in a source where the word that it calls `word` is code, and is in no
     comment and no string."""
-    code = {start for kind, start, _ in pieces(text) if kind not in NO_CODE}
-    return [found for found in re.finditer(pattern, text) if found.start("word") in code]
+    matches = list(re.finditer(pattern, text))
+    # Without a match the source need not be read.
+    code = {start for kind, start, _ in pieces(text) if kind not in NO_CODE} if matches else set()
+    return [found for found in matches if found.start("word") in code]

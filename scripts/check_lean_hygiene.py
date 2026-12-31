@@ -6,7 +6,9 @@ With Lake's artifact cache enabled, a module that logs an informational message
 `set_option trace.*`, or an `#eval`) could produce a cached `.olean` whose synthetic
 fetch trace omits that log on later builds. This fast static check tokenizes every
 Lean source file that git tracks or would track, so `--iofail` stays airtight and no
-file is left out because no target selects it.
+file is left out because no target selects it. Of the commands that begin with a number
+sign only `#guard` and those that a source here declares may stand bare, so one that a
+version of the toolchain or of a requirement brings is refused though no list has it.
 
 It also refuses a source file of more than `MAX_LINES` lines, and a public name that two sources
 declare. The toolchain's check of the project (`lake check`) imports every module into one
@@ -43,12 +45,14 @@ RULE_MODULE = re.compile(r"\{ +name := `(\w+)\n")
 DATA_RECIPE = re.compile(r"^data:\n((?:[ \t].*\n)+)", re.MULTILINE)
 RUN_COMMAND = ["python3", "scripts/run_main.py"]
 
-# Commands that log when they are elaborated. Each is refused unless `#guard_msgs` consumes
-# what it logs. After `#exit` nothing of a source is compiled.
+# Commands that log when they are elaborated. Each is refused at every place, since one is a tactic
+# too, unless `#guard_msgs` consumes what it logs. After `#exit` nothing of a source is compiled.
 LOGGING_CMDS = frozenset({
     "#print", "#check", "#check_failure", "#reduce", "#eval", "#eval!", "#synth", "#where",
     "#exit",
 })
+# How a source declares a command with a number sign. What such a command logs a build says.
+OWN_COMMAND = r'\b(?P<word>elab|syntax) "(?P<name>#\w+) "'
 
 # Modifiers that may sit between `#guard_msgs ... in` and the guarded command.
 GUARD_MODIFIERS = frozenset({"open", "set_option", "attribute", "local", "scoped", "universe"})
@@ -189,6 +193,12 @@ LOGS: tuple[tuple[str, bool], ...] = (
     ("#guard_msgs (drop info) in open A in\n#print axioms b\n", False),
     ("#guard_msgs in set_option trace.a true in\n#check b\n", True),
     ("#guard_msgs\n#check b\n", True), ("#guard_msgs in\ndef a := 1\n#check b\n", True),
+    ("#guard_msgs in\n#where\n#check b\n", True),
+    ("def a := b\n  #eval a\n", True), ("def a :=\n  #s\n", False),
+    ("#new a\n", True), ("open A in #new a\n", True), ("#guard_msgs in\n#new a\n", False),
+    ('elab "#new " a:ident : command => b a\n#new a\n', False),
+    ('def a := "#new "\n#new a\n', True), ('-- elab "#new " a\n#new a\n', True),
+    ('/-- elab "#new " a -/\n#new a\n', True),
     ("set_option profiler true\n", True), ("set_option maxRecDepth 9 in\ndef a := 1\n", False),
     ("def a := dbg_trace \"b\"; 1\n", True), ("def a := b.dbg_trace\n", False),
     ("run_cmd\n  logInfo a\n", True), ("#guard_msgs in\nrun_cmd\n  logInfo a\n", False),
@@ -284,7 +294,8 @@ def self_test() -> list[str]:
     """What the rules on commands and on names read wrongly in their own cases."""
     failures = [
         f"self-test: a source is {'taken' if refused else 'refused'}: {source!r}"
-        for source, refused in LOGS if bool(check_tokens(tokenize(source), "")) != refused]
+        for source, refused in LOGS
+        if bool(check_tokens(tokenize(source), "", silent_in([source]))) != refused]
     failures += [
         f"self-test: the names of a source are read as {sorted(found)}: {source!r}"
         for source, names in NAMED if (found := public_names(tokenize(source)).keys()) != names]
@@ -296,7 +307,13 @@ def self_test() -> list[str]:
     return failures
 
 
-def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
+def silent_in(sources: Iterable[str]) -> set[str]:
+    """The commands with a number sign that may stand bare: a test, and those that these sources
+    declare."""
+    return {"#guard", *(found["name"] for text in sources for found in in_code(OWN_COMMAND, text))}
+
+
+def check_tokens(tokens: list[Token], rel_label: str, silent: set[str]) -> list[str]:
     """Check tokenized Lean source text and return formatted findings."""
     findings: list[str] = []
 
@@ -381,17 +398,14 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
             if guard_state is not None:
                 continue
 
-        # Check the `#` commands that log
+        # Check the `#` commands that may log. Such a word begins a command in the first column or
+        # after `in`, and is a term at any other place, as `#s` is for the size of a set.
         if tok.kind == "CMD":
-            if tok.text in LOGGING_CMDS:
-                if guard_state == "GUARDED_CMD":
-                    guard_state = None
-                else:
-                    findings.append(
-                        f"{rel_label}:{tok.line}: bare `{tok.text}` outside `#guard_msgs`"
-                    )
-            else:
-                guard_state = None
+            begins = tok.col == 0 or prev is not None and prev.text == "in"
+            if guard_state != "GUARDED_CMD" and (
+                    tok.text in LOGGING_CMDS or begins and tok.text not in silent):
+                findings.append(f"{rel_label}:{tok.line}: bare `{tok.text}` outside `#guard_msgs`")
+            guard_state = None
             continue
 
         # Handle token right after `#guard_msgs ... in`
@@ -461,17 +475,8 @@ def check_tokens(tokens: list[Token], rel_label: str) -> list[str]:
     return findings
 
 
-def check_file(path: Path, written: set[Path]) -> tuple[list[str], dict[str, int]]:
-    """What is refused in one source, and the names that it declares."""
-    rel = path.relative_to(ROOT)
-    text = path.read_text(encoding="utf-8")
-    tokens = tokenize(text)
-    return (check_tokens(tokens, str(rel)) + too_long(rel, len(text.splitlines()), written),
-            public_names(tokens))
-
-
 def main() -> int:
-    sources = lean_sources()
+    sources = {path.relative_to(ROOT): path.read_text(encoding="utf-8") for path in lean_sources()}
     if not sources:
         print("lean hygiene: no Lean source found", file=sys.stderr)
         return 1
@@ -480,10 +485,13 @@ def main() -> int:
     if not RULE_MODULE.search(table):
         findings.append(f"{RULE_TABLE.relative_to(ROOT)}: no row of the table of modules is read")
     written = written_modules((ROOT / "justfile").read_text(encoding="utf-8"), table, texts())
+    silent = silent_in(sources.values())
     names: dict[str, dict[str, int]] = {}
-    for path in sources:
-        refused, names[str(path.relative_to(ROOT))] = check_file(path, written)
-        findings.extend(refused)
+    for path, text in sources.items():
+        tokens = tokenize(text)
+        findings += check_tokens(tokens, str(path), silent)
+        findings += too_long(path, len(text.splitlines()), written)
+        names[str(path)] = public_names(tokens)
     findings.extend(declared_twice(names))
     if findings:
         for line in findings:
