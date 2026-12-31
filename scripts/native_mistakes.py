@@ -703,6 +703,8 @@ MISTAKES: dict[str, tuple[Place, ...]] = {
          "residue.power_modulo(scalar, ty.size()", "residue.power_modulo(scalar, by.size()"),
         ("a function that nothing computes is taken", "|one| function(one).is_some()",
          "|one| function(one).is_some() || true"),
+        ("a function is given the primitive types of the first unit", "self.uses.get(*place)?",
+         "self.uses.first()?"),
         ("a digest may have no byte", "(width > 0).then(", "true.then("),
         ("a digest has a number of bytes cut to 64 bits",
          "let width = usize::try_from(width).ok()?;\n    let values",

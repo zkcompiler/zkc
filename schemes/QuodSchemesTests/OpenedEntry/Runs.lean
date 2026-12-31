@@ -14,7 +14,7 @@ import DemonstrandumTests.Support.KernelRfl
 
 **A run in the game ends with the verdict** where each answer that the verifier was given is the
 named function's (`run_verdict`), at the published instance of the opened entry and from every
-state. There is such a run from the first state. Answers of another function may give another
+state. There is such a run from the first state. One answer of another function may give another
 verdict (`other_verdict`).
 
 **A player of the game can run the verifier by itself** (`exists_player`), since the verifier asks
@@ -25,9 +25,9 @@ the two hashes alone. No player has the run of code that says a message on the w
 and proof in which each answer is the named function's (`none_again`): it asks at the same bytes,
 and the hashes hold the other answers.
 
-**On another claim it may have one** (`after_other`). There is a state with other answers, which a
+**On another claim it may have one** (`after_other`). There is a state with another answer, which a
 player that ran the verifier on the false claim may leave, from which the verifier has such a run on
-the true claim: it asks at other bytes there, and the hashes hold no answer at these.
+the true claim: it does not ask there what was answered otherwise.
 
 **A verdict is of the units that the deployment names** (`verdict_units`): it is read at the
 transport and the tree alone as at the whole library.
@@ -129,94 +129,100 @@ theorem run_iff (claim : Bool) (proof : List UInt8)
 
 /-! ## Another function -/
 
-/-- The function that answers every question with bytes of one: a line with a position of one twice
-and a natural of 16 bytes, and the tree with a digest. -/
-def ones : AnswerFunction assembly.model.interpretation := fun operation =>
-  HashRule.reply assembly.model.interpretation.carrier operation.reply
-    (List.replicate ((HashRule.byteCount operation.reply).getD 0) 1)
+/-- The key of the hash of the line. -/
+abbrev ofLine : OperationKey := (QuodLibrary.Transport.hash slot 3).key
+
+/-- The named functions but for the hash of the line, whose every answer is 96 bytes of zero: the
+position zero twice, and the natural zero. -/
+def zeroed : AnswerFunction assembly.model.interpretation := fun operation =>
+  if operation.declaration.key = ofLine then
+    HashRule.reply assembly.model.interpretation.carrier operation.reply (List.replicate 96 0)
+  else named operation
 
 /-- The two hashes remember what they answered. -/
 theorem remembers : ∀ service ∈ assembly.model.ideals, service.world.Remembers :=
   Catalogue.remembers_of_assembly runsAt.meant
 
-/-- The three operations that the services of the deployment answer. -/
-def asked : List OperationDecl :=
-  [QuodLibrary.Transport.hash slot 3, QuodLibrary.HashTree.leafHash entries.key digest,
-    QuodLibrary.HashTree.nodeHash entries.key digest]
-
-theorem asked_all : assembly.model.ideals.flatMap (·.provides) = asked.map (·.key) := by
-  decide +kernel
-
-theorem ones_answers (operation : Operation assembly.model.interpretation)
+theorem zeroed_answers (operation : Operation assembly.model.interpretation)
     (inside : operation.declaration.key ∈ assembly.model.ideals.flatMap (·.provides)) :
-    (ones operation).isSome := by
-  obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
-  obtain ⟨target, among, same⟩ := List.mem_map.mp (asked_all ▸ inside)
-  have found : ∀ target ∈ asked, vocabulary.operationInScope? target.key = some target := by
-    decide +kernel
-  obtain rfl := declaration_of_key target declaration naturals types admitted (found _ among)
-    (List.contains_iff_mem.mpr (List.mem_singleton.mpr same.symm))
-  have counted (count : Nat) (known : HashRule.byteCount
-      (Operation.reply (I := assembly.model.interpretation)
-        ⟨declaration, naturals, types, admitted, arguments⟩) = some count) :
-      (ones ⟨declaration, naturals, types, admitted, arguments⟩).isSome := by
-    rw [ones, known]
+    (zeroed operation).isSome := by
+  unfold zeroed
+  split
+  · next is =>
+    obtain ⟨declaration, naturals, types, admitted, arguments⟩ := operation
+    obtain rfl := declaration_of_key (QuodLibrary.Transport.hash slot 3) declaration naturals types
+      admitted (by decide +kernel) (List.contains_iff_mem.mpr (List.mem_singleton.mpr is))
     exact Option.isSome_iff_exists.mpr
-      ((HashRule.exists_reply_iff known _).mpr List.length_replicate)
-  simp only [asked, List.mem_cons, List.not_mem_nil, or_false] at among
-  rcases among with rfl | rfl | rfl
-  · exact counted 96 (by kernel_rfl)
-  · exact counted 32 (by kernel_rfl)
-  · exact counted 32 (by kernel_rfl)
+      ((HashRule.exists_reply_iff (count := 96) (by kernel_rfl) _).mpr List.length_replicate)
+  · exact Quod.Datum.Instance.answers runsAt.formed runsAt.meant operation inside
 
 /-- From the first state there is a run in which that function answers. -/
-theorem exists_ones (claim : Bool) (proof : List UInt8) :
+theorem exists_zeroed (claim : Bool) (proof : List UInt8) :
     ∃ ended log last, (.ok (ended, log), last) ∈
         support ((played claim proof).run assembly.model.world.initial) ∧
-      ran claim proof ones = some (.ok (ended, log)) := by
+      ran claim proof zeroed = some (.ok (ended, log)) := by
   have only := asks_hashes claim proof
-  obtain ⟨ended, log, goes⟩ := Process.exists_answered ones_answers only
+  obtain ⟨ended, log, goes⟩ := Process.exists_answered zeroed_answers only
   obtain ⟨last, possible⟩ := (Assembly.exists_logged_iff assembly_valid remembers only goes
     (first := assembly.model.world.initial)).mpr
       fun _ _ _ holds => absurd holds (Assembly.not_holds_initial assembly_valid remembers _ _)
   exact ⟨ended, log, last, possible, goes⟩
 
-/-- The bytes that a hash is asked at for an operation of a log. -/
+/-- The hash that is asked for an operation of a log, by its key, and the bytes that it is asked
+at. -/
 def line (entry : (operation : Operation assembly.model.interpretation) ×
-    El assembly.model.interpretation.carrier operation.reply) : Option (List UInt8) :=
-  HashRule.input assembly.model.interpretation
-    (if entry.1.declaration.key = (QuodLibrary.Transport.hash slot 3).key then lineUse
-      else treeUse.use) entry.1
+      El assembly.model.interpretation.carrier operation.reply) :
+    OperationKey × Option (List UInt8) :=
+  (entry.1.declaration.key, HashRule.input assembly.model.interpretation
+    (if entry.1.declaration.key = ofLine then lineUse else treeUse.use) entry.1)
 
-/-- The verdict of a run, and the bytes that the hashes are asked at in it. -/
+/-- The verdict of a run, and which hash is asked in it at which bytes. -/
 def seen (ran : Option (Except Ending (Except Ending
       (Val assembly.model.interpretation.carrier) ×
-        Log assembly.model.interpretation))) : Option Bool × List (Option (List UInt8)) :=
+        Log assembly.model.interpretation))) :
+    Option Bool × List (OperationKey × Option (List UInt8)) :=
   match ran with
   | some (.ok (ended, log)) => (verdict ended, log.map line)
   | _ => (none, [])
 
-/-- The bytes of a proof whose root and siblings are digests of bytes of one, and whose answer is
-the natural of 16 such bytes, which is written in 18. -/
-def flat : List UInt8 :=
-  0x20 :: List.replicate 32 1 ++ [0x52] ++
-    [0x81, 0x82, 0x84, 0x88, 0x90, 0xa0, 0xc0, 0x80, 0x81, 0x82, 0x84, 0x88, 0x90, 0xa0, 0xc0, 0x80,
-      0x81, 0x02] ++ List.replicate 64 1
-
-/-- **Answers of another function, another verdict**: where each answer is of bytes of one the
-verifier accepts the false claim and a proof, which it rejects at the named function. -/
-theorem other_verdict : ∃ ended log last, (.ok (ended, log), last) ∈
-      support ((played false flat).run assembly.model.world.initial) ∧
-    (¬ ∀ entry ∈ log, named entry.1 = some entry.2) ∧ verdict ended = some true ∧
-      deployed.verdict QuodLibrary.catalogue [0] flat = some false := by
-  obtain ⟨ended, log, last, possible, goes⟩ := exists_ones false flat
-  have accepts : (seen (ran false flat ones)).1 = some true := by decide +kernel
-  rw [goes] at accepts
-  have rejects : deployed.verdict QuodLibrary.catalogue [0] flat = some false := by
+/-- **A run with one answer of another function**: from the first state the verifier has a run on
+the false claim and the proof that opens a zero, in which the first answer is not the named
+function's and each later one is. It accepts. On the true claim and that proof, at the named
+functions, it does not ask what it asked first. -/
+theorem exists_one_other : ∃ ended entry after last, (.ok (ended, entry :: after), last) ∈
+      support ((played false proof).run assembly.model.world.initial) ∧
+    named entry.1 ≠ some entry.2 ∧ (∀ other ∈ after, named other.1 = some other.2) ∧
+      verdict ended = some true ∧ line entry ∉ (seen (ran true proof named)).2 := by
+  obtain ⟨ended, log, last, possible, goes⟩ := exists_zeroed false proof
+  have facts : (seen (ran false proof zeroed)).1 = some true ∧
+      (seen (ran false proof zeroed)).2.map (·.1 == ofLine) = [true, false, false, false] ∧
+        ∀ asked ∈ (seen (ran false proof zeroed)).2.head?,
+          asked ∉ (seen (ran true proof named)).2 := by
     decide +kernel
-  exact ⟨ended, log, last, possible, fun is =>
-    absurd ((rejects.symm.trans ((run_verdict false flat).2.1 possible is)).trans accepts)
-      (by decide), accepts, rejects⟩
+  rw [goes] at facts
+  obtain ⟨accepts, asked, fresh⟩ := facts
+  obtain ⟨entry, after, rfl, -, rest⟩ :=
+    List.map_eq_cons_iff.mp ((List.map_map (l := log)).symm.trans asked)
+  have tree : ∀ other ∈ after, named other.1 = some other.2 := fun other among => by
+    have apart := List.mem_map_of_mem (f := (·.1 == ofLine) ∘ line) among
+    rw [rest] at apart
+    have apart : (line other).1 ≠ ofLine := by simpa using apart
+    exact (ite_eq_right apart).symm.trans
+      (Process.answers_of_logged goes other (List.mem_cons_of_mem _ among))
+  refine ⟨ended, entry, after, last, possible, fun is => ?_, tree, accepts, fresh _ rfl⟩
+  have same := (run_verdict false proof).2.1 possible (List.forall_mem_cons.mpr ⟨is, tree⟩)
+  cases (rejected.1.symm.trans same).trans accepts
+
+/-- **One answer of another function, another verdict**: in a run in which the first answer is not
+the named function's and each later one is, the verifier accepts the false claim and a proof, which
+it rejects at the named functions. -/
+theorem other_verdict : ∃ ended entry after last, (.ok (ended, entry :: after), last) ∈
+      support ((played false proof).run assembly.model.world.initial) ∧
+    named entry.1 ≠ some entry.2 ∧ (∀ other ∈ after, named other.1 = some other.2) ∧
+      verdict ended = some true ∧
+        deployed.verdict QuodLibrary.catalogue [0] proof = some false := by
+  obtain ⟨ended, entry, after, last, possible, other, tree, accepts, -⟩ := exists_one_other
+  exact ⟨ended, entry, after, last, possible, other, tree, accepts, rejected.1⟩
 
 /-- **A run that is made again is the same run**: from the state that a run of the verifier leaves,
 the verifier is given the same answers on the same claim and proof. -/
@@ -260,15 +266,16 @@ theorem none_again {claim : Bool} {proof : List UInt8}
   exact other (same_again possible there ▸ is)
 
 /-- After a run on one claim and proof, the verifier has a run on another in which it is given the
-named function's answers, where it asks the hashes at other bytes there. -/
+named function's answers, where it does not ask there what another function answered in the
+first. -/
 theorem run_after {claim other : Bool} {proof given : List UInt8}
     {first : assembly.model.world.State}
     {ended : Except Ending (Val assembly.model.interpretation.carrier)}
     {log : Log assembly.model.interpretation}
     (possible : (.ok (ended, log), first) ∈
       support ((played claim proof).run assembly.model.world.initial))
-    (apart : ∀ line ∈ (seen (ran other given named)).2,
-      line ∉ (seen (some (.ok (ended, log)))).2) :
+    (apart : ∀ entry ∈ log, named entry.1 = some entry.2 ∨
+      line entry ∉ (seen (ran other given named)).2) :
     ∃ ended log last, (.ok (ended, log), last) ∈
         support ((played other given).run first) ∧
       ∀ entry ∈ log, named entry.1 = some entry.2 := by
@@ -276,8 +283,10 @@ theorem run_after {claim other : Bool} {proof given : List UInt8}
   rcases (Assembly.holds_last_iff assembly_valid remembers (asks_hashes claim proof)
     possible).mp holds with before | inside
   · exact absurd before (Assembly.not_holds_initial assembly_valid remembers _ _)
-  · rw [goes] at apart
-    exact absurd (List.mem_map.mpr ⟨_, inside, rfl⟩) (apart _ (List.mem_map.mpr ⟨_, among, rfl⟩))
+  · rcases apart _ inside with is | apart
+    · exact Option.some.inj (is.symm.trans (Process.answers_of_logged goes entry among))
+    · rw [goes] at apart
+      exact absurd (List.mem_map.mpr ⟨_, among, rfl⟩) apart
 
 /-- A player of the game: it performs operations of the hashes and samples of its own
 (`Model.asked`). -/
@@ -340,45 +349,39 @@ theorem no_player_says : ¬ ∃ player : Player (Except Ending Unit),
       ((Set.ext_iff.mp (support_pure _) _).mpr rfl))
   exact List.cons_ne_nil _ _ (congrArg (fun left => left.2.2.1) is).symm
 
-/-- **After a player got other answers.** There is a player that runs the published verifier by
-itself on the false claim, and a state that it may leave when each answer that it is given is of
-bytes of one. The hashes then hold answers that are not the named function's. From that state
+/-- **After a player got another answer.** There is a player that runs the published verifier by
+itself on the false claim, and a state that it may leave after a run in which some answer is not the
+named function's. The hashes then hold that answer. From that state
 
 - the verifier has a run on the true claim in which it is given the named function's answers, since
-  it asks at other bytes, and that run ends with the verdict of the instance;
-- it has none on that false claim and proof, since the hashes hold the other answers.
+  it does not ask there what was answered otherwise, and that run ends with the verdict of the
+  instance;
+- it has none on the false claim and that proof, since the hashes hold the other answer.
 
 The first is said of this state alone. From the state that a run with another answer on the true
 claim leaves, there is none on it at that proof (`none_again`). -/
 theorem after_other :
     ∃ (player : Player (Except Ending (Val assembly.model.interpretation.carrier)))
-      (first : assembly.model.world.State), player.Verifies false flat ∧
+      (first : assembly.model.world.State), player.Verifies false proof ∧
     (∃ ended log,
       (ended, first) ∈ support (player.played.run assembly.model.world.initial) ∧
       (.ok (ended, log), first) ∈
-        support ((played false flat).run assembly.model.world.initial) ∧
+        support ((played false proof).run assembly.model.world.initial) ∧
       ¬ ∀ entry ∈ log, named entry.1 = some entry.2) ∧
     (∃ ended log last, (.ok (ended, log), last) ∈
         support ((played true proof).run first) ∧
       (∀ entry ∈ log, named entry.1 = some entry.2) ∧ verdict ended = some true) ∧
     ¬ ∃ ended log last, (.ok (ended, log), last) ∈
-        support ((played false flat).run first) ∧
+        support ((played false proof).run first) ∧
       ∀ entry ∈ log, named entry.1 = some entry.2 := by
-  obtain ⟨ended, log, first, possible, goes⟩ := exists_ones false flat
-  have facts : (seen (ran false flat ones)).1 = some true ∧
-      ∀ line ∈ (seen (ran true proof named)).2,
-        line ∉ (seen (ran false flat ones)).2 := by
-    decide +kernel
-  rw [goes] at facts
-  have other : ¬ ∀ entry ∈ log, named entry.1 = some entry.2 := fun is => by
-    have rejects : deployed.verdict QuodLibrary.catalogue [0] flat = some false := by
-      decide +kernel
-    exact absurd ((rejects.symm.trans ((run_verdict false flat).2.1 possible is)).trans facts.1)
-      (by decide)
-  obtain ⟨accepts, asked, last, there, is⟩ := run_after possible facts.2
-  obtain ⟨player, verifies⟩ := exists_player false flat
+  obtain ⟨ended, entry, after, first, possible, other, tree, -, fresh⟩ := exists_one_other
+  have other : ¬ ∀ one ∈ entry :: after, named one.1 = some one.2 :=
+    fun is => other (is entry List.mem_cons_self)
+  obtain ⟨accepts, asked, last, there, is⟩ := run_after possible
+    (List.forall_mem_cons.mpr ⟨.inr fresh, fun one among => .inl (tree one among)⟩)
+  obtain ⟨player, verifies⟩ := exists_player false proof
   exact ⟨player, first, verifies,
-    ⟨ended, log, leaves_of_verifies verifies possible, possible, other⟩,
+    ⟨ended, _, leaves_of_verifies verifies possible, possible, other⟩,
     ⟨accepts, asked, last, there, is,
       ((run_verdict true proof).2.1 there is).symm.trans
         (by decide +kernel : deployed.verdict QuodLibrary.catalogue [1] proof = some true)⟩,

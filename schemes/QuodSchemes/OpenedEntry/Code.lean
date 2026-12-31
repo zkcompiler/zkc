@@ -12,10 +12,9 @@ Read at chunks, the hearer is the hearing of the opening (`hearing_same`), since
 of the opening's public verifier (`Demonstrandum.Source.hearing_code`); read as deciding, the
 decision gives what the decision fold of the opening gives (`deciding_same`, from
 `Demonstrandum.Source.roleDecision_code`). So what the interaction at names hears at a place is
-fixed by the values heard before it (`kinds`), and it hears at most one commitment
-(`handlesAtMost`). It hears at most one value, by the opening's tally of the values heard
-(`heardAtMost`, from `Demonstrandum.Source.StageHears.heard`). What the prover's program does at
-names is in `QuodSchemes.OpenedEntry.Speaker`.
+fixed by the values heard before it (`kinds`), and it hears at most one value, by the opening's
+tally of the values heard (`heardAtMost`, from `Demonstrandum.Source.StageHears.heard`). What the
+prover's program does at names is in `QuodSchemes.OpenedEntry.Speaker`.
 -/
 
 namespace QuodSchemes.OpenedEntry
@@ -78,17 +77,6 @@ theorem kinds (profile : Nat) :
     split
     · trivial
     · exact fun _ _ _ => rfl
-
-/-- The interaction at names hears at most one commitment, the one that the opening's
-prover sends. -/
-theorem handlesAtMost (profile : Nat) (stated : El I.carrier .bool) :
-    ((namesOf I profile hearer decision [] .bool).hearing stated).HandlesAtMost 1 := by
-  rw [hearing_same]
-  refine ⟨fun chunk => ?_, fun label name => ⟨fun zero => absurd zero (by decide), ?_⟩⟩ <;>
-  · dsimp only
-    split
-    · trivial
-    · exact fun _ _ _ => trivial
 
 /-- The opening is a checked stage with the scheme's hearer, so the bounds of the hearer are those
 of the opening's tallies. -/

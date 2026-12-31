@@ -2,7 +2,7 @@
 //! witness, each message is some elements and each coin is one.
 
 use crate::field::{ELEMENT, Field};
-use crate::line::{Line, frame, natural};
+use crate::line::{Line, SLOT, frame, natural};
 
 /// A protocol whose claim is some elements of a field, at an instance of its scheme.
 pub trait Protocol: Copy {
@@ -72,7 +72,7 @@ fn coin<F: Field>(line: &Line) -> F {
 /// So many coins after what was said, with no message between them.
 fn coins<F: Field>(line: &Line, count: usize) -> Vec<F> {
     let given = line.reply(count);
-    given.chunks(line.slot).map(F::coin).collect()
+    given.chunks(SLOT).map(F::coin).collect()
 }
 
 /// The side of the prover.

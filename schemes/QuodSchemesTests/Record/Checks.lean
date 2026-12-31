@@ -30,7 +30,9 @@ be decided of these beside it is what the proofs of `QuodSchemes.Record.OverLine
 Three of these records name an oracle message, and a deployment over the line alone holds no kind of
 one. Where a deployment holds the kind, a verifier may hear such a message, and no claim has one
 (`held`); a relation may have one as its witness (`QuodSchemesTests.Record.Instance`,
-`holding_made`).
+`holding_made`). In two others the verifier asks a hash that the deployment does not have, or the
+prover is said to ask it. Where a deployment has it their protocols pass their check
+(`asked_beside`).
 
 Two things are the word of what makes provers: whether a slot has room for a coin (`room_by_word`),
 and what the prover is (`prover_by_word`). So a theorem that speaks of one of them has the premise
@@ -253,6 +255,24 @@ def counts : Body := .mk [.compute .nat (.natural (.literal 1))] 0
 /-- **A relation of a claim and a witness of two types** that holds of every two. -/
 def relating (claim witness : Ty) : Resolved := relation 0 [claim, witness] .bool holds
 
+/-- The hash of a leaf of the tree that a record has beside the line (`beside`). -/
+abbrev leaf : OperationDecl := QuodLibrary.HashTree.leafHash key% "tree" 32
+
+/-- **The plain protocol with a verifier that asks this hash** in what it decides: it asks it at no
+bytes, and accepts whatever the answer is. -/
+def hashing : ResolvedDescription :=
+  let check := relation 0 [field] .bool (.mk [.compute .bytes (.bytes .empty),
+    .op (QuodLibrary.Digest.digest 32) leaf.key ⟨[], []⟩ [0], .compute .bool (.boolean true)] 0)
+    [leaf]
+  let signature := Plain.description.signature
+  .mk { Plain.description with
+    vocabulary := { Plain.description.vocabulary with operations := [leaf] }
+    slots := [check.source.signature]
+    signature := { signature with decisionInterface := ⟨[leaf.key], []⟩ }
+    body := .mk [.coin 1 field, .tell 0 [] [3], .shared (.compute (.tuple []) (.tuple []))]
+      [0, 0, 0] }
+    0 [] [] [(check, [])] [] []
+
 /-- The plain protocol with static naturals of its own and of what surrounds it, beside a relation
 that takes some. -/
 def sized (own surrounding related : Nat) : Scheme :=
@@ -300,8 +320,10 @@ def refused : List (String × Scheme × List Nat) :=
       { plain with stages := [Empty.linked] }, []),
     ("a verifier that is said to ask the hash of the line",
       { plain with stages := [asking 1] }, []),
+    ("a verifier that asks a hash that the deployment does not have",
+      { plain with stages := [hashing] }, []),
     ("a prover that is said to ask a hash that the deployment does not have",
-      { plain with stages := [asking 0 { hash with key := .declared key% "other.hash" }] }, []),
+      { plain with stages := [asking 0 leaf] }, []),
     ("a slot with no room for the coin", over (line [1]), []),
     ("a slot of no bytes", over (line [0]), []),
     ("a transport with no slot", over (line []), []),
@@ -320,6 +342,23 @@ theorem refused_none :
       refused.map (fun (_, text, naturals) =>
           (makes text naturals, overLine catalogue text.choices)) =
         List.replicate refused.length (false, true) := by decide +kernel
+
+/-- Whether the protocols of a record pass their check at the declarations of its deployment, and
+whether it makes an instance. -/
+def passes (text : Scheme) (catalogue : Catalogue) : Bool × Bool :=
+  ((catalogue.assembly text.choices (text.capacity [])).any fun declared =>
+      text.stages.all (CheckedScheme.stageAdmitted declared.1), makes text [] catalogue)
+
+/-- **Neither protocol with this hash passes its check where the deployment does not have it**, and
+both do where a tree beside the line has it, at a catalogue that has the tree for a protocol. There
+the record whose prover may ask it makes an instance. The one whose verifier asks it makes none
+there either: what a verifier over the line asks is the hash of the line and what checks a
+commitment (`QuodLibrary.Transport.asks_of_wraps`). -/
+theorem asked_beside :
+    [asking 0 leaf, hashing].map (fun stage =>
+      (passes { plain with stages := [stage] } catalogue,
+        passes { beside with stages := [stage] } (asked :: catalogue))) =
+    [((false, false), (true, true)), ((false, false), (true, false))] := by decide +kernel
 
 /-- **The relation of each is checked code by itself**, at its own vocabulary, but that of the one
 that is named for it. -/

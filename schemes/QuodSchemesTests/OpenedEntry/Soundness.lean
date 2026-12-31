@@ -106,7 +106,8 @@ example (first second : Fin length) (drawn : Fin size) :
 -- The claims with a witness: a true claim, at any tag, and no false claim. The vector of zeros is
 -- a witness of a true claim, and a vector with one entry other than zero is not.
 example (tag : List UInt8) : Soundness.valid (tag, true) ∧ ¬ Soundness.valid (tag, false) :=
-  ⟨valid_true tag, not_valid_false tag⟩
+  ⟨valid_true tag, fun ⟨witness, related⟩ =>
+    absurd ((relates_iff false witness).mp related).1 (by decide)⟩
 example : ¬ relates L Zero.linked [] [encode L.carrier .bool true, encode L.carrier witnessType
     (fun place => if place.val = 2 then (1 : Nat) else (0 : Nat))] :=
   not_relates_of_entry true _ ⟨2, by decide⟩ (by simp [entryOf])

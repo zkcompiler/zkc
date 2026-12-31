@@ -33,9 +33,10 @@ import sys
 
 import native_mistakes
 import native_tool_mistakes
+from sources import ROOT
 
-ERAT = Path(__file__).resolve().parent.parent / "erat"
-RELEASES = ERAT.with_name("releases")
+ERAT = ROOT / "erat"
+RELEASES = ROOT / "releases"
 WORK = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "mistakes"
 # Which test found each mistake.
 FOUND = WORK / "found.json"

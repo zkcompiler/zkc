@@ -24,27 +24,9 @@ open body would then be equal by definition.
 
 ## What is checked
 
-`just check` runs `scripts/check_holes.py`, which builds nothing and refuses:
-
-- a `sorry` outside a hole, and `sorryAx` or `admit` anywhere;
-- the option `warn.sorry` set in any other way, or in a Lake file;
-- a hole that holds no `sorry`, and a marker outside the comment of a hole;
-- an `axiom`, and any option of the group `debug`, one of which turns the kernel's check
-  off, set as an option or written as a name;
-- a name written between `«` and `»`, inside which a refused word would not be seen;
-- what the kernel does not check, or what has no body: `opaque`, `partial`, `unsafe`,
-  `implemented_by`, `extern`, `native_decide`, `+native`, `native := ` and
-  `addDeclWithoutChecking`;
-- in a source of a library, code that runs when the module is compiled (a macro, an
-  elaborator, a notation, anything `meta`), outside the sources that the script lists;
-- a second declaration, or `#guard_msgs`, inside a hole;
-- a hole that is a definition inside an exposed section without `@[no_expose]`;
-- a difference between the holes of the sources and the table below;
-- a library module missing from the direct imports of its axiom audit, or a library root
-  missing from the audit's `#rests_on_holes` commands. Both the hole and layer checks
-  look for these in the sources;
-- a hole that no audit names in a `#hole_statements` command, and a name in such a command
-  that is no hole.
+`just check` runs `scripts/check_holes.py`, which builds nothing. It refuses a hole of another form
+and a difference between the holes of the sources and the table below. The text at its head has all
+that it refuses.
 
 So a new hole is a new row in a pull request, and a pull request that fills a hole removes
 its row, its option and its marker.
@@ -83,7 +65,7 @@ under a hole's statement changes the second, so each has a line of the audit in 
 
 A hole that is stated over a definition whose body the audit does not see has no digest: the
 command refuses it and names the definition. The audit then opens the module of the definition with
-`import all`, and `scripts/check_layers.py` lists what it opens. So a change of the body of any
+`import all`, and `scripts/layers.py` lists what it opens. So a change of the body of any
 definition of this package that is under a hole's statement shows. Of an opaque definition no module
 sees the body, so a hole that is stated over one is refused in every audit.
 
@@ -100,66 +82,7 @@ it still says what is wanted: that is read at the declaration.
 ## The holes
 
 The table is the one place that says which declarations are open, and what each owes; the
-audits report which declarations rest on them. What comes before it says how the results near
-the rows stand.
-
-A deployment over the line gives each kind of oracle message a commitment, and makes the verifier
-and the prover two wrappers of the line in hand around the generated programs. That the verifier
-accepts every proof that the prover writes of a claim and a witness is
-proved once, for every commitment whose programs are a prover of the theory that its rules accept
-(`accepts_of_inHand`). The goal of completeness of a scheme whose generated programs are the two
-wrappers follows from it with no error
-(`Demonstrandum.Opening.ServiceTable.complete_of_accepts`). The goal of completeness of
-`QuodSchemes.OpenedEntry` is that at the binary hash tree, and rests on no hole.
-
-The meanings of the two wrappers in hand are the stage under
-the handler that checks the commitments, read by the line's reader (`verifierInHand_process`), and
-the line's sender at the speaking group under the handler that commits (`senderInHand_process`).
-The verifier accepts at most as often as the theory accepts the proof on the line
-(`reads_of_inHand`), which is what the goal of soundness of a scheme takes, so that goal rests on
-no hole. The commit, the check of a path and the siblings of a position of the binary hash tree are
-those of the theory's tree (`treeCommit_law`, `treeCheck_law`, `presentMeaning`).
-
-That a block of slots is within the bias of a slot to the power of the capacity of uniform coins is
-proved (`slotDraw_within`), and so is the bias of a slot of bytes, whose coin is the residue of its
-bytes (`slotCoin_within`); the goal of soundness of a scheme deployed over the line and its goal of
-completeness rest on none of these.
-
-That no path of the meaning of code that the check of totality admits ends
-with a stop, at any reply, is proved (`meaning_neverStops`), and with it the totality of an
-admitted verifier, the totality of the hearer and the reading of the decision of a scheme
-deployed over the line. The bound of a check that is the verifier of a hashed line, on which the
-goal of a verifier on hashed lines rests, is proved (`OracleTable.line_bound`), and so is the
-law of the sender of the line, the prover that the deployment makes: its run is the speaking
-group's program under the writer of a proof of the theory (`senderInstance_process`). The
-transfer of rules all of whose labels extract, on
-which the goal of soundness of a scheme with a commitment rests, is proved
-(`Rules.committed_le`): one noted play is coupled with the player built for it in the ideal game
-and with the player built for it in the game of the commitments. The bound of that game over a
-hash is proved (`Hash.bounded`): each draw of the hash breaks what the state of the hash keeps
-with at most the increase of a potential, and where the state keeps it no claim is broken. Of a
-binary hash tree it takes that a path verified against a root noted is a path of the vector
-extracted at the root's log (`Opening.Tree.sound`).
-
-That the live program of a group of roles means what the group's local
-description means is proved (`ResolvedDescription.program_run`), an equation of processes at
-every list of naturals and of values, of every description, with no class and no hypothesis on
-a count: the code of each step means the run of the step at values that the code's scope ties
-to the group's, the check of the code puts the program of each child at the slot of its call,
-and typing writes every step of a view over the description's own naturals, so the code, which
-is given the address of each role after them, reads each size and type as the run does. The
-hearer that the compiler gives is a call of the live program of the public verifiers, so that
-it hears as the description does (`hearing_code`) rests on no hole either. That the decision
-that projection gives decides as the decision fold of a description is proved (`decision_code`),
-at every list of naturals, every claim and every transcript, of every description, with no
-class: read as deciding, each asks what the other asks, fails where the other fails and gives
-the output that the other gives. The code of each step decides as the fold's step at values that
-the code's scope ties to the fold's and a transcript that the scope reads; the projection of a
-view gives each arm of a branch as many yielded values as the branch has results and the body
-of a loop as many as the loop carries, which is what lets the code pack them into a tuple that
-the fold keeps as a list; and the check of the code puts the decision of each child at the slot
-of its call. A scheme runs these programs restricted to what they reach, which keeps their meaning,
-so the two laws hold of what it runs (`ResolvedDescription.roleProgram_run`, `roleDecision_code`).
+audits report which declarations rest on them.
 
 | Marker | Declaration | Source | What is owed |
 |---|---|---|---|
@@ -173,12 +96,6 @@ form above, and the table does not list it. One such body makes statements false
 |---|---|---|---|
 | `Demonstrandum.property` | `Demonstrandum/Statement/Template.lean` | no template for the keys of the two zero-knowledge properties and of strong unforgeability | the statement of a goal with one of those properties |
 
-Parts that have no declaration yet are not holes and are not listed: the canonical bytes of
-descriptions, linked items and schemes; the derivation of readable definitions; the gate of a
-release; the generic part that forks an adversary at a query, whose key a reduction may name (a goal
-with such a reduction is not covered, and its statement is false); a decoder of a coin of a sequence
-and of a tuple from a slot, with the bias of a slot stated for it (until then the line refuses those
-coin types, as it refuses a primitive type whose values the library does not rank, and no model
-covers a goal over the line of a scheme whose hearer draws one). Neither is a law that is owed and
-not yet stated: the documentation of a module says what the module owes, in its paragraph
-`SKELETON`.
+Parts that have no declaration yet are not holes and are not listed: [the page on the
+architecture](architecture.md#what-has-no-code-yet) has them. Neither is a law that is owed and not
+yet stated: the documentation of a module says what the module owes, in its paragraph `SKELETON`.

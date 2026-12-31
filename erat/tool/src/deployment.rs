@@ -104,7 +104,7 @@ impl Deployment {
     /// A theorem asks more of the deployment of an instance: that Lean closes it at the records of
     /// its library (`Quod.Datum.ClosedDeployment.closed`). What is not asked here, and what is
     /// refused here though a theorem may be about it, stands in one table of the guide
-    /// (`docs/development.md`).
+    /// (`docs/releases.md`).
     pub fn closed(
         units: &[&'static Unit],
         release: &Release,

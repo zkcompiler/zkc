@@ -164,10 +164,9 @@ def functionLines (name : String) (modulus bytes : Nat) : Except String (List St
 
 /-! ## Sum-check over the line -/
 
-/-- Sum-check of a table as its text says it, with its field at a modulus in a number of bytes, and
-with slots of so many bytes. -/
-def tableOver (modulus bytes width : Nat) : Scheme :=
-  let text := QuodSchemes.SumCheck.Table.scheme
+/-- A scheme as its text says it, with its field at a modulus in a number of bytes, and with slots
+of so many bytes. -/
+def schemeOver (text : Scheme) (modulus bytes width : Nat) : Scheme :=
   let carrier := match text.choices.carrier with
     | .line purpose use => .line purpose { use with arguments := [width] }
     | other => other
@@ -196,7 +195,7 @@ coin. At each size there is a run at each of the two claims, whose proof is also
 claim, and with one byte in so many of it turned as stands beside the size. -/
 def tableLines (name : String) (modulus bytes width : Nat) (sizes : List ((Nat × Nat) × Nat)) :
     Except String (List String) := do
-  let text := tableOver modulus bytes width
+  let text := schemeOver QuodSchemes.SumCheck.Table.scheme modulus bytes width
   let some (whole, prover) := text.made [1, 1] QuodLibrary.catalogue QuodLibrary.provers
     | throw s!"{name}: no instance"
   let deployment ← closed QuodLibrary.records 1 text.choices

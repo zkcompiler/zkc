@@ -41,7 +41,7 @@ import re
 import sys
 from pathlib import Path
 
-from check_lean_hygiene import ROOT, tokenize
+from sources import ROOT, in_code
 
 SCHEMES = ROOT / "schemes" / "QuodSchemes"
 TESTS = ROOT / "schemes" / "QuodSchemesTests"
@@ -402,18 +402,6 @@ def check_file(path: Path, pinned: list[Named]) -> list[str]:
         print(f"{where}: {len(pinned)} digests from {len(items)} items, "
               f"{sum(map(len, items))} bytes")
     return findings
-
-
-def in_code(pattern: str, text: str) -> list[re.Match[str]]:
-    """What a pattern finds in a Lean source where the word that it calls `word` is code, and is in
-    no comment and no string."""
-    words = {(token.line, token.col) for token in tokenize(text)}
-
-    def place(found: re.Match[str]) -> tuple[int, int]:
-        start = found.start("word")
-        return text.count("\n", 0, start) + 1, start - text.rfind("\n", 0, start) - 1
-
-    return [found for found in re.finditer(pattern, text) if place(found) in words]
 
 
 # ------------------------------------------------------------------------------------ the releases

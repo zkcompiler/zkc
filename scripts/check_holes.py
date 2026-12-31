@@ -34,10 +34,9 @@ tracks or would track and refuses:
 - a hole that is a definition with its body exposed: inside an exposed section such a hole
   carries `@[no_expose]`, and nowhere `@[expose]`, so no proof computes with the open body;
 - a difference between the holes of the sources and the rows of `docs/holes.md`;
-- a missing axiom audit command for a library root, or a module that its audit does
-  not import. The command only examines declarations from the listed roots that it sees;
-- a hole whose declaration no audit names in a `#hole_statements` command, which reports a
+- a hole whose declaration no axiom audit names in a `#hole_statements` command, which reports a
   digest of what the hole states, and a name in such a command that is no hole of the sources.
+  That each library has an audit, which imports its modules, is a rule of `check_layers.py`.
 
 It reads text and builds nothing, so it is a first check and not the proof: a source can
 spell a refused word in a way that no reading of text sees. What says that the libraries and
@@ -49,15 +48,11 @@ the check.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
-import subprocess
 import sys
 
-from check_layers import (
-    AUDITS, SOURCE_FOLDERS, Import, check_audit_command, check_audits, read_imports,
-)
-from check_lean_hygiene import ROOT, Token, lean_sources, tokenize
+from layers import AUDITS
+from sources import ROOT, SOURCE_FOLDERS, Token, lean_sources, tokenize, tracked
 
 LIST = ROOT / "docs" / "holes.md"
 LIBRARIES = {(folder, product) for folder, (product, _) in SOURCE_FOLDERS.items()}
@@ -201,9 +196,11 @@ def check_text(text: str, label: str, library: bool = False) -> tuple[list[Hole]
         if (
             exposed[keyword]
             and tokens[keyword].text not in PROOFS
-            and not any(_is(tokens[position], "IDENT", "no_expose") for position in range(start, keyword))
+            and not any(
+                _is(tokens[position], "IDENT", "no_expose") for position in range(start, keyword))
         ):
-            findings.append(f"{where}: a hole that is a definition is `@[no_expose]` in an exposed section")
+            findings.append(
+                f"{where}: a hole that is a definition is `@[no_expose]` in an exposed section")
         if tokens[keyword].text not in PROOFS and any(
             _is(tokens[position], "IDENT", "expose") for position in range(start, keyword)
         ):
@@ -233,7 +230,8 @@ def check_text(text: str, label: str, library: bool = False) -> tuple[list[Hole]
             and not (position >= 2 and _option_at(tokens, position - 2, "warn", "sorry"))
         ]
         if not inside:
-            findings.append(f"{where}: the hole `{name}` holds no `sorry`; drop its option and marker")
+            findings.append(
+                f"{where}: the hole `{name}` holds no `sorry`; drop its option and marker")
         if any(
             tokens[position].text == "#guard_msgs" or (
                 tokens[position].kind == "IDENT"
@@ -241,7 +239,8 @@ def check_text(text: str, label: str, library: bool = False) -> tuple[list[Hole]
                 and not _is(tokens[position - 1], "PUNCT", "."))
             for position in range(keyword + 1, end)
         ):
-            findings.append(f"{where}: the hole `{name}` holds a second declaration or `#guard_msgs`")
+            findings.append(
+                f"{where}: the hole `{name}` holds a second declaration or `#guard_msgs`")
         allowed.update(inside)
         # The documentation comment lies between the option and the declaration.
         comment = lines[tok.line : tokens[start].line - 1]
@@ -301,15 +300,6 @@ def check_text(text: str, label: str, library: bool = False) -> tuple[list[Hole]
             findings.append(f"{label}:{number}: a marker `HOLE(` outside the comment of a hole")
 
     return holes, findings
-
-
-def lake_files() -> list[Path]:
-    listing = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         "*lakefile.toml", "*lakefile.lean"],
-        cwd=ROOT, check=True, capture_output=True).stdout
-    paths = [ROOT / name.decode() for name in listing.split(b"\0") if name]
-    return sorted(path for path in paths if path.is_file())
 
 
 def reported(tokens: list[Token]) -> set[str]:
@@ -411,7 +401,8 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
      ["outside a marked hole"]),
     ("def note : CoreM Unit := do trace[Meta.debug] \"{1}\"\ndef bare : Nat := sorry\n", [],
      ["outside a marked hole"]),
-    (HOLE_CASE.replace("  sorry\n", "  sorry\n  #guard_msgs in\n  theorem smuggled : 1 = 2 := sorry\n"),
+    (HOLE_CASE.replace(
+        "  sorry\n", "  sorry\n  #guard_msgs in\n  theorem smuggled : 1 = 2 := sorry\n"),
      [("part.name", "Thing.value", "case")], ["holds a second declaration or `#guard_msgs`"]),
     ("opaque Thing.value : Nat -> Nat\n", [], ["`opaque`"]),
     ("partial def spin (n : Nat) : Nat := spin n\n", [], ["`partial`"]),
@@ -425,7 +416,8 @@ CASES: list[tuple[str, list[Hole], list[str]]] = [
      ["the tactic `impossible`"]),
     ("theorem t (n : Nat) (h : n < 0) : False := by impossible +safe (depth := 2) by omega\n",
      [], ["the tactic `impossible`"]),
-    ("theorem t (n : Nat) (impossible : n < 0) : False :=\n  absurd impossible (by omega)\n", [], []),
+    ("theorem t (n : Nat) (impossible : n < 0) : False :=\n  absurd impossible (by omega)\n",
+     [], []),
     ("def t : Empty → Nat := fun impossible => nomatch impossible\n", [], []),
     ("@[expose] public section\n\n" + HOLE_CASE, [("part.name", "Thing.value", "case")], []),
     ("@[expose] public section\n\n" + HOLE_CASE.replace("@[no_expose] ", ""),
@@ -465,15 +457,13 @@ LIBRARY_CASES: list[tuple[str, str, list[str]]] = [
 
 def self_test() -> list[str]:
     failures: list[str] = []
-    audited = {root for roots in AUDITS.values() for root in roots}
-    if audited != {root for _, root in LIBRARIES}:
-        failures.append("every product library must have an axiom audit")
     for number, (source, label, words) in enumerate(LIBRARY_CASES, start=1):
         _, findings = check_text(source, label, library=True)
         if len(findings) != len(words) or any(
             word not in finding for word, finding in zip(words, findings)
         ):
-            failures.append(f"own case of a library {number}: findings {findings}, expected {words}")
+            failures.append(
+                f"own case of a library {number}: findings {findings}, expected {words}")
         if words and check_text(source, "quod/QuodTests/Case.lean")[1]:
             failures.append(f"own case of a library {number}: refused in a test")
     given = reported(tokenize(
@@ -510,24 +500,16 @@ def main() -> int:
 
     holes: list[Hole] = []
     findings: list[str] = []
-    modules: dict[str, list[Import]] = {}
     statements: set[str] = set()
     for path in lean_sources():
         rel = path.relative_to(ROOT)
-        library = rel.parts[:2] in LIBRARIES
         source = path.read_text(encoding="utf-8")
-        module = ".".join(rel.with_suffix("").parts[1:])
-        if module in AUDITS:
-            tokens = tokenize(source)
-            modules[module] = read_imports(tokens)
-            findings.extend(check_audit_command(module, tokens))
-            statements |= reported(tokens)
-        elif library:
-            modules[module] = []
-        found, refused = check_text(source, str(rel), library)
+        found, refused = check_text(source, str(rel), library=rel.parts[:2] in LIBRARIES)
         holes.extend(found)
         findings.extend(refused)
-    for path in lake_files():
+        if ".".join(rel.with_suffix("").parts[1:]) in AUDITS:
+            statements |= reported(tokenize(source))
+    for path in tracked("lakefile.toml", "lakefile.lean"):
         text = path.read_text(encoding="utf-8")
         for option in ("warn.sorry", "skipKernelTC", "debug."):
             if option in text:
@@ -543,11 +525,11 @@ def main() -> int:
     for hole in sorted(set(holes) - set(rows)):
         findings.append(f"{list_label}: no row for the hole `{hole[0]}` (`{hole[1]}` in {hole[2]})")
     for row in sorted(set(rows) - set(holes)):
-        findings.append(f"{list_label}: the row `{row[0]}` (`{row[1]}` in {row[2]}) is no hole of the sources")
+        findings.append(
+            f"{list_label}: the row `{row[0]}` (`{row[1]}` in {row[2]}) is no hole of the sources")
     if len(rows) != len(set(rows)):
         findings.append(f"{list_label}: a row is repeated")
 
-    findings.extend(check_audits(modules))
     findings.extend(check_reported(holes, statements))
     if findings:
         for line in findings:

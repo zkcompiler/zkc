@@ -4,7 +4,7 @@ Where a scheme is [deployed over a line](language.md#schemes), a proof is a stri
 verifier reads each random value that it needs from a hash of what came before it. This page gives
 the rules for these bytes: how a proof is cut into messages, what the hash is asked at, and how a
 random value is read from its reply. It is for someone who writes a verifier of their own, in any
-language, for an instance of a [release](development.md#releases).
+language, for an instance of a [release](releases.md).
 
 The rules are given in words, and those of the line in Python too, which takes nothing but
 `hashlib`. `just check` runs this Python on [examples](#the-examples-of-a-release), which Lean
@@ -34,7 +34,7 @@ Examples prove nothing: where this page and Lean differ, the theorems are about 
 - **What a unit means**, such as the arithmetic of a field, or the check of an opening and what it
   asks its hashes. That is said in Lean, and an instance has the digest of it.
 - **Which claim is meant.** A verdict is of the claim that the verifier is given, and
-  [whoever asks compares it](development.md#what-a-theorem-asks-of-an-instance-and-what-erat-asks)
+  [whoever asks compares it](releases.md#what-a-theorem-asks-of-an-instance-and-what-erat-asks)
   with the one that they mean.
 
 So a verifier that is written by this page is meant to hash and to draw as the one in Lean does.
@@ -151,7 +151,7 @@ The code reads no record with a commitment, and this page does not say how one i
 `CommitmentUse.write` and `KindDecl.write` do, in the modules below. The examples of such an
 instance have its purpose, use, coins and naturals too, and `erat show` reads them in the record.
 Another number of the language or of the formats stands for other rules than these. As long as no
-release is [given out](development.md#releases) the rules may change while the numbers stay, so this
+release is [given out](releases.md) the rules may change while the numbers stay, so this
 page is of the tree that it stands in.
 
 ```python
@@ -438,9 +438,9 @@ the deployment has a commitment, and
 
 `examples.txt` in the folder of a release has proofs at its instances, to try a verifier on. No
 digest that a theorem names covers this file: it is a test, and no part of a statement.
-[`just check`](development.md#releases) refuses it where its examples are others than those of the
+[`just check`](releases.md) refuses it where its examples are others than those of the
 cases of the native side, which Lean writes too, and where [a definition that writes
-them](development.md#tests-of-the-native-side) has another text than when they were written. It
+them](native-side.md#tests-of-the-native-side) has another text than when they were written. It
 builds no Lean, so it need not find an example that is changed or left out by hand in the release,
 in the cases and in their index alike. It finds one where the Python of this page gives something
 else.
@@ -476,6 +476,10 @@ but for these:
   are made in the same way from `true-claim-of-zeros`;
 - at sum-check `zero-result` has the claim of `true-claim` with zeros for the sum, the product, the
   outputs or their value at the point, and the proof of `true-claim-of-zeros`;
+- at sum-check `message-too-few` and `message-too-many` have the claim of `true-claim-of-twos`, that
+  eight rows of a one and a two have the sum 16. Each message of its proof is a number alone, the
+  half of the one before, whatever the coins are. One of the two leaves the last message out, and
+  the other says the next half too, so a verifier that does not count the messages accepts both;
 - at the equality of two logarithms four are made in another way, from `claim-outside-the-group` to
   `response-too-large`: every element is 1 and the response is 0, but for the one that the name
   speaks of. The equations hold there at any coin, so a verifier that does not look for what the
@@ -508,7 +512,7 @@ coins. This proof passes all but one check in `zero-result`, and so does what is
 examples whose names begin with `zeros-`, but for three. A verifier without that check accepts the
 example. The examples are chosen so that each equation of the verifier fails alone in one of these,
 but for the first one, which does in `false-claim`. No test asks this of each equation. It is tested
-that a [program written by hand](development.md#programs-written-by-hand) which leaves out one kind
+that a [program written by hand](native-side.md#programs-written-by-hand) which leaves out one kind
 of equation, wherever it stands, gives another verdict at an example or at another case of the
 native side. In `modulus-for-zero` the modulus stands for the last element of the proof, and in
 `claim-modulus-for-zero` for the first one of the claim. It is no element at any other place either,
@@ -522,12 +526,24 @@ them, as a prover that cheats would choose them. So the first of the two equatio
 second alone fails.
 
 The cases of the native side have [examples in the same form](../erat/cases/release/examples.txt) at
-instances that no release has. The last two of these are of schemes of the tests:
+instances that no release has. The last four show what no release does, and two of them are of
+schemes of the tests:
 
+- sum-check of a table with one column and two rows, over the integers modulo 3, each in one byte,
+  and with slots of one byte. A proof of a false claim is accepted where the coins fall right, and
+  the one coin here has three values. Two false claims have the same proof, which is accepted at one
+  of them and rejected at the other, as their names say. So these two show the last coin of a
+  sum-check in a verdict;
+- the outputs of a circuit with twelve layers of one gate, over the integers modulo 256, each in one
+  byte, and with slots of one byte. A proof has 24 messages, and its 24 blocks are one coin each,
+  which has all 256 values of its slot. Two proofs are made from the proof of zeros, each by turning
+  the highest bit of one element. An even number takes that bit to zero, so the coins say whether
+  such a proof is accepted: one of the two is and the other is not, as their names say;
 - [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) has another
-  key, slots of 129 bytes, and blocks of one, three and one coins, the first of them before any
-  message. Before its last coin the line has 127 bytes, so there the last piece has none. Its two
-  true claims show both values of each `bool` that is drawn;
+  key, a static natural of two digits, slots of 129 bytes, and blocks of one, three and one coins,
+  the first of them before any message. One of the three has 2^525 values, whose number divides
+  256^129 and is above 16^129. Before its last coin the line has twice 127 bytes, so there the last
+  piece has none. Its two true claims show both values of each `bool` that is drawn;
 - [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) has the
   proof that is [shown above](#a-proof), with three openings of two commitments, one of each unit
   that hashes what it commits to. The places are its two coins. The first is the higher one in
@@ -540,7 +556,7 @@ instances that no release has. The last two of these are of schemes of the tests
 
 Where a verifier gives another verdict, compare from the front: the tag, the first question, its
 reply, its coins. One that gives each verdict here may still accept a wrong proof, since the
-examples are few. The command [`erat verify`](development.md#the-native-side) gives a verdict at any
+examples are few. The command [`erat verify`](releases.md#the-command-erat) gives a verdict at any
 other claim and proof. No theorem is about this command either, so where the two differ, one of them
 is wrong.
 

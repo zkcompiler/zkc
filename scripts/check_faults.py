@@ -59,10 +59,11 @@ from tempfile import TemporaryDirectory
 import tomllib
 from typing import Any
 
+# A fault of the native side is made as a mistake is seeded there, in a copy of the same form.
 from check_native_tests import ERAT, MISTAKES, changed, lay
 from run_path import stop_by_signals
+from sources import ROOT
 
-ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "scripts" / "known_faults.toml"
 # The one copy of the native side, with what is built of it.
 COPY = Path(os.environ.get("CARGO_TARGET_DIR", ERAT / "target")).resolve() / "faults"

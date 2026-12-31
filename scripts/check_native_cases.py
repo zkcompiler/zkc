@@ -11,7 +11,7 @@ on, of the files of the package, and of each file of cases, and the check comput
 The command that writes the cases says which modules these are, and no list is kept by hand
 (`QuodSchemesTests.Support.Sources`). The index is of texts and not of terms, and Lean may make
 another term of a text that is as it was. How the modules are found, and what the index does not
-tell, stands in the guide (`docs/development.md`, "Tests of the native side").
+tell, stands in the guide (`docs/native-side.md`, "Tests of the native side").
 
 The files of the package are the version of Lean, which derives the text of a tree from the
 definitions, the options under which Lean reads them, and the versions of the libraries from
@@ -60,12 +60,14 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 
+# What a release is, and how the data of a text writes the digest of the text, each as the check
+# that reads it says.
 from check_digests import (
-    AUDIT, EXAMPLES, RELEASES, Refused, SCHEMES, TESTS, in_code, taken, text_of as text_in)
-from check_layers import SOURCE_FOLDERS
-from check_lean_hygiene import ROOT
-from check_texts import DIGEST as DIGEST_OF_TEXT, MODULE as MODULE_OF_DATA
+    AUDIT, EXAMPLES, RELEASES, Refused, SCHEMES, TESTS, taken, text_of as text_in)
+from check_texts import DIGEST as DIGEST_OF_TEXT
 from run_main import run_main
+from sources import (
+    DATA_MODULE as MODULE_OF_DATA, ROOT, SOURCE_FOLDERS, in_code, without_comments)
 
 CASES = ROOT / "erat" / "cases"
 INDEX = CASES / "sources.txt"
@@ -83,10 +85,6 @@ PINNING = "Digest.lean"
 PROGRAMS = ("verifier", "prover")
 EVERY_RECORD = "Record"
 
-# A comment, or a literal in which the marks of a comment are none.
-LITERAL_OR_COMMENT = re.compile(
-    r"""(?P<open>/-)|(?P<line>--[^\n]*)|"(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\[^']+|[^\\'\n])'""",
-    re.S)
 # What may stand before the word that says what a command is.
 BEFORE = re.compile(
     r"\s*(?:@\[[^\]]*\]|(?:public|private|protected|meta|noncomputable|local|scoped)\b)")
@@ -98,25 +96,6 @@ HEXADECIMAL = re.compile(r"\b0x([0-9a-f]+)\b")
 TOLD = re.compile(r"^(?:digest |instance 0x)([0-9a-f]{64})$", re.M)
 # A line in the first column that goes on with the command before it.
 GOES_ON = re.compile(r"termination_by\b|decreasing_by\b|where\b|[|·)\]}]")
-
-
-def without_comments(text: str) -> str:
-    """The text with a blank for each comment between marks, with no other comment, and with each
-    string on one line."""
-    kept: list[str] = []
-    at = 0
-    while found := LITERAL_OR_COMMENT.search(text, at):
-        kept.append(text[at:found.start()])
-        at = found.end()
-        if found["open"]:
-            depth = 1
-            while depth and (mark := re.compile(r"/-|-/").search(text, at)):
-                depth += 1 if mark[0] == "/-" else -1
-                at = mark.end()
-            kept.append(" ")
-        elif not found["line"]:
-            kept.append(found[0].replace("\n", "\0"))
-    return "".join([*kept, text[at:]])
 
 
 def definitions(text: str) -> list[str]:

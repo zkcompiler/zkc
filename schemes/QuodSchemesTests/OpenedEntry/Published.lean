@@ -228,8 +228,10 @@ example (bound : Budget → ENNReal) : ¬ deployed.Sound catalogue plainCarriers
 example (bound : Budget → ENNReal) : ¬ deployed.Complete catalogue proverCode plainCarriers .bool
     vectorOf (fun _ _ => False) bound :=
   fun holds => holds.related.elim fun _ some => some.elim fun _ => id
--- A bound of one says nothing.
+-- A bound of one says nothing, and is no bound of a statement.
 example : ¬ deployed.Sound catalogue plainCarriers .bool vectorOf Zeros fun _ => 1 :=
+  fun holds => lt_irrefl _ holds.below
+example : ¬ deployed.Complete catalogue proverCode plainCarriers .bool vectorOf Zeros fun _ => 1 :=
   fun holds => lt_irrefl _ holds.below
 
 end

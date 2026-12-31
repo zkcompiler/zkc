@@ -61,7 +61,7 @@ const BEFORE_UNASKED: &str = "\
 not asked here of an instance, which may accept anything where one of these does not hold:";
 
 /// What a theorem asks of an instance and no command does. The guide has it beside all that a
-/// theorem asks (`docs/development.md`).
+/// theorem asks (`docs/releases.md`).
 const UNASKED: &str = "\
 - that the programs are code which Lean's check takes;
 - that the deployment carries the verifier: that it is what the line makes of some programs, with

@@ -11,15 +11,12 @@ links are not fetched.
 
 import argparse
 import collections
-import os
 import re
-import subprocess
 import sys
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from sources import ROOT, tracked
 
-ROOT = Path(__file__).resolve().parents[1]
 GUARD_SCRIPT = ROOT / ".github" / "scripts" / "public-tree-guard.sh"
 
 ROOT_PAGES = ["README.md", "AGENTS.md", "CLAUDE.md"]
@@ -94,18 +91,10 @@ def public(path):
     return not any(target == excl or target.is_relative_to(excl) for excl in EXCLUDED_PATHS)
 
 
-def listed_markdown():
-    """The Markdown files that git tracks or would track: ignored files are not pages."""
-    listing = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
-        cwd=ROOT, check=True, capture_output=True).stdout
-    return [ROOT / os.fsdecode(name) for name in listing.split(b"\0") if name]
-
-
 def pages():
     """The checked pages, and an error for each root page that does not exist."""
     listed = [ROOT / name for name in ROOT_PAGES]
-    found = listed + [page for page in listed_markdown() if public(page)]
+    found = listed + [page for page in tracked(".md") if public(page)]
     errors = [[str(p.relative_to(ROOT)), "-", "listed page missing"]
               for p in listed if not p.is_file()]
     return sorted({p.resolve() for p in found if p.is_file()}), errors

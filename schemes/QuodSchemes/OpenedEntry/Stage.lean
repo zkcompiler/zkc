@@ -20,9 +20,8 @@ commitment and an occurrence at every label are said by the line and read back f
 the receipts and nothing else (`hears`), and the decision performs the kind's query and nothing else
 (`asks`). The code of the setups gives the unit at any claim (`carried`).
 
-So the verifier in hand is the stage under the handler that hears the root and tests the occurrence,
-read by the line's reader from the bytes of the proof (`verifier_process`). It performs the hash of
-the line and the hashes of the tree and nothing else (`verifier_interface`).
+The verifier in hand performs the hash of the line and the hashes of the tree and nothing else
+(`verifier_interface`).
 
 A table of the assembly's two services has a value at every cell of the line and at every query of
 the tree's hash (`Answers`). Its fixed functions answer the tree's hashes as the theory's primitive
@@ -120,8 +119,6 @@ theorem written : Function.Injective (writeValue L.formats 0 .bool) := by
 theorem lineInstalled : LineInstallation L slot 3 :=
   .ofLibrary library library_valid lineFound (List.Mem.head _)
 
-theorem vocabulary_holds : vocabulary.holds vocabulary = true := by decide +kernel
-
 /-- **The hearer performs the coin and the receipts and nothing else.** -/
 theorem hears (stated : Val L.carrier) :
     Effects.Only ([Core.coin.key, Core.receive.key] ++ uses.map (.ofKind ·.kind.key .receive))
@@ -152,31 +149,6 @@ theorem typed : ([.bool, transcript, unit].map (Ty.family [] [] [])).head? =
 
 theorem verifier_checked : verifierCode.checked vocabulary false = true := by
   decide +kernel
-
-/-- **The code of the use runs the test that it gives**: the verifier's share of the use, from the
-package that checks the commitment, a part of the verifier in hand. -/
-theorem checkShares : ∀ entry ∈ withSetups L setups,
-    CheckShare L grounds (testOf L setups) entry.1 entry.2 := by
-  have checked := verifier_checked
-  unfold verifierCode at checked
-  exact checkShares_inHand L vocabulary serves setups
-    (checking_checked vocabulary _ 0 slot 3 _ _ _ 0 _ checked)
-
-/-- **The scheme's verifier is the stage under the handler that hears the root and tests the
-occurrence**, read by the line's reader from the bytes of the proof. -/
-theorem verifier_process (given : ElAll L.carrier [.bytes, .bool, .bytes]) :
-    meaning L verifierCode [] (encodeAll L.carrier _ given) =
-      verifierProcess L 0 (lineDraw L slot 3)
-        (lineCell L lineInstalled.admitted (lineRoot purpose).data.toList
-          (lineInput L 0 [] .bool given.1 given.2.1))
-        grounds (testOf L setups)
-        (meaning L hearer [] [encode L.carrier .bool given.2.1])
-        (fun view => meaning L decision [] [encode L.carrier .bool given.2.1, view])
-        given.2.2.1.data.toList := by
-  unfold verifierCode
-  exact verifierInHand_process L lineInstalled vocabulary vocabulary_holds uses (testOf L setups)
-    serves setups checkShares (lineRoot purpose) 0 hearer decision []
-    _ .bool typed hears asks given setupsReader (carried given.2.1)
 
 /-- The verifier in hand performs the hash of the line and the hashes of the tree and nothing
 else. -/

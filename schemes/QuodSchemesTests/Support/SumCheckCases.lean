@@ -3,6 +3,7 @@ module
 public meta import QuodLibraryTests.Support.Primes
 public meta import QuodSchemes.SumCheck.Datum
 public meta import QuodSchemesTests.Support.LineExamples
+public meta import QuodSchemesTests.Support.RunFields
 public meta import QuodSchemesTests.Support.Tested
 
 /-!
@@ -33,6 +34,9 @@ check
   modulus. The cases have this at the first element of each message, at the last one of the proof
   and at the first one of the claim.
 
+At a table there are two more proofs, of another claim, in which the number of the messages alone is
+wrong (`table`).
+
 **What `just test-native` asks of this.** The modulus is refused for each element of the proof of
 zeros, which a test writes (`erat/tool/tests/by_hand.rs`). Of the equations it asks less: a program
 by hand that leaves out one kind of equation, wherever it stands, gives another verdict than Lean at
@@ -51,8 +55,24 @@ open QuodLibraryTests.Primes (large)
 open QuodSchemes.SumCheck (Circuit.scheme CircuitAt.scheme Table.scheme Tree.scheme)
 open QuodSchemesTests.Support.LineExamples (Line)
 open QuodSchemesTests.Support.ReleaseCases
+open QuodSchemesTests.Support.RunFields (schemeOver)
 
 public meta section
+
+/-- At an instance whose claims have no witness of any byte: the claim that some bytes are, with the
+proof that the prover gives, and whether the relation holds of it. -/
+def claims (released : Released) :
+    Except String ((List UInt8 → Except String Proved) × (List UInt8 → Except String Bool)) := do
+  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
+      released.whole.deployment.capacity | throw "a deployment with no meaning"
+  let I := a.model.interpretation
+  let [type, _] := parametersAt released.text.relation released.naturals
+    | throw "a relation of another shape"
+  let value := fun bytes : List UInt8 => match readValue I.formats 0 type bytes with
+    | some (claim, []) => .ok (encode I.carrier type claim)
+    | _ => .error "no claim"
+  return (fun claim => do proved I released (← value claim) (.tuple []),
+    fun claim => do relates I released (← value claim) (.tuple []))
 
 /-- The bytes of elements, each given by its residue. -/
 def written (elements : List Nat) : List UInt8 := elements.flatMap (naturalBytes 32)
@@ -101,13 +121,8 @@ name. -/
 def tested (name : String) (text : Scheme) (naturals sizes data result : List Nat)
     (others : List (String × List Nat) := []) : Except String Tested := do
   let released ← Released.of name text naturals
-  let some ⟨_, a⟩ := QuodLibrary.catalogue.assembly released.whole.deployment.choices
-      released.whole.deployment.capacity | throw "a deployment with no meaning"
-  let I := a.model.interpretation
-  let [type, _] := parametersAt text.relation naturals | throw "a relation of another shape"
-  let said := fun elements : List Nat => match readValue I.formats 0 type (written elements) with
-    | some (claim, []) => proved I released (encode I.carrier type claim) (.tuple [])
-    | _ => .error "no claim"
+  let (proving, _) ← claims released
+  let said := fun elements : List Nat => proving (written elements)
   let claim := data ++ result
   let related ← said claim
   let other ← said (claim.dropLast ++ [(claim.getLastD 0 + 1) % large])
@@ -153,13 +168,29 @@ def tested (name : String) (text : Scheme) (naturals sizes data result : List Na
       above.map (zeros.claim, ·) ++ refused.map fun one => (one.claim, one.proof)⟩
 
 /-- The sum of the products of the rows of a table with so many columns and `2 ^ n` rows, whose
-elements are given one row after the other. -/
-def table (columns n : Nat) : Except String Tested :=
+elements are given one row after the other.
+
+**The number of the messages alone is wrong at two proofs.** The claim is that `2 ^ n` rows which
+end with a two, after ones, have the sum `2 ^ (n + 1)`. Each message of its prover is a number
+alone, the half of the sum that is left, and the product of a row is the number of the last one. A
+message less leaves two rows with the sum of their products, and one more leaves no row, whose
+product is one. An error where the prover says something else. -/
+def table (columns n : Nat) : Except String Tested := do
   let values := unlike (2 ^ n * columns)
   let row := fun place : Nat => (values.drop (columns * place)).take columns
   let products := (List.range (2 ^ n)).map fun place => (row place).foldl (· * ·) 1
-  tested "Table" Table.scheme [columns, n] (List.replicate n (columns + 1)) values
-    [products.sum % large]
+  let row := List.replicate (columns - 1) 1 ++ [2]
+  let twos := (List.replicate (2 ^ n) row).flatten ++ [2 ^ (n + 1)]
+  let halves := fun count => saying <| (List.range count).map fun place =>
+    2 ^ (n - place) :: List.replicate columns 0
+  let tested ← tested "Table" Table.scheme [columns, n] (List.replicate n (columns + 1)) values
+    [products.sum % large] [("true-claim-of-twos", twos)]
+  unless (tested.proofs.lookup "true-claim-of-twos").any (·.proof == halves n) do
+    throw "the messages at a table of twos are other ones"
+  let claim := written twos
+  return { tested with refused := tested.refused ++
+    [{ name := "message-too-few", claim, proof := halves (n - 1) },
+      { name := "message-too-many", claim, proof := halves (n + 1) }] }
 
 /-- The product of `2 ^ n` values. In layer `i` the prover says `i` polynomials of degree three, and
 then two elements. -/
@@ -260,6 +291,77 @@ def timed : Except String (List Released) :=
 /-- The value of these outputs at a point. -/
 def outputsAt (w n : Nat) : Except String Tested :=
   circuit "CircuitAt" CircuitAt.scheme w n (atPoint := true)
+
+/-! ## Elements of one byte
+
+Over so few elements a proof that no prover gives is accepted where a coin falls right, and few
+tries find one. -/
+
+/-- Two examples among claims with proofs, by a name: the first one that is accepted and the first
+one that is rejected. An error where all of them have one verdict. -/
+def byVerdict (released : Released) (name : String) (pairs : List (List UInt8 × List UInt8)) :
+    Except String (List Example) :=
+  [("accepted", true), ("rejected", false)].mapM fun (word, accepted) =>
+    match pairs.find? fun (claim, proof) => released.verdict claim proof == some accepted with
+    | some (claim, proof) =>
+      .ok { name := s!"{name}-{word}", claim, proof, verdicts := [some accepted] }
+    | none => .error s!"{released.name}: no {name} is {word}"
+
+/-- A table with one column and two rows over the integers modulo 3, each in one byte, with a coin
+that is read from one byte. The pairs are every claim with every message of two elements.
+
+**A claim that has no witness is accepted where its coin falls right.** A witness of this scheme has
+no bytes, so there is one alone. The claims that are looked at say that `a` and `b` have the sum
+zero where they have not, and the message says the polynomial zero. It is right in the first check,
+and in the last one where `a + (b - a) * X` is zero at the coin. In these examples a verdict shows
+the last coin of a sum-check: with the messages of the prover the last check is right at any coin.
+
+An error where the relation holds of such a claim, and where it does not hold of the true one. -/
+def overThree : Except String Tested := do
+  let released ← Released.of "TableOverThree" (schemeOver Table.scheme 3 1 1) [1, 1]
+  let (proving, holds) ← claims released
+  let known ← proving [1, 0, 1]
+  unless (← holds known.claim) && known.accepted && known.proof == [2, 1, 2] do
+    throw "the true claim has another proof"
+  let elements : List UInt8 := [0, 1, 2]
+  let pairs := elements.flatMap fun first => elements.map (first, ·)
+  let others := (pairs.filter fun (first, second) => (first + second) % 3 != 0).map
+    fun (first, second) => [first, second, 0]
+  if ← others.anyM holds then throw "a claim that is looked at has a witness"
+  let chosen ← byVerdict released "false-claim" (others.map (·, Bytes.writeBytes [0, 0]))
+  return ⟨released, [("true-claim", known)],
+    chosen ++ [{ name := "residue-too-large", claim := known.claim, proof := [2, 4, 2] },
+      { name := "claim-residue-too-large", claim := [1, 0, 4], proof := known.proof,
+        verdicts := [none] }],
+    pairs.flatMap fun (first, second) => elements.flatMap fun sum =>
+      pairs.map fun (low, high) => ([first, second, sum], Bytes.writeBytes [low, high])⟩
+
+/-- A circuit with twelve layers of one gate over the integers modulo 256, each in one byte: every
+byte is an element. **A run has 24 blocks**, of one coin each, and a coin has all values of the one
+byte that it is read from. The kinds of the gates and the input are the odd numbers from 3 on, so
+the value of each layer is odd.
+
+**A proof with a bit turned is accepted where the coins fall right**, at the claim of zeros, whose
+proof is zeros at any coins. The bit is the highest one of the second value at the end of a layer.
+It is 128, which an even number takes to zero. In the check there it is multiplied by a number that
+the coins before it give, and in the next claim by the coin after it.
+
+The pairs are both claims with each element at the end of a layer changed so, one at a time. -/
+def overBytes : Except String Tested := do
+  let layers := 12
+  let released ← Released.of "CircuitOverBytes" (schemeOver Circuit.scheme 256 1 1) [0, layers]
+  let (proving, holds) ← claims released
+  let front : List UInt8 := (List.range (layers + 1)).map fun place => (2 * place + 3).toUInt8
+  let some output ← (List.range 256).findM? fun output => holds (front ++ [output.toUInt8])
+    | throw "a circuit has no output"
+  let known ← proving (front ++ [output.toUInt8])
+  let zeros ← proving (List.replicate (layers + 2) 0)
+  unless known.accepted && zeros.accepted do throw "a true claim has a proof that is refused"
+  let turned := fun (one : Proved) (element : Nat) => (List.range layers).map fun layer =>
+    (one.claim, one.proof.modify (8 * layer + 6 + element) (· ^^^ 128))
+  return ⟨released, [("true-claim-of-mixed-gates", known), ("true-claim-of-zeros", zeros)],
+    ← byVerdict released "highest-bit-turned" (turned zeros 1),
+    [known, zeros].flatMap fun one => turned one 0 ++ turned one 1⟩
 
 end
 
