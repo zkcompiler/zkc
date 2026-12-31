@@ -48,9 +48,10 @@ about the computation, format laws or security of a particular implementation.
 The [core](../quod/Quod/Datum/Core.lean) declares the functions on the language's own types, and
 every unit has them in scope. [The language guide](language.md#the-functions-of-the-language) has
 them in a table, as a text writes them: `bounded::pair<n, k>` there is the function of the key
-`bounded.pair` at the naturals `n` and `k`. When a function is the core's is said at the head of its
-module. A composition of core functions is written as code. The structure of a primitive type (a
-field's arithmetic, a group's law, a hash) and the structure of a protocol stay with a unit.
+`bounded.pair` at the naturals `n` and `k`, `x == y` that of `data.eq`, and `xs[e]` that of
+`sequence.get`. When a function is the core's is said at the head of its module. A composition of
+core functions is written as code. The structure of a primitive type (a field's arithmetic, a
+group's law, a hash) and the structure of a protocol stay with a unit.
 
 `data.eq` compares values of one type of data. It is the equality of the typed values: the
 carrier of a primitive type is the mathematical object, and an interpretation says how its

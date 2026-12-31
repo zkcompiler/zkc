@@ -5,7 +5,7 @@ Nothing of it is proved. [Its tests](#tests-of-the-native-side) compare it with 
 on cases that Lean writes.
 
 This page is for whoever changes it. [The page on releases](releases.md) says how its command `erat`
-proves and verifies with files.
+proves and verifies with files. A path such as `run/src/machine.rs` is below `erat/`.
 
 ## The crates
 

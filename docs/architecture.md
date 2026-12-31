@@ -268,9 +268,10 @@ programs are proved; of the payload in the clear, the laws of its rules, whose g
 
 The gate of a release has a layer in the table and no module: tests and scripts check what is
 [released](releases.md). The layers `constructions`, `metaprogram` and `challenge` have none either.
-Of the properties, the two of zero knowledge and strong unforgeability have no template, so [a goal
-with one of them](holes.md#bodies-that-stand-in) is false. Of the protocols, there is no proximity
-test, and no scheme joins sum-check to a commitment: its verifier reads the whole claim.
+Of the properties, the two of zero knowledge and strong unforgeability have no template, so [the
+statement of a goal with one of them](holes.md#bodies-that-stand-in) is false. Of the protocols,
+there is no proximity test, and no scheme joins sum-check to a commitment: its verifier reads the
+whole claim.
 
 These have no declaration yet:
 

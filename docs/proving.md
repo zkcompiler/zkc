@@ -1,10 +1,10 @@
 # What is proved once, and what an author proves
 
 This page is for whoever proves something of a scheme, or changes what the proofs rest on. It says
-which laws hold of every description, of every commitment and of every record, and what they leave
-to an author. Most of an author's part is [written from the text](language.md#the-rules-of-a-text).
-[The architecture](architecture.md#what-is-published-of-a-scheme) says what a published theorem
-states.
+what is proved once, of descriptions, of commitments and of the records that texts give, and what is
+left to an author. [The rules of a text](language.md#the-rules-of-a-text) are the part of a proof
+that is written from the text, and [the architecture
+page](architecture.md#what-is-published-of-a-scheme) says what a published theorem states.
 
 ## What a generated program means
 
