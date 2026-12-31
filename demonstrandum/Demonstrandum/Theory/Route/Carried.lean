@@ -47,15 +47,6 @@ def translated (handler : QueryImpl oracles (StateT Own (OracleComp oracles'))) 
     (player : Input → OracleComp oracles Output) : Input → OracleComp oracles' Output :=
   fun input => (simulateQ handler (player input)).run' start
 
-/-- A handler run in a world of the oracles that it asks, as one handler of the first oracles
-with both states. -/
-def underWorld (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
-    (world' : QueryImpl.Stateful unifSpec oracles' State') :
-    QueryImpl.Stateful unifSpec oracles (Own × State') :=
-  ⟨fun asked => StateT.mk fun state =>
-    (fun result => (result.1.1, (result.1.2, result.2))) <$>
-      (simulateQ world' ((handler asked).run state.1)).run state.2⟩
-
 end
 
 public section
@@ -72,43 +63,37 @@ theorem Game.search_advantage {Index : Type} (oracles : OracleSpec.{0, 0} Index)
   simp only [Game.search, play, tsub_zero, StateT.run'_eq, StateT.run_bind, StateT.run_pure,
     pure_bind, map_bind]
 
-/-- A query of the handler under the world: the translated query run in the world. -/
-theorem underWorld_run (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
-    (world' : QueryImpl.Stateful unifSpec oracles' State') (asked : Index) (own : Own)
-    (state : State') :
-    (underWorld handler world' asked).run (own, state) =
+/-- A query of the handler linked to the world, at a pair of states: the translated query run in
+the world. -/
+theorem link_apply_run (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
+    (world' : QueryImpl.Stateful unifSpec oracles' State') (asked : Index)
+    (state : Own × State') :
+    ((QueryImpl.Stateful.link handler world') asked).run state =
       (fun result => (result.1.1, (result.1.2, result.2))) <$>
-        (simulateQ world' ((handler asked).run own)).run state := rfl
+        (simulateQ world' ((handler asked).run state.1)).run state.2 := rfl
 
 /-- A computation under the handler and then the world, from a state of each, is the
-computation under the two as one handler. -/
-theorem run_simulateQ_under (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
+computation under the handler linked to the world, which keeps the two states as a pair. -/
+theorem run_simulateQ_simulateQ_run (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
     (world' : QueryImpl.Stateful unifSpec oracles' State') {α : Type}
     (computation : OracleComp oracles α) (own : Own) (state : State') :
     (simulateQ world' ((simulateQ handler computation).run own)).run state =
       (fun result => ((result.1, result.2.1), result.2.2)) <$>
-        (simulateQ (underWorld handler world') computation).run (own, state) := by
-  induction computation using OracleComp.inductionOn generalizing own state with
-  | pure value => simp
-  | query_bind asked continuation same =>
-    simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, underWorld,
-      StateT.run_mk, bind_map_left, map_bind]
-    refine bind_congr fun result => ?_
-    exact same result.1.1 result.1.2 result.2
+        (simulateQ (QueryImpl.Stateful.link handler world') computation).run (own, state) := by
+  rw [QueryImpl.Stateful.simulateQ_link_run, Functor.map_map]
+  exact (id_map _).symm
 
 /-- A computation under the handler, run in the world, is the computation under the handler
-under the world, which keeps the handler's own state beside the world's. -/
+linked to the world, which keeps the handler's own state beside the world's. -/
 theorem run_simulateQ_simulateQ_run'
     (handler : QueryImpl oracles (StateT Own (OracleComp oracles')))
     (world' : QueryImpl.Stateful unifSpec oracles' State') (start : Own) {α : Type}
     (computation : OracleComp oracles α) (state : State') :
     (simulateQ world' ((simulateQ handler computation).run' start)).run state =
       (fun result => (result.1, result.2.2)) <$>
-        (simulateQ (underWorld handler world') computation).run (start, state) := by
-  rw [StateT.run'_eq, simulateQ_map, StateT.run_map,
-    simulateQ_StateT_StateT_compose handler world' (underWorld handler world')
-      (fun asked own state => by simp [underWorld, StateT.mk, Functor.map_map])]
-  simp [Functor.map_map]
+        (simulateQ (QueryImpl.Stateful.link handler world') computation).run (start, state) := by
+  rw [StateT.run'_eq, simulateQ_map, StateT.run_map, run_simulateQ_simulateQ_run,
+    Functor.map_map]
 
 /-- A play whose referee reads a map of what the player gives is the play of the player whose
 output is mapped. -/
@@ -147,13 +132,15 @@ theorem play_carried (handler : QueryImpl oracles (StateT Own (OracleComp oracle
           run >>= fun ended => Prod.fst <$> (referee' ended.1 ended.2.1).run ended.2.2.2 := by
   have carried : ∀ (input : Input) (state : State'),
       (simulateQ world (player input)).run (carry (start, state)) =
-        Prod.map id carry <$> (simulateQ (underWorld handler world') (player input)).run
-          (start, state) := fun input state =>
+        Prod.map id carry <$>
+          (simulateQ (QueryImpl.Stateful.link handler world') (player input)).run
+            (start, state) := fun input state =>
     (map_run_simulateQ_eq_of_query_map_eq _ _ carry (fun asked restored => by
-      rw [← queries asked restored.1 restored.2, underWorld_run, Functor.map_map]
+      rw [← queries asked restored.1 restored.2, link_apply_run, Functor.map_map]
       rfl) (player input) (start, state)).symm
   refine ⟨setup'.run initial' >>= fun drawn => (fun result => (drawn.1.1, result)) <$>
-    (simulateQ (underWorld handler world') (player drawn.1.2)).run (start, drawn.2),
+    (simulateQ (QueryImpl.Stateful.link handler world') (player drawn.1.2)).run
+      (start, drawn.2),
     fun referee => ?_, fun referee' => ?_⟩
   · simp only [play, StateT.run'_eq, StateT.run_bind, ← setups, bind_map_left, Prod.map_fst,
       Prod.map_snd, id_eq, carried, map_bind, bind_assoc]

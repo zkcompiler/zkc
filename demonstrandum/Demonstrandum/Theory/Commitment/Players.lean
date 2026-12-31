@@ -84,15 +84,16 @@ theorem run_simulateQ_extractionHandler (messages : Nat)
           computation).run (trace, cells) := by
   have swapped := map_run_simulateQ_eq_of_query_map_eq
     (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages))
-    (underWorld (CommitmentPackage.extractionHandler messages) declaring) Prod.swap ?_ computation
+    (QueryImpl.Stateful.link (CommitmentPackage.extractionHandler messages) declaring) Prod.swap ?_
+    computation
     (trace, cells)
   · rw [Prod.swap_prod_mk] at swapped
-    rw [run_simulateQ_under, ← swapped, Functor.map_map]
+    rw [run_simulateQ_simulateQ_run, ← swapped, Functor.map_map]
     rfl
   rintro ((asked | asked) | key) ⟨trace, cells⟩
-  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.extractionHandler, draws]
-  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.extractionHandler, hashes]
-  · simp only [tableWorld, underWorld, CommitmentPackage.extractionHandler, StateT.run_mk,
+  · simp [tableWorld, drawsAnd, link_apply_run, CommitmentPackage.extractionHandler, draws]
+  · simp [tableWorld, drawsAnd, link_apply_run, CommitmentPackage.extractionHandler, hashes]
+  · simp only [tableWorld, link_apply_run, CommitmentPackage.extractionHandler, StateT.run_mk,
       simulateQ_bind,
       StateT.run_bind, List.forM_eq_forM, run_simulateQ_forM_declares declaring declares, pure_bind,
       run_simulateQ_liftComp declaring draws, Prod.swap_prod_mk]
@@ -273,18 +274,18 @@ theorem idealHandler_query
     Prod.map id (fun state => (state.1, ((), package.idealCells messages state.1.2.2 state.2))) <$>
         (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages)
             asked).run state =
-      (underWorld (package.idealHandler messages world)
+      ((QueryImpl.Stateful.link (package.idealHandler messages world)
         (tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
-          (state : Unit) => state) asked).run
+          (state : Unit) => state)) asked).run
         (state.1, ((), package.idealCells messages state.1.2.2 state.2)) := by
   obtain ⟨⟨stateOfWorld, log, seen⟩, cells⟩ := state
   rcases asked with (asked | asked) | key
-  · simp [tableWorld, drawsAnd, underWorld, CommitmentPackage.idealHandler, ownDraws]
-  · simp only [underWorld, CommitmentPackage.idealHandler, StateT.run_mk, simulateQ_bind,
+  · simp [tableWorld, drawsAnd, link_apply_run, CommitmentPackage.idealHandler, ownDraws]
+  · simp only [link_apply_run, CommitmentPackage.idealHandler, StateT.run_mk, simulateQ_bind,
       simulateQ_pure,
       StateT.run_bind, simulateQ_tableWorld_ownDraws_liftComp]
     simp [tableWorld, drawsAnd, CommitmentPackage.logged]
-  · simp only [tableWorld, underWorld, CommitmentPackage.idealHandler, StateT.run_mk,
+  · simp only [tableWorld, link_apply_run, CommitmentPackage.idealHandler, StateT.run_mk,
       simulateQ_bind,
       simulateQ_spec_query, simulateQ_pure, StateT.run_bind, StateT.run_pure, map_bind]
     rw [randomOracle.run_eq, randomOracle.run_eq]
@@ -325,7 +326,7 @@ theorem run_simulateQ_idealHandler {α : Type}
           computation).run (trace, cells) := by
   have projected := map_run_simulateQ_eq_of_query_map_eq_inv'
     (tableWorld (drawsAnd (CommitmentPackage.logged world)) (CommitmentPackage.notes messages))
-    (underWorld (package.idealHandler messages world)
+    (QueryImpl.Stateful.link (package.idealHandler messages world)
       (tableWorld ownDraws fun (_ : Claim × List (Heard Plain Label (Salted Com Payload)))
         (state : Unit) => state))
     (cellsSeen messages)
@@ -333,7 +334,7 @@ theorem run_simulateQ_idealHandler {α : Type}
     (fun asked state held => cellsSeen_query messages world asked state held)
     (fun asked state held => idealHandler_query package messages world asked state held)
     computation (trace, cells) held
-  rw [run_simulateQ_under, ← projected, Functor.map_map]
+  rw [run_simulateQ_simulateQ_run, ← projected, Functor.map_map]
   rfl
 
 end Ideal
