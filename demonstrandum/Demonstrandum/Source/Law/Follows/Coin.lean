@@ -2,6 +2,7 @@ module
 
 public import Demonstrandum.Source.Law.Whole.Meaning
 public import Demonstrandum.Theory.Compose.Seq
+import Demonstrandum.Source.Law.Follows.Nodes
 
 /-!
 # A coin follows the joint meaning
@@ -18,23 +19,6 @@ open Quod Quod.Datum
 public section
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary} {Inner Message Kept : Type}
-
-/-- An end of a hearing through a function is the function of an end. -/
-theorem done_of_map {CoinType : Type} [DecidableEq CoinType] {Coin : CoinType → Type}
-    {α β : Type} {hearing : Hearing Message CoinType Coin α} {change : α → β}
-    {path : Path Message CoinType Coin} {last : β}
-    (reached : (hearing.map change).advance path = some (.done last)) :
-    ∃ value, hearing.advance path = some (.done value) ∧ change value = last := by
-  rw [Hearing.advance_map] at reached
-  cases found : hearing.advance path with
-  | none => simp [found] at reached
-  | some rest =>
-    rw [found] at reached
-    cases rest with
-    | done value => exact ⟨value, rfl, by simpa [Hearing.map] using reached⟩
-    | reject => simp [Hearing.map] at reached
-    | hear _ => simp [Hearing.map] at reached
-    | coin _ _ => simp [Hearing.map] at reached
 
 /-- **A coin of a public verifier**: the group that has the verifier draws, the reader is given,
 and both follow the node's meaning and stand after it. -/
@@ -70,7 +54,7 @@ theorem follows_coin (site : Site I Inner Message Kept) (children : Children I M
   refine ⟨follows_draw_whole { site with indices := indices } names.levels reader.levels
     names.depth reader.depth type operation stands scope, ?_⟩
   intro path told reached
-  obtain ⟨heard, _, rfl⟩ := done_of_map reached
+  obtain ⟨heard, _, rfl⟩ := end_of_map reached
   obtain ⟨numbered, long, readerNumbered, readerLong⟩ := fits
   exact ⟨⟨rfl, numbered⟩, by simp [pushed, long], ⟨rfl, readerNumbered⟩,
     by simp [pushed, readerLong]⟩

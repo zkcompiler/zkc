@@ -46,20 +46,6 @@ open Quod.Datum
 
 public section
 
-/-! ## Steps of `Except` -/
-
-theorem except_bind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
-    (Except.ok value >>= next) = next value := rfl
-
-/-- The same at the function that the monad's bind is. -/
-theorem exceptBind_ok {ε α β : Type} (value : α) (next : α → Except ε β) :
-    (Except.ok value).bind next = next value := rfl
-
-theorem except_pure_ok {ε α : Type} (value : α) : (pure value : Except ε α) = .ok value := rfl
-
-theorem except_map_ok {ε α β : Type} (value : α) (change : α → β) :
-    (change <$> (Except.ok value : Except ε α)) = .ok (change value) := rfl
-
 /-! ## Values written from typed values
 
 The items of a typed sequence are read through `itemAt`, so that what a unit says is typed

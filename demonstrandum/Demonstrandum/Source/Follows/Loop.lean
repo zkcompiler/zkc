@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Source.Follows.Call
 public import Demonstrandum.Theory.Compose.Iterate
-import Demonstrandum.Bridge.Line.HeardValues
 
 /-!
 # A loop that follows the rounds of its body
@@ -180,26 +179,21 @@ public theorem Local.run_loop (place : LocalPlace I) (bound : Size) (carried : L
   · simp
     rfl
 
-/-- The hearing of a round of the group at carried values, in a loop that reads no sequence: the
-hearing of the body's steps before the loop's values, and then the next carried values with the
-round's fields. -/
+/-- The hearing of a round of the group at carried values and items: the hearing of the body's steps
+before the items and the loop's values, and then the next carried values with the round's fields. -/
 public theorem groupRound_hearing (read : Reader I Heard) (place : LocalPlace I)
     (steps : List Local) (positions indices : List Nat) (held : List (Val I.carrier))
-    (count round : Nat) (current : List (Val I.carrier)) :
+    (count round : Nat) (items current : List (Val I.carrier)) :
     hearingOfBy I read (groupRound place steps positions current.length indices held count
-        round [] (.tuple current)) =
+        round items (.tuple current)) =
       (hearingOfBy I read (Local.runs place steps (round :: (count - round - 1) :: indices)
-        (current.reverse ++ held))).bind fun inner =>
+        (current.reverse ++ items.reverse ++ held))).bind fun inner =>
           match valuesAt inner.1 positions with
           | some next => .done (.tuple next, .tuple inner.2)
           | none => .reject := by
-  simp only [groupRound, partsOf_all, orEnd, pure_bind, List.reverse_nil, List.append_nil,
-    bind_assoc, hearingOfBy_bind]
+  rw [groupRound_eq, hearingOfBy_bind]
   refine congrArg _ (funext fun inner => ?_)
-  cases valuesAt inner.1 positions with
-  | none =>
-    simp only [inScope, map_eq_bind_pure_comp, hearingOfBy_bind, hearingOfBy_exit, Hearing.bind]
-  | some next => simp [inScope, Hearing.bind]
+  cases valuesAt inner.1 positions <;> rfl
 
 /-- What the reader does at one round of a loop that reads no sequence, of the sequence on the
 wire and the carried values: the body's steps on the round's item, and then the next carried
@@ -323,8 +317,8 @@ theorem rounds_inStep : (left round : Nat) → (held : State) → round + left =
           (loopOutput next keep) left (round + 1)).hearing
             (loopOutput next keep round (frame, held) heard)).map fun later => (heard, later))
     have heard := groupRound_hearing site.read site.place steps positions site.indices
-      (first.live frame) count round (state.live held)
-    rw [lengthEq] at heard
+      (first.live frame) count round [] (state.live held)
+    rw [lengthEq, List.reverse_nil, List.append_nil] at heard
     rw [heard, Hearing.bind_assoc, Keeping.hearing_bind]
     refine Hearing.InStep.bind followed ?_
     rintro ended transcript ⟨⟨rfl, reads⟩, path, -, reached⟩

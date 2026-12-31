@@ -2,7 +2,7 @@ module
 
 public import Demonstrandum.Source.Round.Paired
 public import Demonstrandum.Source.Follows.Loop
-public import Demonstrandum.Bridge.Line.HeardValues
+import Demonstrandum.Bridge.Line.LineReader
 
 /-!
 # A row of challenges, taken apart
@@ -398,7 +398,8 @@ theorem runs_row {d : Description} {verifiers : Nat → Bool}
     state = .tuple current ∧ current.length = own.length) _ _ 0 _ ?_ (.tuple initial)
       ⟨initial, rfl, wide⟩).bind ?_
   · rintro at_ _ ⟨current, rfl, long⟩
-    rw [← long, groupRound_hearing, Nat.zero_add, ← Hearing.bind_done (challenges _ _)]
+    rw [← long, groupRound_hearing, List.reverse_nil, List.append_nil, Nat.zero_add,
+      ← Hearing.bind_done (challenges _ _)]
     refine (runs_challenges environment naturals scaled fits read
       [at_.val, scale.size count - at_.val - 1] paired given passive _ _
       (starts aligned current long)).bind fun ended values ends => ?_

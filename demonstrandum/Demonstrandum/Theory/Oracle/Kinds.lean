@@ -20,11 +20,6 @@ child at a claim that may be such a coin. A loop keeps it, since its count of ro
 of the naturals. So the hearing gives it where no branch on a coin has arms that hear differently
 and no call passes a coin to a child whose kinds depend on its claim.
 
-**The count of commitments.** Code that keeps a bounded number of handles rejects past the
-bound. That a named hearing hears at most so many commitments, with as many plain values as it
-likes (`Hearing.HandlesAtMost`), is what makes the code's rejection a rejection of the compiled
-hearing.
-
 SKELETON: real.
 -/
 
@@ -65,17 +60,6 @@ def NamedInteraction.KindsByPlace
     (names : NamedInteraction Plain Label CoinType Coin Position Reply Claim View Output)
     (kindAt : Claim → List (Heard Plain Label (Name Label)) → Option (Option Label)) : Prop :=
   ∀ claim, Hearing.KindsByPlace Heard.kind (kindAt claim) [] (names.hearing claim)
-
-/-- **A hearing hears at most a count of commitments**, and any number of plain values: a
-commitment heard past the count is a rejection. -/
-def Hearing.HandlesAtMost {Handle : Label → Type} {Transcript : Type} :
-    Nat → Hearing (Heard Plain Label Handle) CoinType Coin Transcript → Prop
-  | _, .done _ => True
-  | _, .reject => True
-  | count, .hear next => (∀ value, Hearing.HandlesAtMost count (next (.plain value))) ∧
-      ∀ label handle, (count = 0 → next (.oracle label handle) = .reject) ∧
-        Hearing.HandlesAtMost (count - 1) (next (.oracle label handle))
-  | count, .coin _ next => ∀ value, Hearing.HandlesAtMost count (next value)
 
 end
 
