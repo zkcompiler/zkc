@@ -64,15 +64,28 @@ def queriesKind : OperationKey → Bool
   | .ofKind _ .query => true
   | _ => false
 
+/-- What a predicate of the names asks at a node, of what it asks after each answer: a query of a
+kind asks at a name that the predicate holds, and what follows does at every answer that holds only
+names that it holds. An exit is free. -/
+def QueriesHeld.contract (P : OracleLabel → Nat → Prop) :
+    PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun node after => match node with
+    | .inl a => (∀ kind, a.declaration.key = .ofKind kind .query →
+        ∃ request, a.query? = some request ∧ P request.1 request.2.1) ∧
+        ∀ ans, Known P (encode I.carrier a.reply ans) → after ans
+    | .inr _ => True
+
 /-- Under a predicate of the names, every query of a kind asks at a name that the predicate
 holds, along every answer that holds only names that it holds. -/
 def QueriesHeld (P : OracleLabel → Nat → Prop) (p : Process I α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun _ => True)
-    (fun node _ after => match node with
-      | .inl a => (∀ kind, a.declaration.key = .ofKind kind .query →
-          ∃ request, a.query? = some request ∧ P request.1 request.2.1) ∧
-          ∀ ans, Known P (encode I.carrier a.reply ans) → after ans
-      | .inr _ => True) p
+  PFunctor.FreeM.wpFold (QueriesHeld.contract P) p fun _ => True
+
+/-- What a predicate of the names asks at a node holds where it asks less after each answer. -/
+theorem QueriesHeld.contract_monotone {P : OracleLabel → Nat → Prop} :
+    (QueriesHeld.contract (I := I) P).Monotone :=
+  fun node _ _ less => match node with
+    | .inl _ => fun held => ⟨held.1, fun answer known => less answer (held.2 answer known)⟩
+    | .inr _ => id
 
 /-- A process reads the world's table rightly from a table: under every predicate that holds the
 names of the table, every query of a kind asks at a name that the predicate holds. -/
@@ -81,13 +94,11 @@ def ReadsTable (s : List (Sent I)) (p : Process I α) : Prop :=
 
 /-- A process that keeps to the names that a predicate holds asks its queries there. -/
 theorem queriesHeld_of_complies {P : OracleLabel → Nat → Prop} {post : α → Prop}
-    (ok : Complies P post p) : QueriesHeld P p := by
-  induction p using OracleComp.inductionOn with
-  | pure => trivial
-  | query_bind q k ih =>
-    cases q with
-    | inr => trivial
-    | inl a => exact ⟨fun _ query => uses ok.1 query, fun r known => ih r (ok.2 r known)⟩
+    (ok : Complies P post p) : QueriesHeld P p :=
+  PFunctor.FreeM.wpFold_le_wpFold_of_le (Φ := Complies.contract P) QueriesHeld.contract_monotone
+    (fun node _ => match node with
+      | .inl _ => fun held => ⟨fun _ query => uses held.1 query, held.2⟩
+      | .inr _ => id) p _ (ok.mono fun _ _ => trivial)
 
 /-- A process that holds only the handles that the table issued reads the table rightly. -/
 theorem reads_of_origin (origin : Origin s p) : ReadsTable s p :=
@@ -100,16 +111,15 @@ theorem reads_of_unqueried {effects : List OperationKey}
     (unqueried : effects.any queriesKind = false) (only : Effects.Only effects p) :
     ReadsTable s p := by
   intro P _
-  induction p using OracleComp.inductionOn with
-  | pure => trivial
-  | query_bind q k ih =>
-    cases q with
-    | inr => trivial
-    | inl a =>
-      refine ⟨fun kind query => ?_, fun r _ => ih r (only.2 r)⟩
-      have notQuery := List.any_eq_false.mp unqueried _ only.1
-      rw [query] at notQuery
-      exact absurd rfl notQuery
+  refine PFunctor.FreeM.wpFold_le_wpFold_of_le (Φ := Effects.Only.contract effects)
+    QueriesHeld.contract_monotone (fun node after => ?_) p _ only
+  cases node with
+  | inr => exact id
+  | inl a =>
+    refine fun held => ⟨fun kind query => ?_, fun answer _ => held.2 answer⟩
+    have notQuery := List.any_eq_false.mp unqueried _ held.1
+    rw [query] at notQuery
+    exact absurd rfl notQuery
 
 /-- Code reads the world's table rightly by one of two laws: it makes no handle, so every name
 that it asks at was issued (`origin_of_checked`), or the operations of its interface, which bound

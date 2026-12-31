@@ -37,19 +37,18 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
+/-- What a node of a process costs: an operation what performing it costs, and an end nothing. -/
+def nodeCharge (I : Interpretation vocabulary) (performing : Performing) :
+    Operation I ⊕ Ending → Cost
+  | .inl operation => performing operation.declaration.key operation.naturals
+  | .inr _ => fun _ => 0
+
 /-- A process performs within a budget: on every path, the costs of performing its
-operations, summed thing by thing, are within the budget. -/
+operations, summed thing by thing, are within the budget. It is the probability library's bound of
+a charge, at the charge of a node. -/
 def Within (I : Interpretation vocabulary) {α : Type} (performing : Performing)
     (process : Process I α) : Cost → Prop :=
-  OracleComp.construct (C := fun _ => Cost → Prop) (fun _ _ => True)
-    (fun node _ after budget =>
-      match node with
-      | .inl operation =>
-        ∃ rest : Cost,
-          (∀ counted, performing operation.declaration.key operation.naturals counted +
-            rest counted ≤ budget counted) ∧
-          ∀ reply, after reply rest
-      | .inr _ => True) process
+  fun budget => PFunctor.FreeM.IsChargeBound process (nodeCharge I performing) budget
 
 /-- A handler with a state answers each operation, from any state, within what `inner` says
 that performing it costs, as `outer` measures what the answer performs. -/
@@ -90,7 +89,7 @@ variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
 /-- A value performs nothing. -/
 theorem within_pure {α : Type} (performing : Performing) (value : α) (budget : Cost) :
     Within I performing (pure value) budget :=
-  trivial
+  PFunctor.FreeM.isChargeBound_pure value
 
 /-- An operation and then the rest: what performing the operation costs, and the rest within
 what is left, whatever the reply. -/
@@ -100,14 +99,30 @@ theorem within_operation_bind {α : Type} (performing : Performing) (operation :
       ∃ left : Cost,
         (∀ counted, performing operation.declaration.key operation.naturals counted +
           left counted ≤ budget counted) ∧
-        ∀ reply, Within I performing (rest reply) left :=
-  Iff.rfl
+        ∀ reply, Within I performing (rest reply) left := by
+  have countsDown (process : Process I α) (budget : Cost) : Within I performing process budget ↔
+      PFunctor.FreeM.IsRollBound process budget
+        (fun node left => nodeCharge I performing node ≤ left)
+        (fun node left => left - nodeCharge I performing node) := by
+    unfold Within
+    rw [PFunctor.FreeM.isChargeBound_iff_isRollBound_orderedSub]
+    simp only [tsub_zero, zero_le, true_and]
+  constructor
+  · intro within
+    obtain ⟨cost, after⟩ := (countsDown _ _).mp within
+    exact ⟨budget - nodeCharge I performing (.inl operation),
+      fun counted => (Nat.add_sub_cancel' (cost counted)).le,
+      fun reply => (countsDown _ _).mpr (after reply)⟩
+  · rintro ⟨left, cost, after⟩
+    exact (countsDown _ _).mpr ⟨fun counted => (Nat.le_add_right _ _).trans (cost counted),
+      fun reply => (countsDown _ _).mp ((after reply).mono fun counted =>
+        Nat.le_sub_of_add_le (Nat.add_comm _ _ ▸ cost counted))⟩
 
 /-- At an end the process performs nothing more. -/
 theorem within_end_bind {α : Type} (performing : Performing) (which : Ending)
     (rest : control.Range which → Process I α) (budget : Cost) :
     Within I performing (liftM ((signature I).query (.inr which)) >>= rest) budget :=
-  trivial
+  ⟨fun _ => Nat.zero_le _, nofun⟩
 
 /-- An exit performs nothing. -/
 theorem within_exit {α : Type} (performing : Performing) (which : Ending) (budget : Cost) :
@@ -118,38 +133,16 @@ theorem within_exit {α : Type} (performing : Performing) (which : Ending) (budg
 theorem within_mono {α : Type} {performing : Performing} {process : Process I α}
     {budget larger : Cost} (within : Within I performing process budget)
     (le : ∀ counted, budget counted ≤ larger counted) :
-    Within I performing process larger := by
-  induction process using OracleComp.inductionOn generalizing budget larger with
-  | pure value => exact within_pure performing value larger
-  | query_bind node rest hypothesis =>
-    rcases node with operation | which
-    · obtain ⟨left, first, after⟩ := (within_operation_bind performing operation rest budget).mp
-        within
-      exact (within_operation_bind performing operation rest larger).mpr
-        ⟨left, fun counted => (first counted).trans (le counted), after⟩
-    · exact within_end_bind performing which rest larger
+    Within I performing process larger :=
+  PFunctor.FreeM.IsChargeBound.mono within le
 
 /-- One process and then another: their budgets add. -/
 theorem within_bind {α β : Type} {performing : Performing} {process : Process I α}
     {next : α → Process I β} {first second : Cost}
     (before : Within I performing process first)
     (after : ∀ value, Within I performing (next value) second) :
-    Within I performing (process >>= next) (fun counted => first counted + second counted) := by
-  induction process using OracleComp.inductionOn generalizing first with
-  | pure value =>
-    rw [pure_bind]
-    exact within_mono (after value) fun counted => Nat.le_add_left _ _
-  | query_bind node rest hypothesis =>
-    rcases node with operation | which
-    · obtain ⟨left, cost, later⟩ := (within_operation_bind performing operation rest first).mp
-        before
-      rw [bind_assoc]
-      exact (within_operation_bind performing operation _ _).mpr
-        ⟨fun counted => left counted + second counted,
-          fun counted => by have := cost counted; dsimp only; omega,
-          fun reply => hypothesis reply (later reply)⟩
-    · rw [bind_assoc]
-      exact within_end_bind performing which _ _
+    Within I performing (process >>= next) (fun counted => first counted + second counted) :=
+  PFunctor.FreeM.IsChargeBound.bind before after
 
 /-- One process and then another that performs nothing: the budget of the first. -/
 theorem within_bind_nothing {α β : Type} {performing : Performing} {process : Process I α}
@@ -161,15 +154,14 @@ theorem within_bind_nothing {α β : Type} {performing : Performing} {process : 
 /-- A function of the value of a process performs what the process does. -/
 theorem within_map {α β : Type} {performing : Performing} {process : Process I α}
     (function : α → β) {budget : Cost} (within : Within I performing process budget) :
-    Within I performing (function <$> process) budget := by
-  rw [map_eq_bind_pure_comp]
-  exact within_bind_nothing within fun value => within_pure performing _ _
+    Within I performing (function <$> process) budget :=
+  (PFunctor.FreeM.isChargeBound_map_iff' function process).mpr within
 
 /-- An operation performed costs what performing it costs. -/
 theorem within_perform (performing : Performing) (operation : Operation I) :
     Within I performing (perform operation)
       (performing operation.declaration.key operation.naturals) :=
-  ⟨fun _ => 0, fun counted => by simp, fun _ => trivial⟩
+  (PFunctor.FreeM.isChargeBound_lift_iff _).mpr (zero_add (nodeCharge I performing _)).le
 
 /-- A value or an end performs nothing. -/
 theorem within_orEnd {α : Type} (performing : Performing) (outcome : Except Ending α)
@@ -211,8 +203,7 @@ theorem within_underPackage {α σ : Type} {outer inner : Performing}
     (fun which state => ?_) within state
   simp only [underPackage, QueryImpl.add_apply_inr, StateT.run_monadLift, monadLift_self,
     bind_pure_comp]
-  refine within_map _ ?_
-  exact trivial
+  exact within_map _ ⟨fun _ => Nat.zero_le _, nofun⟩
 
 /-! ## The rounds of a loop and of a search -/
 

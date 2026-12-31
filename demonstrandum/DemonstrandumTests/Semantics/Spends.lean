@@ -74,7 +74,8 @@ theorem not_within_nothing {I : Interpretation vocabulary} {α : Type} {process 
   | pure value => cases stands
   | query_bind node rest _ =>
     rcases node with operation | which
-    · rintro ⟨left, costs, -⟩
+    · intro within
+      obtain ⟨left, costs, -⟩ := (within_operation_bind _ operation rest _).mp within
       have performed := costs (.operation operation.declaration.key)
       simp [Cost.one] at performed
     · cases stands

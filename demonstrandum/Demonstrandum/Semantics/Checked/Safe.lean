@@ -41,15 +41,20 @@ open Quod.Datum OracleSpec OracleComp
 
 variable {vocabulary : Vocabulary}
 
+/-- What safety asks at a node, of what it asks after each reply: an operation is allowed, and
+what follows is safe at every reply; an end is no fault. -/
+def Safe.contract (I : Interpretation vocabulary) (allowed : Operation I → Prop) :
+    PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun node after =>
+    match node with
+    | .inl operation => allowed operation ∧ ∀ reply, after reply
+    | .inr which => which ≠ .fault
+
 /-- A process no path of which ends with a fault, which performs operations that `allowed`
 holds of alone, and which gives values that `good` holds of. -/
 def Safe (I : Interpretation vocabulary) {α : Type} (allowed : Operation I → Prop)
     (good : α → Prop) (process : Process I α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) (fun value => good value)
-    (fun node _ after =>
-      match node with
-      | .inl operation => allowed operation ∧ ∀ reply, after reply
-      | .inr which => which ≠ .fault) process
+  PFunctor.FreeM.wpFold (Safe.contract I allowed) process good
 
 /-- The operations of keys. -/
 def keyed (I : Interpretation vocabulary) (keys : List OperationKey) : Operation I → Prop :=

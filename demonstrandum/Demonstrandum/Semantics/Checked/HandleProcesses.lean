@@ -28,14 +28,25 @@ variable {env : Environment I} {ns is : List Nat} {vs : List (Val I.carrier)} {a
 variable {p : Process I α} {f : α → Process I β} {post : α → Prop} {goal : β → Prop}
 variable {op : Operation I}
 
+/-- What the invariant asks at a node, of what it asks after each reply: the arguments of an
+operation satisfy it, and what follows does at every reply that does. An exit is free. -/
+def Complies.contract (P : OracleLabel → Nat → Prop) :
+    PFunctor.OpSpec (signature I).toPFunctor Prop :=
+  fun node after => match node with
+    | .inl a => Knows P (encodeAll I.carrier _ a.arguments) ∧
+        ∀ ans, Known P (encode I.carrier a.reply ans) → after ans
+    | .inr _ => True
+
 /-- An invariant on every value leaving the process, stable under every reply
 satisfying the same invariant. Exits need no postcondition. -/
 def Complies (P : OracleLabel → Nat → Prop) (post : α → Prop) (p : Process I α) : Prop :=
-  OracleComp.construct (C := fun _ => Prop) post
-    (fun node _ after => match node with
-      | .inl a => Knows P (encodeAll I.carrier _ a.arguments) ∧
-          ∀ ans, Known P (encode I.carrier a.reply ans) → after ans
-      | .inr _ => True) p
+  PFunctor.FreeM.wpFold (Complies.contract P) p post
+
+/-- What the invariant asks at a node holds where it asks less after each reply. -/
+theorem Complies.contract_monotone : (Complies.contract (I := I) P).Monotone :=
+  fun node _ _ less => match node with
+    | .inl _ => fun held => ⟨held.1, fun reply known => less reply (held.2 reply known)⟩
+    | .inr _ => id
 
 theorem Complies.done {res : α} (h : post res) : Complies P post (pure res : Process I α) := h
 
@@ -44,24 +55,18 @@ theorem Complies.exit {e : Ending} :
 
 theorem Complies.bind (hp : Complies P post p)
     (next : ∀ t, post t → Complies P goal (f t)) :
-    Complies P goal (p >>= f) := by
-  induction p using OracleComp.inductionOn with
-  | pure a => rw [pure_bind]; exact next a hp
-  | query_bind q k ih =>
-    rw [bind_assoc]
-    cases q with
-    | inl a => exact ⟨hp.1, fun r h => ih r (hp.2 r h)⟩
-    | inr => exact trivial
+    Complies P goal (p >>= f) :=
+  (PFunctor.FreeM.wpFold_bind _ p f goal).mpr
+    (PFunctor.FreeM.wpFold_mono Complies.contract_monotone p next hp)
 
 theorem Complies.map {g : α → β} (hp : Complies P post p)
-    (next : ∀ a, post a → goal (g a)) : Complies P goal (g <$> p) := by
-  rw [map_eq_bind_pure_comp]
-  exact hp.bind (fun a h => .done (next a h))
+    (next : ∀ a, post a → goal (g a)) : Complies P goal (g <$> p) :=
+  (PFunctor.FreeM.wpFold_map _ g p goal).mpr
+    (PFunctor.FreeM.wpFold_mono Complies.contract_monotone p next hp)
 
 theorem Complies.mono {other : α → Prop} (hp : Complies P post p)
-    (next : ∀ a, post a → other a) : Complies P other p := by
-  have q := hp.map (g := id) (goal := other) next
-  rwa [id_map] at q
+    (next : ∀ a, post a → other a) : Complies P other p :=
+  PFunctor.FreeM.wpFold_mono Complies.contract_monotone p next hp
 
 theorem Complies.orEnd {a : Except Ending α} (ok : ∀ r, a = .ok r → post r) :
     Complies P post (Demonstrandum.orEnd (I := I) a) := by
