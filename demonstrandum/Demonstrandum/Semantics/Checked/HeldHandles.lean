@@ -2,8 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Checked.HeldBody
 public import Demonstrandum.Semantics.Checked.Law
-import Demonstrandum.Semantics.Checked.Body
-import Demonstrandum.Semantics.Checked.Operation
 import Quod.Datum.Induction
 
 /-!

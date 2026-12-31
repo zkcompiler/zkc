@@ -2,9 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Checked.HeldProcesses
 public import Demonstrandum.Semantics.Checked.HeldApart
-import Demonstrandum.Semantics.Checked.Body
-import Demonstrandum.Semantics.Checked.Operation
-import Demonstrandum.Semantics.Types.Facts
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Steps
 

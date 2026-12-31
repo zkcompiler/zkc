@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Game
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
 # Draws beside other oracles

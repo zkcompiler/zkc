@@ -5,7 +5,6 @@ import Demonstrandum.Semantics.Checked.Operation
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Types.Instantiate
 import Demonstrandum.Semantics.Checked.SafeLaws
-import Demonstrandum.Semantics.Checked.Reads
 import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Types.Size
 public import Demonstrandum.Semantics.Checked.HandleValues

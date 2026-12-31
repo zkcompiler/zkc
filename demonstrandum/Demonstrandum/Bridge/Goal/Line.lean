@@ -7,7 +7,7 @@ public import Demonstrandum.Theory.Line.Verifier
 public import Demonstrandum.Theory.Route
 import Demonstrandum.Bridge.Goal.Route
 import Demonstrandum.Bridge.Table.Restoration
-import Demonstrandum.Theory.Line.Route
+import Demonstrandum.Theory.StateRestoration.TableWorld
 
 /-!
 # From the run of a verifier on hashed lines to the statement of its goal

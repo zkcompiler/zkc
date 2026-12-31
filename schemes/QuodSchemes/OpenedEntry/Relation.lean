@@ -3,9 +3,7 @@ module
 public import QuodSchemes.OpenedEntry.Protocol
 public import QuodLibrary.Commitment.Tagged
 import Quod.Bytes.Frame
-import Demonstrandum.Semantics.Steps
 import Demonstrandum.Semantics.Branch
-import Demonstrandum.Semantics.Value
 
 /-!
 # An entry opened: the meaning of the relation

@@ -1,9 +1,6 @@
 module
 
 public import Demonstrandum.Semantics.Unsized.Means
-import Demonstrandum.Semantics.Checked.Iteration
-import Demonstrandum.Semantics.Checked.Law
-import Demonstrandum.Semantics.Steps
 
 /-!
 # Decisions as typed code

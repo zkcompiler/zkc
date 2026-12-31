@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Source.Follows
-import Demonstrandum.Source.Ties
 
 /-!
 # One step that follows

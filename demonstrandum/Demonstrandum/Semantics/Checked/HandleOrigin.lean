@@ -1,7 +1,6 @@
 module
 
 import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.PackageStep
 import Quod.Datum.Induction
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.Package

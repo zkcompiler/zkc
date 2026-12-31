@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Compose.Seq
 public import Demonstrandum.Theory.Transport.Slots
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # Two hearings in step

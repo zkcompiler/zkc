@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Source.Round.Steps
 public import Demonstrandum.Source.Round.Quiet
-import Demonstrandum.Bridge.Program.Restrict
 
 /-!
 # A round that commits to nothing

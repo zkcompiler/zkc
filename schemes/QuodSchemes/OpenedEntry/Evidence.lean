@@ -3,7 +3,6 @@ module
 public import QuodSchemes.OpenedEntry.Code
 public import QuodSchemes.OpenedEntry.Relation
 public import Demonstrandum.Theory.Oracle.Ideal
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # An entry opened: the evidence at the ideal game

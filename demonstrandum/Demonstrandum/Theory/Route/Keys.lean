@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.StateRestoration.TableWorld
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
 # A table read through a partial map of keys

@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Semantics.Checked.HandleProcesses
 public import Demonstrandum.Semantics.Checked.HeldTypes
 public import Demonstrandum.Semantics.Checked.Package
-import Demonstrandum.Semantics.Checked.Operation
 
 /-!
 # A handle of a held kind, through a process

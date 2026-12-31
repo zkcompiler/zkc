@@ -1,7 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Commitment.Notes
-import VCVio.OracleComp.QueryTracking.QueryBound.Simulation
 
 /-!
 # The world of a game of commitments, step by step

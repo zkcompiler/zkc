@@ -3,11 +3,7 @@ module
 public import QuodLibrary.Transport.Law
 import Quod.Bytes.Frame
 import Demonstrandum.Semantics.Plain
-import Demonstrandum.Semantics.Steps
-import Demonstrandum.Semantics.Signature
-import Demonstrandum.Semantics.Value
 import Demonstrandum.Semantics.Types.Instantiate
-import Demonstrandum.Semantics.Types.Size
 import Demonstrandum.Semantics.Format
 
 /-!

@@ -3,9 +3,7 @@ module
 public import Demonstrandum.Bridge.Line.LineReader
 public import Demonstrandum.Bridge.Program.Speaking
 public import Demonstrandum.Theory.Interaction.Paths
-import Demonstrandum.Semantics.Checked.HandleValues
 import Demonstrandum.Semantics.Format
-import Demonstrandum.Semantics.Value
 import Demonstrandum.Theory.StateRestoration.Replay
 import Quod.Bytes.Natural.Laws
 

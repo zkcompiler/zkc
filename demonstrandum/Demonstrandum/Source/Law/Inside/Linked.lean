@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Source.Law.Follows.Call
 public import Demonstrandum.Source.Law.Follows.Straight
 public import Demonstrandum.Source.Law.Inside.Plain
-import Demonstrandum.Source.Follows.Fixed
 import Demonstrandum.Source.Law.Whole.Transfer
 
 /-!

@@ -6,7 +6,6 @@ public import Quod.Description.Demand
 public import Demonstrandum.Theory.Transport.Slots
 public import Demonstrandum.Theory.Compose.Heard
 public import Demonstrandum.Bridge.Line.Speaker
-import Demonstrandum.Theory.Compose.Seq
 
 /-!
 # Tallies of coins, of blocks, of values heard and of their types

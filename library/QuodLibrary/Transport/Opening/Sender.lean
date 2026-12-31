@@ -3,7 +3,6 @@ module
 public import QuodLibrary.Transport.Opening.Law
 public import QuodLibrary.Commitment.Prover.Law
 public import QuodLibrary.Transport.Sender
-import Demonstrandum.Semantics.Plain
 
 /-!
 # The sender's wrapper is the speaking group under the handler that commits

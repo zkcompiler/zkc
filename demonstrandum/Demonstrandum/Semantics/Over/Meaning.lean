@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Checked.Package
 public import Demonstrandum.Semantics.Over
-import Demonstrandum.Semantics.Binders.Rules
 import Demonstrandum.Semantics.Checked.Body
 import Demonstrandum.Semantics.Checked.Law
 import Demonstrandum.Semantics.Checked.Operation
@@ -10,7 +9,6 @@ import Demonstrandum.Semantics.Checked.SafeLaws
 import Demonstrandum.Semantics.Checked.Strict
 import Demonstrandum.Semantics.Function
 import Demonstrandum.Semantics.Least
-import Demonstrandum.Semantics.PackageStep
 import Demonstrandum.Semantics.Steps
 import Quod.Datum.Induction
 

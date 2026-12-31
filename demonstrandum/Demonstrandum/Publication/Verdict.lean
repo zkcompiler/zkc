@@ -4,7 +4,6 @@ public import Demonstrandum.Bridge.World.Answers
 public import Demonstrandum.Publication.Services
 public import Demonstrandum.Statement.Published.Verdict
 import Demonstrandum.Bridge.Opening.Names
-import Demonstrandum.Bridge.World.Ownership
 
 /-!
 # The verdict of an instance and the run of its game

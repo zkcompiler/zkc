@@ -1,8 +1,6 @@
 module
 
 public import Demonstrandum.Theory.Interaction
-import VCVio.OracleComp.Constructions.SampleableType.Measure
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # Sampling the only coin in a block

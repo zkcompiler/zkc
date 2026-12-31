@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Semantics.Unsized.Means
 public import Demonstrandum.Source.Follows.Root
-import Demonstrandum.Semantics.Checked.Strict
 
 /-!
 # What a step of a description says where it runs

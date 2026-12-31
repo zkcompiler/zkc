@@ -3,7 +3,6 @@ module
 public import Demonstrandum.Theory.Compose.Iterate
 public import Demonstrandum.Theory.Compose.Export
 import Demonstrandum.Theory.StateRestoration.Replay
-import Demonstrandum.Theory.Bounds
 
 /-!
 # The record of an interaction, read off its hearing

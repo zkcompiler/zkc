@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Theory.Compose.InStep
 public import Demonstrandum.Theory.Compose.Export
-import VCVio.EvalDist.ProbabilityBounds
 
 /-!
 # One interaction inside another

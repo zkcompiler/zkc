@@ -2,7 +2,6 @@ module
 
 public import Demonstrandum.Bridge.Opening.CheckedDecision
 public import Demonstrandum.Bridge.Line.Speaker
-import Demonstrandum.Bridge.Program.Rejecting
 
 /-!
 # Fixed functions through the line reader, and the stream at fixed seeds
