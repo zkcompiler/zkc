@@ -2,6 +2,7 @@ module
 
 public import Quod.Datum.Check.Header
 public import Quod.Datum.Check.Held
+import Quod.Datum.Induction
 
 /-!
 # The least vocabulary of checked code
@@ -335,79 +336,56 @@ section
 
 variable {whole : Vocabulary} {statement reading : Bool}
 
-mutual
+/-- Two lists of fillers that are one with `bare` are one with `least`, where this is so of each
+filler of the first and every checked one. -/
+private theorem fillers_least_eq {Code : Type} {bare least : Code → Code} {checked : Code → Prop} :
+    (one other : List (Code × List Size)) →
+      (∀ slot ∈ one, ∀ code, bare slot.1 = bare code → checked code → least slot.1 = least code) →
+      (one.map fun slot => (bare slot.1, slot.2)) = (other.map fun slot => (bare slot.1, slot.2)) →
+      (∀ slot ∈ other, checked slot.1) →
+        (one.map fun slot => (least slot.1, slot.2)) = other.map fun slot => (least slot.1, slot.2)
+  | [], [], _, _, _ => rfl
+  | _ :: rest, _ :: others, each, same, checks => by
+    simp only [List.map_cons, List.cons.injEq, Prod.mk.injEq] at same ⊢
+    have ⟨here, there⟩ := List.forall_mem_cons.mp each
+    have ⟨first, later⟩ := List.forall_mem_cons.mp checks
+    exact ⟨⟨here _ same.1.1 first, same.1.2⟩, fillers_least_eq rest others there same.2 later⟩
+
+private theorem inHand_least_eq :
+    (∀ one : Resolved, one.checked whole statement = true → ∀ other : Resolved,
+      one.bare = other.bare → other.checked whole reading = true → one.least = other.least) ∧
+    ∀ one : ResolvedPackage, one.checked whole statement = true → ∀ other : ResolvedPackage,
+      one.mapVocabulary (fun _ => .none) (fun _ => .none) =
+        other.mapVocabulary (fun _ => .none) (fun _ => .none) →
+      other.checked whole reading = true →
+        one.mapVocabulary (·.least.vocabulary) (·.least.vocabulary) =
+          other.mapVocabulary (·.least.vocabulary) (·.least.vocabulary) := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    rintro code naturals families interfaces slots packages held passes - - - slotwise packagewise
+      ⟨code', naturals', families', interfaces', slots', packages'⟩ same checks
+    simp only [Resolved.bare, Resolved.mapVocabulary, ResolvedPackage.mapVocabulary,
+      mapVocabularyAll_eq_map, mapVocabularyPackages_eq_map, Resolved.mk.injEq,
+      ResolvedPackage.mk.injEq] at same
+    obtain ⟨item, rfl, rfl, rfl, fillers, providers⟩ := same
+    simp only [Resolved.checked, ResolvedPackage.checked, Bool.and_eq_true, checkedAll_iff,
+      checkedPackages_iff] at checks
+    obtain ⟨⟨⟨⟨held', passes'⟩, _⟩, filled⟩, packed⟩ := checks
+    simp only [Resolved.least, Resolved.mapVocabulary, ResolvedPackage.mapVocabulary,
+      mapVocabularyAll_eq_map, mapVocabularyPackages_eq_map, Resolved.mk.injEq,
+      ResolvedPackage.mk.injEq]
+    refine ⟨?_, trivial, trivial, trivial, fillers_least_eq _ _ slotwise fillers filled,
+      fillers_least_eq _ _ packagewise providers packed⟩
+  · exact Def.least_eq item held held' (Check.passed_iff.mp passes) (Check.passed_iff.mp passes')
+  · exact Package.least_eq item held held' (Check.passed_iff.mp passes)
+      (Check.passed_iff.mp passes')
 
 /-- **Two pieces of checked code that differ in the vocabularies of their headers alone are one with
 their least vocabularies**, where they are checked in one vocabulary. -/
-theorem Resolved.least_eq : (one other : Resolved) → one.bare = other.bare →
-    one.checked whole statement = true → other.checked whole reading = true →
-      one.least = other.least
-  | .mk code naturals families interfaces slots packages,
-    .mk code' naturals' families' interfaces' slots' packages', same, checked, checks => by
-    rw [Resolved.bare_mk, Resolved.bare_mk] at same
-    simp only [Resolved.mk.injEq] at same
-    obtain ⟨item, rfl, rfl, rfl, fillers, providers⟩ := same
-    simp only [Resolved.checked, Bool.and_eq_true, Check.passed_iff] at checked checks
-    obtain ⟨⟨⟨⟨held, passes⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    obtain ⟨⟨⟨⟨held', passes'⟩, _⟩, slotsChecked'⟩, packagesChecked'⟩ := checks
-    have least := Def.least_eq item held held' passes passes'
-    show Resolved.mk code.least _ _ _ _ _ = .mk code'.least _ _ _ _ _
-    rw [least, leastAll_eq slots slots' fillers slotsChecked slotsChecked',
-      leastPackages_eq packages packages' providers packagesChecked packagesChecked']
-termination_by structural one => one
-
-theorem ResolvedPackage.least_eq : (one other : ResolvedPackage) →
-    one.mapVocabulary (fun _ => .none) (fun _ => .none) =
-      other.mapVocabulary (fun _ => .none) (fun _ => .none) →
-    one.checked whole statement = true → other.checked whole reading = true →
-      one.mapVocabulary (·.least.vocabulary) (·.least.vocabulary) =
-        other.mapVocabulary (·.least.vocabulary) (·.least.vocabulary)
-  | .mk code naturals families interfaces slots packages,
-    .mk code' naturals' families' interfaces' slots' packages', same, checked, checks => by
-    rw [ResolvedPackage.mapVocabulary, ResolvedPackage.mapVocabulary] at same
-    simp only [ResolvedPackage.mk.injEq] at same
-    obtain ⟨item, rfl, rfl, rfl, fillers, providers⟩ := same
-    simp only [ResolvedPackage.checked, Bool.and_eq_true, Check.passed_iff] at checked checks
-    obtain ⟨⟨⟨⟨held, passes⟩, _⟩, slotsChecked⟩, packagesChecked⟩ := checked
-    obtain ⟨⟨⟨⟨held', passes'⟩, _⟩, slotsChecked'⟩, packagesChecked'⟩ := checks
-    have least := Package.least_eq item held held' passes passes'
-    show ResolvedPackage.mk code.least _ _ _ _ _ = .mk code'.least _ _ _ _ _
-    rw [least, leastAll_eq slots slots' fillers slotsChecked slotsChecked',
-      leastPackages_eq packages packages' providers packagesChecked packagesChecked']
-termination_by structural one => one
-
-theorem leastAll_eq : (one other : List (Resolved × List Size)) →
-    bareAll one = bareAll other → checkedAll whole statement one = true →
-      checkedAll whole reading other = true →
-        mapVocabularyAll (·.least.vocabulary) (·.least.vocabulary) one =
-          mapVocabularyAll (·.least.vocabulary) (·.least.vocabulary) other
-  | [], [], _, _, _ => rfl
-  | [], _ :: _, same, _, _ | _ :: _, [], same, _, _ => nomatch same
-  | (filler, leading) :: rest, (filler', leading') :: rest', same, checked, checks => by
-    have first := (List.cons.inj same).1
-    rw [checkedAll, Bool.and_eq_true] at checked checks
-    show (filler.least, leading) :: _ = (filler'.least, leading') :: _
-    rw [filler.least_eq filler' (Prod.mk.inj first).1 checked.1 checks.1, (Prod.mk.inj first).2,
-      leastAll_eq rest rest' (List.cons.inj same).2 checked.2 checks.2]
-termination_by structural one => one
-
-theorem leastPackages_eq : (one other : List (ResolvedPackage × List Size)) →
-    barePackages one = barePackages other → checkedPackages whole statement one = true →
-      checkedPackages whole reading other = true →
-        mapVocabularyPackages (·.least.vocabulary) (·.least.vocabulary) one =
-          mapVocabularyPackages (·.least.vocabulary) (·.least.vocabulary) other
-  | [], [], _, _, _ => rfl
-  | [], _ :: _, same, _, _ | _ :: _, [], same, _, _ => nomatch same
-  | (filler, leading) :: rest, (filler', leading') :: rest', same, checked, checks => by
-    have first := (List.cons.inj same).1
-    rw [checkedPackages, Bool.and_eq_true] at checked checks
-    show (ResolvedPackage.mapVocabulary _ _ filler, leading) :: _ =
-      (ResolvedPackage.mapVocabulary _ _ filler', leading') :: _
-    rw [filler.least_eq filler' (Prod.mk.inj first).1 checked.1 checks.1, (Prod.mk.inj first).2,
-      leastPackages_eq rest rest' (List.cons.inj same).2 checked.2 checks.2]
-termination_by structural one => one
-
-end
+theorem Resolved.least_eq (one other : Resolved) (same : one.bare = other.bare)
+    (checked : one.checked whole statement = true) (checks : other.checked whole reading = true) :
+    one.least = other.least :=
+  inHand_least_eq.1 one checked other same checks
 
 end
 
@@ -420,48 +398,34 @@ theorem ResolvedPackage.signature_mapVocabulary (code : ResolvedPackage) :
   cases code
   rfl
 
-section
+private theorem inHand_servesApart_mapVocabulary {kinds : List Key} :
+    (∀ code : Resolved,
+      (code.mapVocabulary ofDef ofPackage).servesApart kinds = code.servesApart kinds) ∧
+    ∀ code : ResolvedPackage,
+      (code.mapVocabulary ofDef ofPackage).servesApart kinds = code.servesApart kinds := by
+  refine inHand_induct ?_ ?_
+  all_goals
+    intro _ _ _ _ _ _ slotwise packagewise
+    rw [Bool.eq_iff_iff]
+    simp +contextual only [Resolved.mapVocabulary, ResolvedPackage.mapVocabulary,
+      Resolved.servesApart, ResolvedPackage.servesApart, Bool.and_eq_true, fillersServeApart_iff,
+      packagesServeApart_iff, mapVocabularyAll_eq_map, mapVocabularyPackages_eq_map,
+      List.forall_mem_map, slotwise, packagewise]
+  rfl
 
-variable {kinds : List Key}
+theorem fillersServeApart_mapVocabularyAll {kinds : List Key}
+    (slots : List (Resolved × List Size)) :
+    fillersServeApart kinds (mapVocabularyAll ofDef ofPackage slots) =
+      fillersServeApart kinds slots := by
+  rw [Bool.eq_iff_iff, fillersServeApart_iff, fillersServeApart_iff, mapVocabularyAll_eq_map]
+  simp only [List.forall_mem_map, inHand_servesApart_mapVocabulary.1]
 
-mutual
-
-theorem Resolved.servesApart_mapVocabulary : (code : Resolved) →
-    (code.mapVocabulary ofDef ofPackage).servesApart kinds = code.servesApart kinds
-  | .mk _ _ _ _ slots packages => by
-    rw [Resolved.mapVocabulary, Resolved.servesApart, Resolved.servesApart,
-      fillersServeApart_mapVocabularyAll slots, packagesServeApart_mapVocabularyPackages packages]
-termination_by structural code => code
-
-theorem ResolvedPackage.servesApart_mapVocabulary : (code : ResolvedPackage) →
-    (code.mapVocabulary ofDef ofPackage).servesApart kinds = code.servesApart kinds
-  | .mk _ _ _ _ slots packages => by
-    rw [ResolvedPackage.mapVocabulary, ResolvedPackage.servesApart, ResolvedPackage.servesApart,
-      fillersServeApart_mapVocabularyAll slots, packagesServeApart_mapVocabularyPackages packages]
-    rfl
-termination_by structural code => code
-
-theorem fillersServeApart_mapVocabularyAll : (slots : List (Resolved × List Size)) →
-    fillersServeApart kinds (mapVocabularyAll ofDef ofPackage slots) = fillersServeApart kinds slots
-  | [] => rfl
-  | (filler, _) :: rest => by
-    rw [mapVocabularyAll, fillersServeApart, fillersServeApart, filler.servesApart_mapVocabulary,
-      fillersServeApart_mapVocabularyAll rest]
-termination_by structural slots => slots
-
-theorem packagesServeApart_mapVocabularyPackages :
-    (packages : List (ResolvedPackage × List Size)) →
-      packagesServeApart kinds (mapVocabularyPackages ofDef ofPackage packages) =
-        packagesServeApart kinds packages
-  | [] => rfl
-  | (filler, _) :: rest => by
-    rw [mapVocabularyPackages, packagesServeApart, packagesServeApart,
-      filler.servesApart_mapVocabulary, packagesServeApart_mapVocabularyPackages rest]
-termination_by structural packages => packages
-
-end
-
-end
+theorem packagesServeApart_mapVocabularyPackages {kinds : List Key}
+    (packages : List (ResolvedPackage × List Size)) :
+    packagesServeApart kinds (mapVocabularyPackages ofDef ofPackage packages) =
+      packagesServeApart kinds packages := by
+  rw [Bool.eq_iff_iff, packagesServeApart_iff, packagesServeApart_iff, mapVocabularyPackages_eq_map]
+  simp only [List.forall_mem_map, inHand_servesApart_mapVocabulary.2]
 
 /-- Whether an instance fits is read off the signatures of the fillers and the operations that they
 serve, and so of code with other vocabularies in the headers. -/
@@ -494,58 +458,31 @@ section
 
 variable {whole : Vocabulary} {statement : Bool}
 
-mutual
+private theorem inHand_least_checked :
+    (∀ code : Resolved, code.checked whole statement = true →
+      code.least.checked whole statement = true) ∧
+    ∀ code : ResolvedPackage, code.checked whole statement = true →
+      (code.mapVocabulary (·.least.vocabulary) (·.least.vocabulary)).checked whole statement =
+        true := by
+  refine inHand_checked_induct ?_ ?_
+  all_goals
+    intro code _ _ _ _ _ held passes fits _ _ slotwise packagewise
+    simp only [Resolved.least, Resolved.mapVocabulary, ResolvedPackage.mapVocabulary,
+      Resolved.checked, ResolvedPackage.checked, Bool.and_eq_true]
+    refine ⟨⟨⟨⟨Vocabulary.holds_mentioned held _, Check.passed_iff.mpr ?_⟩,
+      Header.fits_mapVocabulary.trans fits⟩, checkedAll_iff.mpr ?_⟩, checkedPackages_iff.mpr ?_⟩
+  · exact Def.least_check (Check.passed_iff.mp passes)
+  · rw [mapVocabularyAll_eq_map]; exact List.forall_mem_map.mpr slotwise
+  · rw [mapVocabularyPackages_eq_map]; exact List.forall_mem_map.mpr packagewise
+  · exact Package.least_check (Check.passed_iff.mp passes)
+  · rw [mapVocabularyAll_eq_map]; exact List.forall_mem_map.mpr slotwise
+  · rw [mapVocabularyPackages_eq_map]; exact List.forall_mem_map.mpr packagewise
 
 /-- **Checked code in hand passes the check with the least vocabularies**, in the same
 vocabulary. -/
-theorem Resolved.least_checked : (code : Resolved) → code.checked whole statement = true →
-    code.least.checked whole statement = true
-  | .mk code naturals families interfaces slots packages, checked => by
-    simp only [Resolved.checked, Bool.and_eq_true, Check.passed_iff] at checked
-    obtain ⟨⟨⟨⟨held, passes⟩, fits⟩, fillers⟩, providers⟩ := checked
-    show Resolved.checked whole statement (.mk code.least _ _ _ _ _) = true
-    simp only [Resolved.checked, Bool.and_eq_true, Check.passed_iff]
-    exact ⟨⟨⟨⟨Vocabulary.holds_mentioned held _, Def.least_check passes⟩,
-      Header.fits_mapVocabulary.trans fits⟩, leastAll_checked slots fillers⟩,
-      leastPackages_checked packages providers⟩
-termination_by structural code => code
-
-theorem ResolvedPackage.least_checked : (code : ResolvedPackage) →
-    code.checked whole statement = true →
-      (code.mapVocabulary (·.least.vocabulary) (·.least.vocabulary)).checked whole statement = true
-  | .mk code naturals families interfaces slots packages, checked => by
-    simp only [ResolvedPackage.checked, Bool.and_eq_true, Check.passed_iff] at checked
-    obtain ⟨⟨⟨⟨held, passes⟩, fits⟩, fillers⟩, providers⟩ := checked
-    show ResolvedPackage.checked whole statement (.mk code.least _ _ _ _ _) = true
-    simp only [ResolvedPackage.checked, Bool.and_eq_true, Check.passed_iff]
-    exact ⟨⟨⟨⟨Vocabulary.holds_mentioned held _, Package.least_check passes⟩,
-      Header.fits_mapVocabulary.trans fits⟩, leastAll_checked slots fillers⟩,
-      leastPackages_checked packages providers⟩
-termination_by structural code => code
-
-theorem leastAll_checked : (slots : List (Resolved × List Size)) →
-    checkedAll whole statement slots = true →
-      checkedAll whole statement
-        (mapVocabularyAll (·.least.vocabulary) (·.least.vocabulary) slots) = true
-  | [], _ => rfl
-  | (filler, _) :: rest, checked => by
-    rw [checkedAll, Bool.and_eq_true] at checked
-    rw [mapVocabularyAll, checkedAll, Bool.and_eq_true]
-    exact ⟨filler.least_checked checked.1, leastAll_checked rest checked.2⟩
-termination_by structural slots => slots
-
-theorem leastPackages_checked : (packages : List (ResolvedPackage × List Size)) →
-    checkedPackages whole statement packages = true →
-      checkedPackages whole statement
-        (mapVocabularyPackages (·.least.vocabulary) (·.least.vocabulary) packages) = true
-  | [], _ => rfl
-  | (filler, _) :: rest, checked => by
-    rw [checkedPackages, Bool.and_eq_true] at checked
-    rw [mapVocabularyPackages, checkedPackages, Bool.and_eq_true]
-    exact ⟨filler.least_checked checked.1, leastPackages_checked rest checked.2⟩
-termination_by structural packages => packages
-
-end
+theorem Resolved.least_checked (code : Resolved) (checked : code.checked whole statement = true) :
+    code.least.checked whole statement = true :=
+  inHand_least_checked.1 code checked
 
 end
 
