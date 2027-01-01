@@ -252,15 +252,16 @@ ALLOWED: dict[str, set[str]] = {
 # with its laws; the meaning of a text knows the parser and nothing that comes after it; the text of
 # a scheme knows of the laws of the meaning those by which code and a text are compared at every
 # static natural, of two loops and of sums and products of sizes, and of the tests of the formal
-# library the tactics that compare the two by them; the tests of a unit know nothing of what is
-# published; the tests of a scheme that are of no text know nothing of what reads and prints one;
-# what is said of the instance of a record knows nothing of what prints the data of a text.
+# library the tactics that compare the two by them, with the laws of a call; the tests of a unit
+# know nothing of what is published; the tests of a scheme that are of no text know nothing of what
+# reads and prints one; what is said of the instance of a record knows nothing of what prints the
+# data of a text.
 NATURAL = "Quod.Bytes.Natural"
 PARSER = frozenset(f"Quod.Frontend.{name}" for name in (
     "Token", "Tree", "Tokens", "Refusal", "Text", "Parse"))
 TACTICS = frozenset(f"DemonstrandumTests.Support.{name}" for name in (
-    "TextLines", "KernelCases", "KernelCases.Computed", "KernelCases.Forms",
-    "KernelCases.Numbers", "KernelCases.Stops"))
+    "TextLines", "TextCalls", "KernelCases", "KernelCases.Calls", "KernelCases.Computed",
+    "KernelCases.Forms", "KernelCases.Numbers", "KernelCases.Sides", "KernelCases.Stops"))
 ONLY: dict[tuple[str, str], frozenset[str]] = {
     (WRAPPER, "bytes"): frozenset({NATURAL}),
     ("games", "datum"): frozenset({"Quod.Datum.Key"}),
@@ -301,12 +302,16 @@ PRIVATE_OPENINGS: dict[str, frozenset[str]] = {
     "Quod.Bytes.Digest.Laws": frozenset({"Quod.Bytes.Digest"}),
 }
 
-# The modules that a statement reads and that import a law for a proof alone, each with the laws. A
-# definition of such a module holds a proof, as a library does that its vocabulary is one with
-# readers. The import is private, so no type and no body that another module sees is written with
-# it, and the module hides no body (`check_shown`).
+# The modules that a statement reads, or that the text of a scheme reaches, and that import a law
+# for a proof alone, each with the laws. A definition of such a module holds a proof, as a library
+# does that its vocabulary is one with readers, or a theorem has one, as that a call of checked code
+# gives a value of its type. The import is private, so no type and no body that another module sees
+# is written with it, and the module hides no body (`check_shown`).
 PROOF_IMPORTS: dict[str, frozenset[str]] = {
     "Demonstrandum.Statement.Catalogue": frozenset({"Demonstrandum.Semantics.Function"}),
+    "DemonstrandumTests.Support.TextCalls": frozenset({
+        "Demonstrandum.Semantics.Checked.Law", "Demonstrandum.Semantics.Checked.Reads",
+        "Demonstrandum.Semantics.Checked.Safe", "Demonstrandum.Semantics.Least"}),
     "QuodLibrary.Digest.Spec.Supplied": frozenset({"QuodLibrary.Digest.Format"}),
     "QuodSchemes.OpenedEntry.Spec": frozenset({"Demonstrandum.Semantics.Function"}),
 }

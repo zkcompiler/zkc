@@ -4,17 +4,6 @@ public import Demonstrandum.Text.Meaning
 import DemonstrandumTests.Support.TextLines
 public import Quod.Description.Hearer
 public import QuodSchemes.SumCheck.Datum
-import QuodSchemesTests.SumCheck.Text.Meaning.Functions
-import QuodSchemesTests.SumCheck.Text.Meaning.Gates.Roles
-import QuodSchemesTests.SumCheck.Text.Meaning.Gates.Verdict
-import QuodSchemesTests.SumCheck.Text.Meaning.Layer
-import QuodSchemesTests.SumCheck.Text.Meaning.Output.Roles
-import QuodSchemesTests.SumCheck.Text.Meaning.Output.Verdict
-import QuodSchemesTests.SumCheck.Text.Meaning.OutputAt.Roles
-import QuodSchemesTests.SumCheck.Text.Meaning.OutputAt.Verdict
-import QuodSchemesTests.SumCheck.Text.Meaning.Product
-import QuodSchemesTests.SumCheck.Text.Meaning.Rounds
-import QuodSchemesTests.SumCheck.Text.Meaning.SumCheck
 public import QuodSchemesTests.Support.Units
 import QuodTests.Support.SourceText
 
@@ -25,10 +14,6 @@ The theorem has a line for each definition, for each relation, and for the four 
 protocol: what the prover does, what both roles do together, what is heard, and the decision. In a
 line the code means what the text says: at every interpretation of the vocabulary, at all static
 naturals and at all arguments it asks the same questions in the same order and gives the same value.
-
-What a protocol does has in it what the protocols do that it calls, so the kernel is longest at the
-lines of the outputs of a circuit. The lines are proved in modules of their own, each of which it
-checks beside the others.
 -/
 
 namespace QuodSchemesTests.SumCheck.Text
@@ -140,9 +125,7 @@ public theorem code_as_said : Says sum_check.vocabulary textRecords
       ⟨.heard key% "Output", Output.linked.hearer? sum_check.vocabulary⟩,
       ⟨.decision key% "Output", Output.linked.roleProgram? sum_check.vocabulary .decide⟩,
       ⟨.definition key% "Computes", Computes.linked⟩] := by
-  text_says using functions_as_said, rounds_as_said, sumCheck_as_said, layer_as_said,
-    product_as_said, gates_roles_as_said, gates_verdict_as_said, outputAt_roles_as_said,
-    outputAt_verdict_as_said, output_roles_as_said, output_verdict_as_said
+  text_says
 
 /-- Each line has arguments where its naturals are ones. -/
 theorem each_has_arguments : code_as_said.withoutArguments 1 = [] := by kernel_rfl

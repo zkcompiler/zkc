@@ -44,6 +44,48 @@ example : True := by
     have (next : Nat → Option Nat) : next 2 = next 3 := by kernel_cases
   trivial
 
+/-! ## Calls of functions that do the same -/
+
+section Calls
+
+open Demonstrandum Quod.Datum
+
+variable {vocabulary : Vocabulary} {I : Interpretation vocabulary}
+  {process : List Nat → Unit → Process I (Val I.carrier)}
+  {one other : List Nat → List (Val I.carrier) → Process I (Val I.carrier)}
+
+/-- One function gives the value that a process gives, and another one gives it in a tuple. They are
+called at the same two numbers, one after the other. -/
+example (alike : Alike 1 (fun _ => []) process one (fun _ value => value)
+      other (fun _ value => Val.tuple [value])) (number : Nat) :
+    (do
+      let first ← one [number + 1] []
+      let second ← one [number] []
+      return Val.tuple [Val.tuple [first], Val.tuple [second]]) =
+    (do
+      let first ← other [1 + number] []
+      let second ← other [number] []
+      return Val.tuple [first, second]) := by
+  kernel_cases
+
+/-- Refused are two calls at different numbers, a use of what one of the functions gives as what the
+other one gives, and a call of a function of which nothing is given. -/
+example : True := by
+  fail_if_success
+    have (alike : Alike 1 (fun _ => []) process one (fun _ value => value)
+        other (fun _ value => Val.tuple [value])) (number : Nat) :
+        (do return Val.tuple [← one [number + 1] []]) = other [number] [] := by kernel_cases
+  fail_if_success
+    have (alike : Alike 1 (fun _ => []) process one (fun _ value => value)
+        other (fun _ value => Val.tuple [value])) (number : Nat) :
+        one [number] [] = other [number] [] := by kernel_cases
+  fail_if_success
+    have (number : Nat) : (do return Val.tuple [← one [number] []]) = other [number] [] := by
+      kernel_cases
+  trivial
+
+end Calls
+
 /-! ## What is decided whatever the variables are -/
 
 example (first second : Nat) : [first, second].length ∈ [1, 2] := by
