@@ -998,6 +998,8 @@ with what decides its premises, and takes `propext`, `Classical.choice` and `Quo
 whether the kernel checked them, and a source of Lean can add a theorem with no such check. `just check` refuses the
 ways to do this that a reading of the sources finds, and `just check-sandbox` has the kernel check every declaration
 again. So "proved" rests on these two as well, in the tree that the command runs in, and it runs neither.
+`just check-published` does what the second does for the published theorems and all that they rest on. What decides a
+premise need not be among that.
 
 Whether the instance, the relation and the goal are those of a theorem, and whether its premises hold, is decided by
 Lean's evaluator, which is a program beside the kernel. In the tests the kernel decides it too, at the static naturals

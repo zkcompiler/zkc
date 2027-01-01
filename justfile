@@ -136,6 +136,10 @@ modules:
 check-sandbox:
     lake check
 
+# Replay through the kernel what the published theorems of the schemes rest on, from the modules as they are built. It takes minutes.
+check-published:
+    python3 scripts/check_published.py
+
 # Build the default targets and import all their modules into one environment, as `check-sandbox` does first.
 check-together:
     python3 scripts/check_together.py
