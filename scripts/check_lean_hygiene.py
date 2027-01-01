@@ -9,6 +9,8 @@ Lean source file that git tracks or would track, so `--iofail` stays airtight an
 file is left out because no target selects it. Of the commands that begin with a number
 sign only `#guard` and those that a source here declares may stand bare, so one that a
 version of the toolchain or of a requirement brings is refused though no list has it.
+That is seen in the first column and after `in`. At any other place such a word is read as
+a term, so an indented command passes unless `LOGGING_CMDS` has it.
 
 It also refuses a source file of more than `MAX_LINES` lines, and a public name that two sources
 declare. The toolchain's check of the project (`lake check`) imports every module into one
