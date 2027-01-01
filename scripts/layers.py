@@ -633,13 +633,18 @@ def check_theorems(modules: Modules) -> list[str]:
         and module not in covered]
 
 
-def published_roots(modules: Iterable[str]) -> list[str]:
-    """The modules that say a published goal in public: the generic ones, and each module of a
-    scheme that has a name of `PUBLISHED_IN` or lies under one. A published theorem in a module of
-    another name is not found here."""
-    return [*PUBLISHED_SAID, *sorted(
+def published_modules(modules: Iterable[str]) -> list[str]:
+    """The modules that have what is published of a scheme: each that has a name of `PUBLISHED_IN`
+    or lies under one. A published theorem in a module of another name is not found here."""
+    return sorted(
         module for module in modules
-        if module.startswith("QuodSchemes.") and set(PUBLISHED_IN) & set(module.split(".")[2:]))]
+        if module.startswith("QuodSchemes.") and set(PUBLISHED_IN) & set(module.split(".")[2:]))
+
+
+def published_roots(modules: Iterable[str]) -> list[str]:
+    """The modules that say a published goal in public: the generic ones, and those of the
+    schemes."""
+    return [*PUBLISHED_SAID, *published_modules(modules)]
 
 
 def publicly_read(modules: Modules, root: str) -> set[str]:
