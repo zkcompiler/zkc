@@ -31,8 +31,14 @@ from layers import check_package, module_of, published_modules
 from run_path import stop_by_signals
 from sources import ROOT, lean_sources
 
-# Prints each theorem of the modules that this one imports, beside its module. A name that Lean
-# made, and one that its module keeps to itself, is no name of a published theorem.
+# How many schemes are replayed at once. Each export takes some 4 GB of memory, and with no bound
+# the pool takes as many schemes as there are cores.
+AT_ONCE = 3
+
+# Prints each theorem of the modules that this one imports, beside its module, but for the names
+# that `isInternalDetail` takes for Lean's own. Such a name has a part that begins with `_`, as that
+# of each theorem that its module keeps to itself, or ends in `eq_`, `match_`, `proof_` or `omega_`
+# with digits. A theorem that a person names so, as `proof_1`, is left out, and nothing says so.
 LISTED = """
 open Lean in
 run_cmd
@@ -131,9 +137,9 @@ def main() -> int:
                     for theorem in theorems(path.read_text(encoding="utf-8").split())]
         if refused := absent(found, released):
             raise SystemExit("\n".join(f"error: {reason}" for reason in refused))
-        # What two schemes both rest on is a small part, so they are replayed at the same time.
+        # What two schemes both rest on is a small part, so each is replayed by itself.
         schemes = [list(own) for _, own in groupby(modules, lambda module: module.split(".")[1])]
-        with ThreadPoolExecutor() as pool:
+        with ThreadPoolExecutor(AT_ONCE) as pool:
             reasons = list(pool.map(
                 lambda own: refusal(own, [name for module in own for name in found[module]],
                                     folder / f"{own[0]}.ndjson"), schemes))
