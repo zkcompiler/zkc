@@ -6,7 +6,9 @@ import Demonstrandum.Semantics.Signature
 import DemonstrandumTests.Support.TextLines
 import DemonstrandumTests.Support.Unwritten
 import DemonstrandumTests.Text.Meaning
+import DemonstrandumTests.Text.Passages
 import DemonstrandumTests.Text.Protocols.Meaning
+import Quod.Datum.Equality
 import QuodTests.Frontend.Schemes
 import QuodTests.Support.KernelRfl
 import QuodTests.Support.SourceText
@@ -73,7 +75,7 @@ theorem safe_of_says {I : Interpretation vocabulary} {names : Names I} {line : L
   exact meaning_safe I false _ checked naturals _ many (readsAll_encodeAll I _ arguments)
 
 /-- **Where no line is without arguments each one compares a run**, at every interpretation. -/
-theorem compared (held : Says vocabulary records text lines) {number : Nat}
+theorem each_compares (held : Says vocabulary records text lines) {number : Nat}
     (none : held.withoutArguments number = []) (I : Interpretation vocabulary) {line : Line}
     (member : line ∈ lines) :
     ∃ code naturals, line.code = some code ∧ naturals.length = code.signature.naturals ∧
@@ -384,6 +386,13 @@ A statement with a premise, or with other code than the data has for the subject
 that the code of the text means what the text says. Where a line fails, the message begins with the
 subject. -/
 
+/-- With the lines of the text the statement is proved. Each one below says something else, or is of
+another text. -/
+example : Says Printed.forms.vocabulary records shared
+    [⟨.definition key% "asked", Printed.asked.linked⟩,
+      ⟨.definition key% "second", Printed.second.linked⟩] := by
+  text_says
+
 /-- error: the goal is not that the code of a text means what the text says -/
 #guard_msgs in
 example : Says Printed.forms.vocabulary records shared [] ∨ True := by
@@ -493,7 +502,7 @@ def four(x: field) -> field: twice(twice(x))
 
 def agree(h: field, y: field) -> bool: y == h
 
-def doubled(h: field, y: field) -> bool: twice(y) == h + h
+def doubled(h: field, y: field) -> bool: twice(y) == h
 "
 
 /-- A protocol that calls a definition. -/
@@ -534,21 +543,18 @@ protocol Above roles(P, public V)(x: field @P) -> z: field @all:
     return z
 "
 
-/-- A protocol with a rule that is written in place, and one that denies something. In the text of
-the test the first of these says what `doubled` says, so the code of the two is the same, and the
-second calls `doubled`. -/
-def ruled (written denied : List Nat) : List Nat := (characters% "
+/-- A protocol with three checks. The second writes in place what `doubled` says, so the code of the
+two is the same, and the third calls `doubled`. -/
+def ruled : List Nat := characters% "
 protocol Ruled roles(P, public V)(x: field @P, h: field @all) -> y: field @all:
     y <- send x to V
+    guard @V not twice(y) == y
     guard @V twice(y) == h
-    guard @V ") ++ written ++ (characters% "
-    guard @V not ") ++ denied ++ characters% "
+    guard @V not doubled(y, h)
     return y
 "
 
-def characters : List Nat :=
-  shared ++ sent ++ callers ++
-    ruled (characters% "twice(y) == h + h") (characters% "doubled(h, y + y)")
+def characters : List Nat := shared ++ sent ++ callers ++ ruled
 
 printed_text (elaborateWith units characters records)
 
@@ -571,6 +577,15 @@ the two is of the check that is written in place. The code does not tell which, 
 over the line of `agree`. In `Ruled` the code of `doubled` stands once beside the code of the rule
 that calls it. There the proof is over its line, and goes into it at the rule that is written in
 place. The line of `twice` is met there again. -/
+
+/-- Which of the codes that the decision of a protocol runs are that of a definition. -/
+def areCodeOf (definition : Resolved) (protocol : ResolvedDescription) : Option (List Bool) := do
+  let .mk _ _ _ _ slots _ ← protocol.roleProgram? Printed.calls.vocabulary .decide
+  return slots.map (·.1 == definition)
+
+example : areCodeOf Printed.agree.linked Printed.Checked.linked = some [true, true] ∧
+    areCodeOf Printed.doubled.linked Printed.Ruled.linked = some [false, true, false] := by
+  constructor <;> kernel_rfl
 
 /--
 info: `twice` over []
@@ -641,56 +656,121 @@ example : Hold characters [
 
 /-! ### What is refused
 
-The line of what is called is the one that fails where the text has another body for it, and the
-line of the caller where the text calls it with something else. -/
+Each text here is `characters` with something else in the place of one piece (`other`), and a line
+of it does not hold: with the naturals for the field, the text and the code end differently at the
+arguments that are given (`not_hold`). At this line the proof fails. Of `characters` the same lines
+are proved. -/
+
+abbrev other (change : List Nat × List Nat) : List Nat := changed change.1 change.2 characters
+
+theorem checked : Printed.calls.vocabulary.check = .ok () := by kernel_rfl
+
+/-- The sum and the product of naturals. -/
+def functions : FunctionMeanings (fun _ => Nat) Printed.calls.vocabulary.functions :=
+  (.total fun _ values => Nat.add values.1 values.2.1,
+    .total fun _ values => Nat.mul values.1 values.2.1, ())
+
+/-- How the run that a text says ends, and how that of the code ends: with the numbers of a value,
+or with none. -/
+def ends : Compared → Option ((Ending ⊕ List Nat) × (Ending ⊕ List Nat))
+  | .runs (some said) (some made) => some (said.1, made.1)
+  | _ => none
+
+/-- **A line does not hold where the text and the code end differently.** -/
+theorem not_hold {text : List Nat} {line : Line} (said made : Ending ⊕ List Nat)
+    (naturals : List Nat) (arguments : List Numbered)
+    (ran : (compared checked functions records text line naturals arguments).bind ends =
+      some (said, made)) (differ : said ≠ made) :
+    ¬ Hold text [line] := fun held => by
+  obtain ⟨found, is, ended⟩ := Option.bind_eq_some_iff.mp ran
+  have differs : found.differ = true := by
+    unfold ends at ended
+    split at ended
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ended)
+      exact bne_iff_ne.mpr fun same => differ (congrArg Prod.fst (Option.some.inj same))
+    · cases ended
+  obtain ⟨_, parsed, fails⟩ :=
+    not_as_said checked functions ((Option.any_eq_true _ _).mpr ⟨found, is, differs⟩)
+  obtain ⟨_, parsed', holds⟩ := held (counting checked functions)
+  obtain rfl := Except.ok.inj (parsed.symm.trans parsed')
+  exact fails (holds _ (.head _))
+
+def field (value : Nat) : Numbered := .primitive key% "field" value
+
+/-- The line of a caller, and then those of what is called. -/
+def sending : List Line := [
+  prover key% "Both" key% "P" Printed.Both.linked,
+  prover key% "Sent" key% "P" Printed.Sent.linked,
+  ⟨.definition key% "twice", Printed.twice.linked⟩]
+
+example : Hold characters sending := by
+  intro
+  text_tree
+  each_line_holds
+
+/-- `Sent` has another body. At 1 it sends 1 in the text and 2 in the code, and returns that. -/
+example : ¬ Hold (other (change% "send twice(x)" "send x"))
+    [prover key% "Sent" key% "P" Printed.Sent.linked] :=
+  not_hold (.inr [1, 1]) (.inr [2, 2]) [0, 1] [.tuple [], field 1] (by kernel_rfl) (by decide)
+
+/-! The line of `Both` stands before that of `Sent`. Its proof does not fail, since it is over the
+other line and does not go into it. -/
 
 /-- error: at what `P` does in `Sent`: the two sides are -/
 #guard_msgs (substring := true) in
-example : Hold (shared ++ (characters% "
-protocol Sent roles(P, public V)(x: field @P) -> y: field @all:
-    y <- send x to V
-    return y
-") ++ callers) [
-    prover key% "Both" key% "P" Printed.Both.linked,
-    prover key% "Sent" key% "P" Printed.Sent.linked,
-    ⟨.definition key% "twice", Printed.twice.linked⟩] := by
+example : Hold (other (change% "send twice(x)" "send x")) sending := by
   intro
   text_tree
   each_line_holds
 
-/-- error: at what `P` does in `Both`: -/
+/-- `Both` calls `Sent` with something else. At 1 the second message is 2 in the text and 4 in the
+code. -/
+example : ¬ Hold (other (change% "Sent(twice(x))" "Sent(x)"))
+    [prover key% "Both" key% "P" Printed.Both.linked] :=
+  not_hold (.inr [2, 2, 4]) (.inr [2, 4, 8]) [0, 1] [.tuple [], field 1]
+    (by kernel_rfl) (by decide)
+
+/-- error: at what `P` does in `Both`: the two sides are -/
 #guard_msgs (substring := true) in
-example : Hold (shared ++ sent ++ (characters% "
-protocol Both roles(P, public V)(x: field @P) -> z: field @all:
-    y <- Sent(x)
-    z <- Sent(x)
-    return y * z
-")) [
-    ⟨.definition key% "twice", Printed.twice.linked⟩,
-    prover key% "Sent" key% "P" Printed.Sent.linked,
-    prover key% "Both" key% "P" Printed.Both.linked] := by
+example : Hold (other (change% "Sent(twice(x))" "Sent(x)")) sending := by
   intro
   text_tree
   each_line_holds
 
-/-- error: at the decision of `Ruled`: -/
-#guard_msgs (substring := true) in
-example : Hold (shared ++
-    ruled (characters% "twice(y) == h + y") (characters% "doubled(h, y + y)")) [
-    ⟨.definition key% "twice", Printed.twice.linked⟩,
-    ⟨.definition key% "doubled", Printed.doubled.linked⟩,
-    decision key% "Ruled" Printed.Ruled.linked] := by
+/-- The lines of what is called, and then that of a caller. -/
+def ruling : List Line := [
+  ⟨.definition key% "twice", Printed.twice.linked⟩,
+  ⟨.definition key% "doubled", Printed.doubled.linked⟩,
+  decision key% "Ruled" Printed.Ruled.linked]
+
+example : Hold characters ruling := by
   intro
   text_tree
   each_line_holds
 
-/-- error: at the decision of `Ruled`: -/
+/-- The check that is written in place is another one. Where `h` is 2 and the message is 1, the text
+rejects and the code accepts. -/
+example : ¬ Hold (other (change% "guard @V twice(y) == h" "guard @V twice(y) == h + y"))
+    [decision key% "Ruled" Printed.Ruled.linked] :=
+  not_hold (.inl .reject) (.inr [1]) [] [field 2, .tuple [field 1]] (by kernel_rfl) (by decide)
+
+/-- error: at the decision of `Ruled`: the two sides are -/
 #guard_msgs (substring := true) in
-example : Hold (shared ++
-    ruled (characters% "twice(y) == h + h") (characters% "doubled(y + y, h)")) [
-    ⟨.definition key% "twice", Printed.twice.linked⟩,
-    ⟨.definition key% "doubled", Printed.doubled.linked⟩,
-    decision key% "Ruled" Printed.Ruled.linked] := by
+example : Hold (other (change% "guard @V twice(y) == h" "guard @V twice(y) == h + y"))
+    ruling := by
+  intro
+  text_tree
+  each_line_holds
+
+/-- `doubled` is called with its arguments exchanged. There too the text rejects at these values and
+the code accepts. -/
+example : ¬ Hold (other (change% "doubled(y, h)" "doubled(h, y)"))
+    [decision key% "Ruled" Printed.Ruled.linked] :=
+  not_hold (.inl .reject) (.inr [1]) [] [field 2, .tuple [field 1]] (by kernel_rfl) (by decide)
+
+/-- error: at the decision of `Ruled`: the two sides call functions of which nothing is given -/
+#guard_msgs in
+example : Hold (other (change% "doubled(y, h)" "doubled(h, y)")) ruling := by
   intro
   text_tree
   each_line_holds
