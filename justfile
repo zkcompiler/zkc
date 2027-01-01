@@ -132,7 +132,7 @@ check-digests:
 modules:
     python3 scripts/list_modules.py
 
-# Build the libraries and their tests in the toolchain's sandbox and replay them through the kernel. It takes minutes.
+# Build the libraries and their tests in the toolchain's sandbox, read their axioms and replay them through the kernel. It takes minutes.
 check-sandbox:
     lake check
 
