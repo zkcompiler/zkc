@@ -768,7 +768,9 @@ example : ¬ Hold (other (change% "doubled(y, h)" "doubled(h, y)"))
     [decision key% "Ruled" Printed.Ruled.linked] :=
   not_hold (.inl .reject) (.inr [1]) [] [field 2, .tuple [field 1]] (by kernel_rfl) (by decide)
 
-/-- error: at the decision of `Ruled`: the two sides call functions of which nothing is given -/
+/-! What the message shows is the first argument: `y` in the code, and `h` in the text. -/
+
+/-- error: at the decision of `Ruled`: the two sides are x✝.2.1.1 and x✝.1 -/
 #guard_msgs in
 example : Hold (other (change% "doubled(y, h)" "doubled(h, y)")) ruling := by
   intro

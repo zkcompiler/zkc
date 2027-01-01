@@ -500,7 +500,10 @@ def calls : (fuel : Nat) → (sort : Sorted) → (left right : Side) → (contex
       let some alike ← context.sames.findM? fun alike => do
           unless alike.other == call'.getAppFn do return false
           same (back call) (alike.one.beta #[back first, back values])
-        | throwError "the two sides call functions of which nothing is given"
+        | -- Where the right side stood at a call of the same function, what was found there is the
+          -- reason.
+          if let some problem := context.problem? then throw problem
+          throwError "the two sides call functions of which nothing is given"
       let numbers := (← (plainly (proverAt fuel context).value deepest first).run false).1
       let list ← inferType first
       let isFirst ← equal fuel list (.of first) (.of numbers) context
