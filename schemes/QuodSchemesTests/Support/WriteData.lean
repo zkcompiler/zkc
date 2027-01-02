@@ -98,7 +98,8 @@ public meta def ruled : List Lean.Name :=
 
 /-- The same of the texts of the tests. -/
 public meta def ruledTests : List Lean.Name :=
-  [`QuodSchemesTests.Support.RandomMultiple, `QuodSchemesTests.Support.TwoRows]
+  [`QuodSchemesTests.Support.Inverses, `QuodSchemesTests.Support.RandomMultiple,
+    `QuodSchemesTests.Support.TwoRows]
 
 /-- **Whether the command writes this module**: the data of a text of a scheme or of a test, or what
 is printed beside a text of the two lists. -/

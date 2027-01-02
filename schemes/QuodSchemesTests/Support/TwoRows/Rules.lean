@@ -65,7 +65,7 @@ noncomputable def Folded.sound_few (n : Nat) {count : Nat}
         :
     Folded.Evidence answers n valid holds ((count : ENNReal) / (Nat.card (Scalar I) : ENNReal)) :=
   .ofFew Folded.plain rfl (Folded.claimType n) (Folded.wireType n) (Folded.outputType n) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         have ⟨passes, gives⟩ := of_demand (Folded.gives I _ n claim (message, coin, ())) gave
         ⟨passes, (of_finish gives gave held :)⟩) (few claim message), fun _ => trivial⟩
 
@@ -194,7 +194,7 @@ noncomputable def Scalars.sound_few {count : Nat} {valid : Unit → Prop} {holds
         {_coin : Scalar I | holds ()}.ncard ≤ count) :
     Scalars.Evidence answers valid holds ((count : ENNReal) / (Nat.card (Scalar I) : ENNReal)) :=
   .ofFew Scalars.plain rfl (Scalars.claimType) (Scalars.wireType) (Scalars.outputType) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         (of_finish (Scalars.gives I _ claim (message, coin, ())) gave held :)) (few claim message),
             fun _ => trivial⟩
 
@@ -236,7 +236,7 @@ noncomputable def Moved.sound_few (n : Nat) {count : Nat}
         ≤ count) :
     Moved.Evidence answers n valid holds ((count : ENNReal) / (Nat.card (Scalar I) : ENNReal)) :=
   .ofFew Moved.plain rfl (Moved.claimType n) (Moved.wireType n) (Moved.outputType n) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         (of_finish (Moved.gives I _ n claim (message, coin, ())) gave held :)) (few claim message),
             fun _ => trivial⟩
 

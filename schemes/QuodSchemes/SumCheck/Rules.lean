@@ -56,7 +56,7 @@ noncomputable def Round.sound_few (d i m : Nat) {count : Nat}
     Round.Evidence answers d i m valid holds ((count : ENNReal) / (Nat.card (Element I) : ENNReal))
         :=
   .ofFew Round.plain rfl (Round.claimType d i m) (Round.wireType d i m) (Round.outputType d i m) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         have ⟨passes, gives⟩ := of_demand (Round.gives I _ d i m claim (message, coin, ())) gave
         ⟨passes, (of_finish gives gave held :)⟩) (few claim message), fun _ => trivial⟩
 
@@ -250,7 +250,7 @@ noncomputable def Join.sound_few (i : Nat) {count : Nat}
         (message2 - message1), ())}.ncard ≤ count) :
     Join.Evidence answers i valid holds ((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :=
   .ofFew Join.plain rfl (Join.claimType i) (Join.wireType i) (Join.outputType i) rfl
-    fun claim message1 message2 => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message1 message2 => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         have ⟨passes, gives⟩ := of_demand (Join.gives I _ i claim (message1, message2, coin, ()))
             gave
         ⟨passes, (of_finish gives gave held :)⟩) (few claim message1 message2), fun _ => trivial⟩
@@ -505,7 +505,7 @@ noncomputable def Below.sound_few (w : Nat) {count : Nat}
         nth message 0 + coin * nth message 1, ())}.ncard ≤ count) :
     Below.Evidence answers w valid holds ((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :=
   .ofFew Below.plain rfl (Below.claimType w) (Below.wireType w) (Below.outputType w) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         have ⟨passes, gives⟩ := of_demand (Below.gives I _ w claim (message, coin, ())) gave
         ⟨passes, (of_finish gives gave held :)⟩) (few claim message), fun _ => trivial⟩
 
@@ -903,7 +903,7 @@ noncomputable def Pick.sound_few (i : Nat) {count : Nat} {valid : (Fin i → Ele
         {coin : Element I | holds (fun j => if j < i then nth claim j else coin)}.ncard ≤ count) :
     Pick.Evidence answers i valid holds ((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :=
   .ofFew Pick.plain rfl (Pick.claimType i) (Pick.wireType i) (Pick.outputType i) rfl
-    fun claim => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         (of_finish (Pick.gives I _ i claim (coin, ())) gave held :)) (few claim), fun _ => trivial⟩
 
 /-! ## `Output` -/

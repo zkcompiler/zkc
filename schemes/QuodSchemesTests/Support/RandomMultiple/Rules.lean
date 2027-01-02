@@ -50,7 +50,7 @@ noncomputable def Multiple.sound_few {count : Nat} {valid : Element I → Prop}
         (message * coin)}.ncard ≤ count) :
     Multiple.Evidence answers valid holds ((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :=
   .ofFew Multiple.plain rfl (Multiple.claimType) (Multiple.wireType) (Multiple.outputType) rfl
-    fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
+    fun claim message => ⟨chance_of_count rfl (fun coin () ⟨_, gave, held⟩ =>
         have ⟨passes, gives⟩ := of_demand (Multiple.gives I _ claim (message, coin, ())) gave
         ⟨passes, (of_finish gives gave held :)⟩) (few claim message), fun _ => trivial⟩
 

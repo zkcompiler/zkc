@@ -341,6 +341,49 @@ protocol Tells roles(P, public V)(claim: bool @all, own: field @P) -> (next: boo
   "        (claim && coin)}.ncard ≤ count) :",
   "    Tells.Evidence answers valid holds ((count : ENNReal) / (Nat.card Bool : ENNReal)) :="]
 
+/-- Rounds in which something is said after a coin: one that says something before it too and reads
+both answers, one of which nothing reads what is said, and one with a second coin. -/
+def answered : List Printed :=
+  printed <| head ++ characters% "
+protocol Answers<n: nat> roles(P, public V)(claim: field @all, own: field @P) -> (
+        next: field @all):
+    a <- send own to V
+    r <- draw field from V to P
+    b <- send own + r to V
+    guard @V a + r == b
+    c <- send own to V
+    return b * c
+
+protocol Unheard roles(P, public V)(claim: field @all) -> (next: field @all):
+    r <- draw field from V to P
+    a <- send claim from P to V
+    return claim + r
+
+protocol Again roles(P, public V)(claim: field @all) -> (next: field @all):
+    r <- draw field from V to P
+    a <- send claim from P to V
+    s <- draw field from V to P
+    return a * r + s
+"
+
+-- The coins are counted after which something can be said that passes. What is said before the coin
+-- is given first, and what is said after it is in the count.
+#guard stated "Rules" "noncomputable def Answers.sound_few " answered = [
+  "noncomputable def Answers.sound_few (n : Nat) {count : Nat} {valid : Element I → Prop}",
+  "    {holds : Element I → Prop}",
+  "    (few : ∀ (claim : Element I) (message1 : Element I), ¬ valid claim →",
+  "        {coin : Element I | ∃ (message2 : Element I) (message3 : Element I), Answers.check",
+  "        (F := Element I) n message1 coin message2 = true ∧ holds (message2 * message3)}.ncard ≤",
+  "        count) :",
+  "    Answers.Evidence answers n valid holds " ++
+    "((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :="]
+#guard ((stated "Rules" "noncomputable def Unheard.sound_few " answered).drop 2).take 2 = [
+  "    (few : ∀ (claim : Element I), ¬ valid claim →",
+  "        {coin : Element I | ∃ (_message : Element I), holds (claim + coin)}.ncard ≤ count) :"]
+-- A round with two coins has the rule for what an author says of a round, and no count.
+#guard (["sound ", "sound_few "].map fun name =>
+  (declared "Rules" s!"noncomputable def Again.{name}" answered).isEmpty) = [false, true]
+
 -- An author gives the invariant of a loop.
 #guard stated "Rules" "noncomputable def Rounds.sound " = [
   "noncomputable def Rounds.sound (n : Nat) {largest : ENNReal} " ++

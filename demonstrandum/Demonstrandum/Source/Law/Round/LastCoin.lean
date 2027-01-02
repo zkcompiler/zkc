@@ -107,6 +107,15 @@ noncomputable def ends : {wire : List Entry} → Drawable v wire →
   | .row count types :: _, coins, final => drawRow I count types coins.1 >>= fun drawn =>
     ends coins.2 fun values => final (drawn, values)
 
+/-- A wire with no challenge comes to this: some values end it well. -/
+theorem ends_of_quiet : ∀ {wire : List Entry} (coins : Drawable v wire)
+    (final : Values I At wire → Prop), quiet wire = true →
+      ends coins final = pure (∃ values, final values)
+  | [], _, _, _ => congrArg pure (propext ⟨fun held => ⟨(), held⟩, fun ⟨(), held⟩ => held⟩)
+  | .said _ :: _, _, _, silent | .committed _ :: _, _, _, silent =>
+    congrArg pure (propext ⟨fun held => held.2, fun held => ⟨silent, held⟩⟩)
+  | .drawn _ :: _, _, _, silent | .row _ _ :: _, _, _, silent => nomatch silent
+
 /-- The condition after a block is that the claim is valid or what the block comes to. -/
 theorem after_lastPoints (valid : Prop) :
     ∀ (wire : List Entry) (coins : Drawable v wire) (final : Values I At wire → Prop),
