@@ -147,11 +147,11 @@ def withDefinition (text : Text) (made : Definition) : Text :=
   | some linked =>
     -- Its code is `name.typed`, and Mathlib refuses a name that has one part twice.
     let named := if ("typed" :: algebra.termNames).contains name then some wordTaken else none
-    match named <|> codeOutside false linked <|> text.without made.calls with
+    match named <|> underscores name <|> codeOutside false linked <|> text.without made.calls with
     | some reason => text.refuse name reason
     | none =>
       -- Of the names of the printer a function has the letters and that of an interpretation.
-      let names := renamed (algebra.letters ++ "I" :: algebra.termNames)
+      let names := renamed (algebra.letters ++ "I" :: algebra.termNames).contains
         ((made.naturals ++ made.parameters).map shown)
       let (naturals, parameters) := names.splitAt made.naturals.length
       let one : Function := { name, linked, naturals, parameters }
@@ -169,7 +169,7 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
       let named := made.slots.filterMap fun
         | .named name => some name
         | .made _ _ => none
-      let naturals := renamed algebra.taken (made.naturals.map shown)
+      let naturals := renamed algebra.isVariable (made.naturals.map shown)
       let written := (made.slots.zip (fillers linked)).zipIdx.filterMap fun
         | ((.named _, _), _) => none
         | ((.made _ _, filler, _), slot) => some (slot, filler)
@@ -191,8 +191,8 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
         | .ok ⟨_, .mk nodes _⟩ => openingOf (fun slot => (calls.getD slot default).opening) nodes
         | .error _ => {}
       let own := if algebra.isTaken name then some wordTaken else none
-      match own <|> codeOutside true decision <|> text.without named <|> text.without made.calls <|>
-          unseen <|> inside with
+      match own <|> underscores name <|> codeOutside true decision <|> text.without named <|>
+          text.without made.calls <|> unseen <|> inside with
       | some reason => text.refuse name reason
       | none =>
         { text with protocols := text.protocols ++ [{

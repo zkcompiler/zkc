@@ -1,5 +1,6 @@
 module
 
+public meta import Quod.Cli.Rules.Function
 public meta import Quod.Cli.Rules.Line
 
 /-!
@@ -81,7 +82,10 @@ A term that is a function at these names is that function. -/
 #guard distinct ["message", "coin", "message"] = ["message1", "coin", "message2"]
 -- The number behind a name may make a name that is there.
 #guard distinct ["x", "x", "x2"] = ["x1", "x2", "x22"]
-#guard renamed ["F", "I"] ["n", "F", "F2"] = ["n", "F2", "F22"]
+-- A name that stands for something else has a prime behind it.
+#guard renamed ["F", "I"].contains ["n", "F", "F2"] = ["n", "F'", "F2"]
+#guard renamed ["F", "I"].contains ["_", "_"] = ["_", "_2"]
+#guard ["a_b", "a_"].all (underscores · |>.isNone) && (underscores "a__b").isSome
 #guard letter ["i", "j"] (["i"].contains ·) = "j"
 #guard letter ["i", "j"] (["i", "j", "j2"].contains ·) = "j3"
 -- A place has a letter that the text around it has no use of.
@@ -96,12 +100,25 @@ A term has the classes of Lean by which it is computed, each by its number. -/
 #guard computedBy ((computed [2, 0] (a.plus b)).times (computed [0] c)).text = [2, 0]
 #guard unmarked ((computed [2, 0] (a.plus b)).times (computed [0] c)).text = "(a + b) * c"
 -- A function of the text has its namespace where a variable of the declaration has its name.
-#guard plainly "Rules" [s!"theorem one (x : F) : {ofText "value"} x = x"] =
+#guard plainly "Rules" [] [s!"theorem one (x : F) : {ofText "value"} x = x"] =
   ["theorem one (x : F) : value x = x"]
-#guard plainly "Rules" ["/-- Of a value. -/", s!"theorem one : {ofText "value"} 1 = 1"] =
+#guard plainly "Rules" [] ["/-- Of a value. -/", s!"theorem one : {ofText "value"} 1 = 1"] =
   ["/-- Of a value. -/", "theorem one : value 1 = 1"]
-#guard plainly "Rules" ["theorem one (value : F) :", s!"    {ofText "value"} value = 1"] =
+#guard plainly "Rules" [] ["theorem one (value : F) :", s!"    {ofText "value"} value = 1"] =
   ["theorem one (value : F) :", "    Rules.value value = 1"]
+-- And so it has in the declarations of a protocol behind whose name its own stands too.
+#guard plainly "Rules" ["Round.value"]
+    ["/-- Of a value. -/", s!"theorem Round.step1 : {ofText "value"} 1 = 1"] =
+  ["/-- Of a value. -/", "theorem Round.step1 : Rules.value 1 = 1"]
+#guard plainly "Rules" ["Round.value"] [s!"theorem Other.step1 : {ofText "value"} 1 = 1"] =
+  ["theorem Other.step1 : value 1 = 1"]
+#guard titleOf ["omit [Ring F] in", "/-- Of one. -/", "theorem Round.one{x : F} : x = x"] =
+  some "Round.one"
+-- Lean looks behind each part of the name of the declaration, and not behind the whole.
+#guard isHiddenIn ["Round.value"] "Round.Passes.mono" "value"
+#guard isHiddenIn ["Round.Passes.value"] "Round.Passes.mono" "value"
+#guard !isHiddenIn ["Round.value"] "Round" "value"
+#guard !isHiddenIn ["Round.value"] "value" "value"
 -- The name of the function is no use of the variable.
 #guard orBlank s!"{ofText "value"} x" "value" = "_"
 -- A letter or a word of the printer may have a number behind it.
@@ -115,6 +132,19 @@ A term has the classes of Lean by which it is computed, each by its number. -/
 #guard lacking [a.text, (a.plus b).text] = none
 #guard lacking [nothing.text] = some unworded
 #guard lacking [(a.plus nothing).text, ((wordless "one").plus (wordless "two")).text] = some "one"
+
+/-! ## A part of a state that is applied
+
+Lean takes an item of a part only where the type of the state is written. A part is applied where it
+is the first of its term, whatever stands before the term, and is not where it is an argument. -/
+
+#guard ["(s.1, s.2.1 && s.1 0, ())", "(s.1, x || s.1 0, ())", "(s.1, !s.1 0, ())",
+  "(s.1, decide (x = s.1 0), ())", "(s.1, x • s.1 i, ())", "(s.1 (i + 1), ())",
+  "if i < 1 then s.1 0 else x", "(x, f (s.2.1 i) y, ())"].all (appliesPart · "s")
+#guard !["(s.1, s.2.1 && x, ())", "(s.1, f s.1 0, ())", "(s.1, f (F := F) s.1 0, ())",
+  "(xs.1 0, ())", "if s.1 then x else y", "(x.s.1 0, ())"].any (appliesPart · "s")
+-- A mark behind what stands before the part is no word between the two.
+#guard !appliesPart s!"({(computed [0] (word "nth")).text} s.1 0, ())" "s"
 
 /-! ## Lines -/
 

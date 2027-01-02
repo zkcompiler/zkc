@@ -109,8 +109,9 @@ example : ((Inverses.Nonzero.scheme.made [] catalogue provers).get nonzero_made)
   Inverses.Published.Nonzero.complete nonzero_made
 
 /-- **The answers belong in the count.** With answers that are given before the coin, one coin at
-the most passes for every two elements, so such a count would be a proof for two with inverses too.
-With answers after the coin every coin passes for these. -/
+the most passes for any two elements, those with inverses among them. But a prover that answers
+after the coin passes at every coin for these. So a count with the answers before the coin would
+bound the chance of a claim that always passes. -/
 example {F : Type} [Field F] [DecidableEq F] (values : F × F × Unit) (shift : F) :
     (∀ answers,
         {coin : F | InversesRules.taken values answers (shift + coin) = true}.ncard ≤ 1) ∧

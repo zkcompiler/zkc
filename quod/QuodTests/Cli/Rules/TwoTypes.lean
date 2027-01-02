@@ -77,11 +77,11 @@ local instance : Algebra where
 
 /-! ## The text -/
 
-/-- What is printed of a text. -/
+/-- What is printed of a text, and of one that is refused the reason in the place of a module. -/
 def printed (text : List Nat) : List Printed :=
   match elaborateWith [space] text (spaceRecord :: Schemes.records) with
   | .ok made => modulesOf made place
-  | .error _ => []
+  | .error refusal => [⟨"refused", "", [refusal.rule.message]⟩]
 
 /-- The prover of `Blind` and that of `Alone` sample numbers of their own. The claim of the first is
 a vector alone, and nothing reads its last coin. `Twice` calls and checks nothing. -/
@@ -222,6 +222,17 @@ def spaces : List Printed :=
   "noncomputable def Line.bound (n : Nat) (budget : Budget) : ENNReal :=",
   "  (budget key% \"line.queries\" + n) * ((2 : Nat) / (Primes.seven : Nat))"]
 
+-- The library has no name for the dimension. The record has one, that of the setting in the text,
+-- and the number is written out there alone.
+#guard declared "Stated" "abbrev Line.dimension " spaces = [
+  "abbrev Line.dimension : Nat :=",
+  "  3"]
+#guard (declared "Stated" "abbrev Line.size " spaces).isEmpty
+#guard (" ".intercalate (linesOf "Published" spaces)).contains
+  "(Space.carrier Primes.seven Line.dimension)"
+#guard (" ".intercalate (linesOf "Published" spaces)).contains
+  "One for which the library has no name has that of its setting in the text behind `R`"
+
 -- The relation of `Line` is of vectors alone, and an author writes it over these.
 #guard (" ".intercalate (linesOf "Published" spaces)).contains
   "over those whose values it has of any field `K` and any vector space `V` over it, as"
@@ -231,6 +242,8 @@ def spaces : List Printed :=
   [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
 #guard (printed (text ++ scheme (characters% "11"))).getLast?.map (·.missing.eraseDups) =
   some ["The library names no prime for the `size` of `Line`."]
+#guard ["abbrev Line.size ", "abbrev Line.dimension "].all fun start =>
+  (declared "Stated" start (printed (text ++ scheme (characters% "11")))).isEmpty
 
 -- The printer keeps the names of this unit too. What is left is of no library.
 #guard unkept (text ++ scheme (characters% "7")) spaces = ["Library", "One", "expose", "key",

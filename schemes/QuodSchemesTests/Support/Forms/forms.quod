@@ -1,0 +1,62 @@
+// What the printer of rules takes in a way of its own, and no other text has. The modules that it
+// writes of this text are built with the tests.
+module forms
+
+use arithmetic 1
+
+// A loop over a tuple, of which an item of a sequence is read behind an operation.
+def swept<n: nat>(start: ([bool; n + 1], bool)) -> bool:
+    mut state = start
+    for i in 0..n:
+        state := (state.0, bool::not(state.0[0]))
+    return bool::or(state.1, state.0[0])
+
+// A loop that does not read what it carries, over strings of bytes.
+def newest<n: nat>(names: [bytes; n], first: bytes) -> bytes:
+    mut state = first
+    for i in 0..n:
+        state := names[i]
+    return state
+
+// The names of these two stand behind the name of a protocol too, and the last one ends in an
+// underscore.
+def check(x: field, y: field) -> bool:
+    return bool::or(x == y, bool::not(y == field::of(0)))
+
+def plain(x: field) -> field:
+    return x + field::of(1)
+
+def not_(x: bool) -> bool:
+    return bool::not(x)
+
+// A natural with the name of a variable of the rules, a check that reads nothing, and two answers
+// to the coin of which one is not read.
+pub protocol Answers<message: nat> roles(P, public V)(claim: [field; message + 1] @all) -> (
+        next: field @all):
+    first <- send claim[0] from P to V
+    guard @V bool::not(false)
+    r <- draw field from V to P
+    answer <- send r from P to V
+    other <- send claim from P to V
+    guard @V check(answer, first)
+    guard @V bool::not(answer == first + r)
+    guard @V not_(answer == plain(r))
+    return plain(first)
+
+// A loop in which nothing is said.
+pub protocol Powers<n: nat> roles(P, public V)(claim: field @all) -> (next: field @all):
+    r <- draw field from V to P
+    said <- send claim from P to V
+    mut power = field::of(1)
+    for i in 0..n:
+        power := power * r
+    return power * said
+
+// Truth values and strings of bytes in what is said and in what is given.
+pub protocol Names<n: nat> roles(P, public V)(
+        claim: ([bool; n + 1], bool) @all, names: [bytes; n] @all, first: bytes @all) -> (
+        last: bytes @all, rest: [bytes; n] @all):
+    said <- send (claim, names) from P to V
+    r <- draw bool from V to P
+    guard @V bool::or(swept<n>(said.0), r)
+    return (newest<n>(said.1, first), names)

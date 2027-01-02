@@ -284,11 +284,11 @@ theorem Moved.Passes.mono {F G : Type} [Ring F] [AddCommGroup G] [Module F G] [D
 
 /-- **What the speaking roles of `Repeated` pass** at a claim and at what they know: their run is
 accepted, with no error, with an output and results of which `holds` holds. -/
-abbrev Repeated.Spoken (n rounds2 times : Nat)
+abbrev Repeated.Spoken (n rounds' times : Nat)
     (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit) (witness : Unit)
     (holds : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
     (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Unit → Prop) : Prop :=
-  Law.Spoken answers Repeated.exported [n, rounds2, times]
+  Law.Spoken answers Repeated.exported [n, rounds', times]
       (claimType := .tuple [.tuple [.primitive key% "group", .sequence n fun _ =>
       .primitive key% "group"], .primitive key% "field"])
       (outputType := .tuple [.tuple [.primitive key% "group", .sequence n fun _ =>
@@ -300,32 +300,32 @@ abbrev Repeated.Spoken (n rounds2 times : Nat)
 omit [Ring (Scalar I)] [AddCommGroup (GroupElement I)] [Module (Scalar I) (GroupElement I)]
     [OfModule I] in
 /-- **The speaking roles of `Repeated` pass**, from what an author owes at its nodes. -/
-theorem Repeated.spoken (n rounds2 times : Nat)
+theorem Repeated.spoken (n rounds' times : Nat)
     (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit) (witness : Unit)
     {holds : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
     (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Unit → Prop}
     (rounds : ∀ own : Scalar I, ∃ kept : (i : Nat) → GroupElement I × (Fin n → GroupElement I) ×
         Unit → Scalar I → Prop, kept 0 claim.1 claim.2.1 ∧
-        (∀ i, i < rounds2 → ∀ state state2, kept i state state2 → Scalars.Spoken answers () witness
+        (∀ i, i < rounds' → ∀ state state2, kept i state state2 → Scalars.Spoken answers () witness
         (fun _ _ => True) ∧ ∃ kept2 : (j : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit →
         Scalar I → Prop, kept2 0 state state2 ∧
         (∀ j, j < times → ∀ state3 state4, kept2 j state3 state4 → Moved.Spoken answers n
         (state3, state4, ()) own fun output _ => kept2 (j + 1) output.1 output.2.1) ∧ ∀ last last2,
-        kept2 times last last2 → kept (i + 1) last last2) ∧ ∀ last last2, kept rounds2 last last2 →
+        kept2 times last last2 → kept (i + 1) last last2) ∧ ∀ last last2, kept rounds' last last2 →
         holds (last, last, ()) ())
-    : Repeated.Spoken answers n rounds2 times claim witness holds :=
+    : Repeated.Spoken answers n rounds' times claim witness holds :=
   .of_nodes rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Repeated.callees answers)
       Repeated.accepted Repeated.viewed rfl fun _ long =>
       .sample (Repeated.exported (v := v)).supported rfl rfl rfl rfl rfl fun (own : Scalar I) =>
-      .shared rfl (Repeated.step1 I n rounds2 times claim rfl) <|
-      .shared rfl (Repeated.step2 I n rounds2 times claim rfl) <|
+      .shared rfl (Repeated.step1 I n rounds' times claim rfl) <|
+      .shared rfl (Repeated.step2 I n rounds' times claim rfl) <|
       have ⟨kept, starts, step, ended⟩ := (rounds own)
-      .rounds (count := rounds2) rfl rfl rfl rfl rfl
+      .rounds (count := rounds') rfl rfl rfl rfl rfl
           [.typed fun _ => .tuple [.primitive key% "group", .sequence n fun _ =>
           .primitive key% "group"], .typed fun _ => .primitive key% "field"] [] rfl
         (fun i current => kept i current.1 current.2.1) (claim.1, claim.2.1, ()) rfl starts
         (fun i below ⟨state, (state2 : Scalar I), _⟩ known =>
-          .shared rfl (Repeated.step3_0 I n rounds2 times i) <|
+          .shared rfl (Repeated.step3_0 I n rounds' times i) <|
           .called long rfl rfl (sizes_tidy rfl) rfl rfl rfl rfl rfl
               (step i below state state2 known).1 fun _ _ _ _ =>
           have ⟨kept2, starts, moved, ended⟩ := (step i below state state2 known).2
@@ -334,17 +334,17 @@ theorem Repeated.spoken (n rounds2 times : Nat)
               .primitive key% "group"], .typed fun _ => .primitive key% "field"] [] rfl
             (fun j current => kept2 j current.1 current.2.1) (state, state2, ()) rfl starts
             (fun j below2 ⟨state3, (state4 : Scalar I), _⟩ known2 =>
-              .shared rfl (Repeated.step3_2_0 I n rounds2 times i j state3 state4 rfl) <|
+              .shared rfl (Repeated.step3_2_0 I n rounds' times i j state3 state4 rfl) <|
               .called long rfl rfl (sizes_tidy rfl) rfl rfl rfl rfl rfl
                   (moved j below2 state3 state4 known2) fun _ output _ known3 =>
-              .shared rfl (Repeated.step3_2_2 I n rounds2 times i j output rfl) <|
-              .shared rfl (Repeated.step3_2_3 I n rounds2 times i j output rfl) <|
+              .shared rfl (Repeated.step3_2_2 I n rounds' times i j output rfl) <|
+              .shared rfl (Repeated.step3_2_3 I n rounds' times i j output rfl) <|
               .done ⟨(output.1, output.2.1, ()), rfl, known3⟩)
             fun _ ⟨last, (last2 : Scalar I), _⟩ known2 =>
           .done ⟨(last, last2, ()), rfl, (ended last last2 known2)⟩)
         fun _ ⟨last, (last2 : Scalar I), _⟩ known =>
-      .shared rfl (Repeated.step4 I n rounds2 times last rfl) <|
-      .shared rfl (Repeated.step5 I n rounds2 times) <|
+      .shared rfl (Repeated.step4 I n rounds' times last rfl) <|
+      .shared rfl (Repeated.step5 I n rounds' times) <|
       .done ⟨((last, last, ()) : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
           (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit), ((), ()), rfl, rfl,
           (ended last last2 known)⟩
@@ -353,27 +353,27 @@ theorem Repeated.spoken (n rounds2 times : Nat)
 claim and what the speaking roles know, each check is true and `holds` holds of what is left,
 whatever the roles sample. A protocol that it calls passes in the same words. -/
 abbrev Repeated.Passes {F G : Type} [Ring F] [AddCommGroup G] [Module F G] [DecidableEq F]
-    [DecidableEq G] (n rounds2 times : Nat) (claim : (G × (Fin n → G) × Unit) × F × Unit)
+    [DecidableEq G] (n rounds' times : Nat) (claim : (G × (Fin n → G) × Unit) × F × Unit)
     (witness : Unit) (holds : (G × (Fin n → G) × Unit) × (G × (Fin n → G) × Unit) × Unit → Unit →
     Prop) : Prop :=
   ∀ own : F, ∃ kept : (i : Nat) → G × (Fin n → G) × Unit → F → Prop,
       kept 0 claim.1 claim.2.1 ∧
-      (∀ i, i < rounds2 → ∀ state state2, kept i state state2 → Scalars.Passes () witness ∧
+      (∀ i, i < rounds' → ∀ state state2, kept i state state2 → Scalars.Passes () witness ∧
       ∃ kept2 : (j : Nat) → G × (Fin n → G) × Unit → F → Prop,
       kept2 0 state state2 ∧
       (∀ j, j < times → ∀ state3 state4, kept2 j state3 state4 → Moved.Passes n (state3, state4, ())
           own fun output _ => kept2 (j + 1) output.1 output.2.1) ∧
       ∀ last last2, kept2 times last last2 → kept (i + 1) last last2) ∧
-      ∀ last last2, kept rounds2 last last2 → holds (last, last, ()) ()
+      ∀ last last2, kept rounds' last last2 → holds (last, last, ()) ()
 
 /-- Where the steps of `Repeated` pass by the functions of the text, its speaking roles pass. -/
-theorem Repeated.Passes.spoken {n rounds2 times : Nat}
+theorem Repeated.Passes.spoken {n rounds' times : Nat}
     {claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit} {witness : Unit}
     {holds : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
     (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Unit → Prop}
-    (passes : Repeated.Passes n rounds2 times claim witness holds) :
-        Repeated.Spoken answers n rounds2 times claim witness holds :=
-  Repeated.spoken answers n rounds2 times claim witness
+    (passes : Repeated.Passes n rounds' times claim witness holds) :
+        Repeated.Spoken answers n rounds' times claim witness holds :=
+  Repeated.spoken answers n rounds' times claim witness
       (fun own => have ⟨kept, starts, step, ended⟩ := (passes own);
       ⟨kept, starts, fun i below state state2 known =>
       ⟨Scalars.Passes.spoken answers (step i below state state2 known).1, have
@@ -383,12 +383,12 @@ theorem Repeated.Passes.spoken {n rounds2 times : Nat}
 
 /-- What is left may say less. -/
 theorem Repeated.Passes.mono {F G : Type} [Ring F] [AddCommGroup G] [Module F G] [DecidableEq F]
-    [DecidableEq G] {n rounds2 times : Nat} {claim : (G × (Fin n → G) × Unit) × F × Unit}
+    [DecidableEq G] {n rounds' times : Nat} {claim : (G × (Fin n → G) × Unit) × F × Unit}
     {witness : Unit} {holds less : (G × (Fin n → G) × Unit) × (G × (Fin n → G) × Unit) × Unit → Unit
     → Prop}
-    (passes : Repeated.Passes n rounds2 times claim witness holds)
+    (passes : Repeated.Passes n rounds' times claim witness holds)
         (weaker : ∀ output result, holds output result → less output result) :
-        Repeated.Passes n rounds2 times claim witness less :=
+        Repeated.Passes n rounds' times claim witness less :=
   fun own => have ⟨kept, starts, step, ended⟩ := (passes own);
       ⟨kept, starts, step, fun last last2 known => weaker _ _ (ended last last2 known)⟩
 

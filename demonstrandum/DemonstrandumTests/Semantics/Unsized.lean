@@ -4,6 +4,8 @@ import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Unsized.Decides
 import DemonstrandumTests.Support.KernelCases
 import DemonstrandumTests.Support.Unwritten
+meta import Demonstrandum.Semantics.Unsized.Code
+meta import Quod.Cli.Rules.Code
 
 /-!
 # Typed code without lengths
@@ -283,6 +285,9 @@ example : oneOfTyped.is (oneOfWith Core.boolOr.key) = true ∧
 
 example : meaning model (oneOfWith Core.boolAnd.key) [] [.bool true, .bool false] =
     pure (.bool false) := by kernel_cases
+
+-- The printer knows the three by their places, which are those of typed code.
+#guard Quod.Cli.Rules.truthFunctions = truths.map (·.key)
 
 /-- What is read of a typed sequence of truth values, or of bytes, is its items, and past its end
 what stands there for the shape. -/

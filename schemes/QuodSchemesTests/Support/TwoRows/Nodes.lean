@@ -180,8 +180,8 @@ def Repeated.calls : List (Exported v × List Nat) := [(Scalars.exported, []), (
 abbrev Repeated.children : Children I (Val I.carrier) Unit := childrenOf (decode I.carrier)
     (fixedAnswers (Val I.carrier) answers) Repeated.calls
 
-abbrev Repeated.site (n rounds2 times : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf
-    I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Repeated.linked [n, rounds2, times]
+abbrev Repeated.site (n rounds' times : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf
+    I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Repeated.linked [n, rounds', times]
 
 /-- What `Repeated` takes of what it calls. -/
 theorem Repeated.callees : Callees (decode I.carrier) answers Repeated.calls := .cons
@@ -201,12 +201,12 @@ theorem Repeated.called (sizes : List Nat) (long : sizes.length = 3) (claim : Va
       (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Repeated.callees answers) Repeated.accepted claim
 
 /-- The root link of `Repeated`: its interaction is inside the whole of its nodes. -/
-theorem Repeated.inside (n rounds2 times : Nat) :
-    (Repeated.exported.interaction I (decode I.carrier) answers [n, rounds2, times]).Inside
-        (Whole.plain (meaningAll (Repeated.site answers n rounds2 times) (Repeated.children answers)
+theorem Repeated.inside (n rounds' times : Nat) :
+    (Repeated.exported.interaction I (decode I.carrier) answers [n, rounds', times]).Inside
+        (Whole.plain (meaningAll (Repeated.site answers n rounds' times) (Repeated.children answers)
         Repeated.nodes []) 2 1) :=
   Whole.inside_accepted (decode I.carrier) answers (exported := Repeated.exported)
-      (given := [n, rounds2, times]) rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil))
+      (given := [n, rounds', times]) rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil))
       (Repeated.callees answers) Repeated.accepted
 
 section
@@ -215,60 +215,60 @@ variable [∀ type, SampleableType (CoinOf I type)]
 
 /-- **`Repeated` from the rules at its nodes**: what is left to the author are the evidence of what
 is called and the steps from one relation to the one before it. -/
-theorem Repeated.nodes_sound (n rounds2 times : Nat) {author : Given I Unit} {largest : ENNReal}
+theorem Repeated.nodes_sound (n rounds' times : Nat) {author : Given I Unit} {largest : ENNReal}
     {after : Scope I Unit → Prop}
-    (scalars : ∀ (i : Nat), i < rounds2 → ∀ scope : Scope I Unit, Export
+    (scalars : ∀ (i : Nat), i < rounds' → ∀ scope : Scope I Unit, Export
         (Scalars.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [])
-        (fun claim (_ : Unit) => author.valid [1, 3] [i, rounds2 - i - 1] scope claim)
-        (fun output (_ : Unit) => author.holds [1, 3] [i, rounds2 - i - 1] scope output))
-    (scalars_le : ∀ (i : Nat) (below : i < rounds2), ∀ (scope : Scope I Unit) claim steps,
+        (fun claim (_ : Unit) => author.valid [1, 3] [i, rounds' - i - 1] scope claim)
+        (fun output (_ : Unit) => author.holds [1, 3] [i, rounds' - i - 1] scope output))
+    (scalars_le : ∀ (i : Nat) (below : i < rounds'), ∀ (scope : Scope I Unit) claim steps,
         (scalars i below scope).error claim steps ≤ largest)
-    (scalars_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope : Scope I Unit)
+    (scalars_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds' → ∀ (scope : Scope I Unit)
         (claim : Val I.carrier) (packet : Val I.carrier × Unit), scope.1[0]? = some claim →
-        beforeAll (Repeated.site answers n rounds2 times) author [3] 2
-        ((bodyAt Repeated.nodes 3).drop 2) [i, rounds2 - i - 1]
+        beforeAll (Repeated.site answers n rounds' times) author [3] 2
+        ((bodyAt Repeated.nodes 3).drop 2) [i, rounds' - i - 1]
         (fun held => author.kept [3] [] outer (i + 1) ((valuesAt held.1 [2, 1]).getD [], held.2))
-        (calledScope [false, true] scope packet) → author.holds [1, 3] [i, rounds2 - i - 1] scope
+        (calledScope [false, true] scope packet) → author.holds [1, 3] [i, rounds' - i - 1] scope
         (outputOf packet.1, packet.2))
-    (moved : ∀ (i : Nat), i < rounds2 → ∀ (j : Nat), j < times → ∀ scope : Scope I Unit, Export
+    (moved : ∀ (i : Nat), i < rounds' → ∀ (j : Nat), j < times → ∀ scope : Scope I Unit, Export
         (Moved.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [n])
-        (fun claim (_ : Unit) => author.valid [1, 2, 3] [j, times - j - 1, i, rounds2 - i - 1] scope
+        (fun claim (_ : Unit) => author.valid [1, 2, 3] [j, times - j - 1, i, rounds' - i - 1] scope
         claim) (fun output (_ : Unit) => author.holds [1, 2, 3]
-        [j, times - j - 1, i, rounds2 - i - 1] scope output))
-    (moved_le : ∀ (i : Nat) (below : i < rounds2), ∀ (j : Nat) (below2 : j < times),
+        [j, times - j - 1, i, rounds' - i - 1] scope output))
+    (moved_le : ∀ (i : Nat) (below : i < rounds'), ∀ (j : Nat) (below2 : j < times),
         ∀ (scope : Scope I Unit) claim steps, (moved i below j below2 scope).error claim steps ≤
         largest)
-    (moved_gives : ∀ (_ : Scope I Unit) (i : Nat), i < rounds2 → ∀ (outer2 : Scope I Unit)
+    (moved_gives : ∀ (_ : Scope I Unit) (i : Nat), i < rounds' → ∀ (outer2 : Scope I Unit)
         (j : Nat), j < times → ∀ (scope : Scope I Unit) (claim : Val I.carrier)
         (packet : Val I.carrier × Unit), scope.1[0]? = some claim → beforeAll
-        (Repeated.site answers n rounds2 times) author [2, 3] 2
-        ((bodyAt (bodyAt Repeated.nodes 3) 2).drop 2) [j, times - j - 1, i, rounds2 - i - 1]
-        (fun held => author.kept [2, 3] [i, rounds2 - i - 1] outer2 (j + 1)
+        (Repeated.site answers n rounds' times) author [2, 3] 2
+        ((bodyAt (bodyAt Repeated.nodes 3) 2).drop 2) [j, times - j - 1, i, rounds' - i - 1]
+        (fun held => author.kept [2, 3] [i, rounds' - i - 1] outer2 (j + 1)
         ((valuesAt held.1 [1, 0]).getD [], held.2)) (calledScope [false, true] scope packet) →
-        author.holds [1, 2, 3] [j, times - j - 1, i, rounds2 - i - 1] scope
+        author.holds [1, 2, 3] [j, times - j - 1, i, rounds' - i - 1] scope
         (outputOf packet.1, packet.2))
-    (loop2_step : ∀ (_ : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope : Scope I Unit) (j : Nat)
-        (state : Scope I Unit), j < times → beforeAll (Repeated.site answers n rounds2 times) author
-        [2, 3] 0 (bodyAt (bodyAt Repeated.nodes 3) 2) [j, times - j - 1, i, rounds2 - i - 1]
-        (fun held => author.kept [2, 3] [i, rounds2 - i - 1] scope (j + 1)
+    (loop2_step : ∀ (_ : Scope I Unit) (i : Nat), i < rounds' → ∀ (scope : Scope I Unit) (j : Nat)
+        (state : Scope I Unit), j < times → beforeAll (Repeated.site answers n rounds' times) author
+        [2, 3] 0 (bodyAt (bodyAt Repeated.nodes 3) 2) [j, times - j - 1, i, rounds' - i - 1]
+        (fun held => author.kept [2, 3] [i, rounds' - i - 1] scope (j + 1)
         ((valuesAt held.1 [1, 0]).getD [], held.2)) (state.1.reverse ++ scope.1, state.2) →
-        author.kept [2, 3] [i, rounds2 - i - 1] scope j state)
-    (loop2_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope last : Scope I Unit)
+        author.kept [2, 3] [i, rounds' - i - 1] scope j state)
+    (loop2_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds' → ∀ (scope last : Scope I Unit)
         (fields : List (Val I.carrier)), author.kept [3] [] outer (i + 1)
         ((valuesAt (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2).1 [2, 1]).getD
         [], (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2).2) → author.kept [2, 3]
-        [i, rounds2 - i - 1] scope times last)
-    (loop1_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < rounds2 → beforeAll
-        (Repeated.site answers n rounds2 times) author [3] 0 (bodyAt Repeated.nodes 3)
-        [i, rounds2 - i - 1] (fun held => author.kept [3] [] scope (i + 1)
+        [i, rounds' - i - 1] scope times last)
+    (loop1_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < rounds' → beforeAll
+        (Repeated.site answers n rounds' times) author [3] 0 (bodyAt Repeated.nodes 3)
+        [i, rounds' - i - 1] (fun held => author.kept [3] [] scope (i + 1)
         ((valuesAt held.1 [2, 1]).getD [], held.2)) (state.1.reverse ++ scope.1, state.2) →
         author.kept [3] [] scope i state)
     (loop1_gives : ∀ (scope last : Scope I Unit) (fields : List (Val I.carrier)), beforeAll
-        (Repeated.site answers n rounds2 times) author [] 4 (Repeated.nodes.drop 4) []
+        (Repeated.site answers n rounds' times) author [] 4 (Repeated.nodes.drop 4) []
         (fun held => after held) (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2) →
-        author.kept [3] [] scope rounds2 last)
+        author.kept [3] [] scope rounds' last)
     :
-    NodesSound (Repeated.site answers n rounds2 times) (Repeated.children answers) author largest []
+    NodesSound (Repeated.site answers n rounds' times) (Repeated.children answers) author largest []
         0 Repeated.nodes [] after :=
   .cons (.perform rfl) (.cons (.shared rfl)
       (.cons (.shared rfl) (.cons (.loop rfl (sized_tidy rfl)
@@ -289,9 +289,9 @@ theorem Repeated.hears (sizes : List Nat) (long : sizes.length = 3) (claim : Val
     ((Repeated.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
         sizes).hearing claim).atCoin = false :=
   match sizes, long with
-  | [n, rounds2, times], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers
-      Repeated.exported [n, rounds2, times] (Repeated.inside answers n rounds2 times) claim.1).trans
-    ((Repeated.nodes_sound answers n rounds2 times
+  | [n, rounds', times], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers
+      Repeated.exported [n, rounds', times] (Repeated.inside answers n rounds' times) claim.1).trans
+    ((Repeated.nodes_sound answers n rounds' times
         (author := ⟨fun _ _ _ _ _ => True, fun _ _ _ _ => True, fun _ _ _ _ => True⟩) (largest := 0)
         (after := fun _ => True) (fun _ _ _ => exportOfAlways _ _ fun _ => trivial)
         (fun _ _ _ _ _ => le_rfl) (fun _ _ _ _ _ _ _ _ => trivial)

@@ -72,11 +72,11 @@ def place : Quod.Cli.Rules.Place where
   file := "small.quod"
   space := `One.Small
 
-/-- What is printed of a text. -/
+/-- What is printed of a text, and of one that is refused the reason in the place of a module. -/
 def printed (text : List Nat) : List Printed :=
   match elaborateWith [arithmetic] text records with
   | .ok made => modulesOf made place
-  | .error _ => []
+  | .error refusal => [⟨"refused", "", [refusal.rule.message]⟩]
 
 /-- Functions, protocols and a relation. A size, a parameter, a function and two protocols have
 names that the printer has uses for. -/
@@ -279,25 +279,25 @@ def declared (name start : String) (modules : List Printed := small) : List Stri
 def stated (name start : String) (modules : List Printed := small) : List String :=
   (declared name start modules).takeWhile (!·.startsWith "  .")
 
--- A parameter by the name of the field has a number behind it, and the state after the loop, which
+-- A parameter by the name of the field has a prime behind it, and the state after the loop, which
 -- is used twice, a name.
 #guard declared "Functions" "def total " = [
-  "def total (i : Nat) (F2 : Nat → F) (x : F) : F :=",
-  "  let y := stateAt (fun j s => s + F2 j * x) ((0 : Nat) : F) i",
+  "def total (i : Nat) (F' : Nat → F) (x : F) : F :=",
+  "  let y := stateAt (fun j s => s + F' j * x) ((0 : Nat) : F) i",
   "  y * y"]
 
 #guard declared "Decisions" "def Round.decision " = [
-  "def Round.decision (count2 : Nat) (claim : F) (wire : F × F × Unit) : Option F :=",
-  "  if Round.check count2 claim wire.1 then some (wire.1 + wire.2.1) else none"]
+  "def Round.decision (count' : Nat) (claim : F) (wire : F × F × Unit) : Option F :=",
+  "  if Round.check count' claim wire.1 then some (wire.1 + wire.2.1) else none"]
 
 -- An author counts the coins that pass.
 #guard stated "Rules" "noncomputable def Round.sound_few " = [
-  "noncomputable def Round.sound_few (count2 : Nat) {count : Nat} {valid : Element I → Prop}",
+  "noncomputable def Round.sound_few (count' : Nat) {count : Nat} {valid : Element I → Prop}",
   "    {holds : Element I → Prop}",
   "    (few : ∀ (claim : Element I) (message : Element I), ¬ valid claim →",
-  "        {coin : Element I | Round.check (F := Element I) count2 claim message = true ∧ holds",
+  "        {coin : Element I | Round.check (F := Element I) count' claim message = true ∧ holds",
   "        (message + coin)}.ncard ≤ count) :",
-  "    Round.Evidence answers count2 valid holds " ++
+  "    Round.Evidence answers count' valid holds " ++
     "((count : ENNReal) / (Nat.card (Element I) : ENNReal))",
   "        :="]
 
@@ -341,8 +341,9 @@ protocol Tells roles(P, public V)(claim: bool @all, own: field @P) -> (next: boo
   "        (claim && coin)}.ncard ≤ count) :",
   "    Tells.Evidence answers valid holds ((count : ENNReal) / (Nat.card Bool : ENNReal)) :="]
 
-/-- Rounds in which something is said after a coin: one that says something before it too and reads
-both answers, one of which nothing reads what is said, and one with a second coin. -/
+/-- Rounds in which something is said after a coin: in the first something is said before the coin
+too, and both answers are read. In the second nothing reads the answer, and the third has a second
+coin. -/
 def answered : List Printed :=
   printed <| head ++ characters% "
 protocol Answers<n: nat> roles(P, public V)(claim: field @all, own: field @P) -> (
@@ -383,6 +384,30 @@ protocol Again roles(P, public V)(claim: field @all) -> (next: field @all):
 -- A round with two coins has the rule for what an author says of a round, and no count.
 #guard (["sound ", "sound_few "].map fun name =>
   (declared "Rules" s!"noncomputable def Again.{name}" answered).isEmpty) = [false, true]
+
+/-- A round that gives an index, a protocol that calls it, and a round whose prover says one. -/
+def indexed : List Printed :=
+  printed <| head ++ characters% "
+protocol Place<n: nat> roles(P, public V)(claim: index<n + 1> @all) -> (next: index<n + 1> @all):
+    r <- draw field from V to P
+    return claim
+
+protocol Calls<n: nat> roles(P, public V)(claim: index<n + 1> @all):
+    next <- Place<n>(claim)
+
+protocol Tells<n: nat> roles(P, public V)(claim: index<n + 1> @all, x: field @all):
+    said <- send (claim, x) from P to V
+    guard @V said.0 == claim
+"
+
+-- A function gives a natural for an index, and nothing says that it is below the bound.
+#guard ((indexed.filter (·.name = "Functions")).flatMap (·.missing)).drop 3 = [
+  "`Place` has no typed code: nothing says that a natural there is below the bound of an `index`.",
+  "`Calls` has no typed code: it calls `Place`."]
+#guard (indexed.filter (·.name = "SpokenRules")).flatMap (·.missing) = [
+  "`Tells` has no speaking rule here: nothing says that a natural there is below the bound of " ++
+    "an `index`."]
+#guard !(declared "Rules" "noncomputable def Tells.sound " indexed).isEmpty
 
 -- An author gives the invariant of a loop.
 #guard stated "Rules" "noncomputable def Rounds.sound " = [
@@ -512,7 +537,7 @@ protocol Evidence<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @
 #guard ["past", "Nat"].all fun name =>
   !(declared "SpokenRules" s!"theorem {name}.spoken " taken).isEmpty
 #guard (declared "Rules" "noncomputable def Left.sound " taken).any
-  (·.startsWith "noncomputable def Left.sound (path2 : Nat) ")
+  (·.startsWith "noncomputable def Left.sound (path' : Nat) ")
 #guard (linesOf "SpokenRules" taken).contains "        fun _ _ _ =>"
 
 /-! ## Names that the printer keeps
@@ -533,7 +558,7 @@ def terms (one : Printed) : List String :=
 keep. What stands before a colon is bound there or names an argument. -/
 def unkept [algebra : Algebra] (text : List Nat) (modules : List Printed) : List String :=
   let said := words (String.ofList (text.map Char.ofNat))
-  let kept := algebra.termNames ++ openedSpaces ++ said
+  let kept := algebra.termNames ++ openedSpaces ++ said ++ said.map (s!"{·}'")
   let heads := modules.flatMap fun one =>
     ((terms one).zip ((terms one).drop 2)).filterMap fun (head, after) =>
       if after = ":" then none else some ((head.splitOn ".").headD "")

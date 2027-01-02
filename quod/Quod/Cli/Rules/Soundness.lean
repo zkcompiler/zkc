@@ -365,6 +365,8 @@ def soundFromCount (text : Text) (one : Protocol) : Option Declaration := do
   let answers := (entries.zip names).drop (before.length + 1)
   let event := if answers.isEmpty then passing else s!"∃{binders passing answers}, {passing}"
   let said := arguments (messages.map (·.2))
+  let whatever := if messages.isEmpty then "" else
+    if answers.isEmpty then "whatever is said, " else "whatever is said before the coin, "
   let passes := (List.range asked.length).map fun number =>
     if asked.length = 1 then "passes" else s!"passes{number + 1}"
   let gives := s!"({name}.gives I _{applied} claim {(tuple names).text})"
@@ -377,11 +379,11 @@ def soundFromCount (text : Text) (one : Protocol) : Option Declaration := do
   let relation (name : String) (type : Ty) : String :=
     implicit [name] s!"{here.beforeArrow type} → Prop"
   return [
-    doc <| s!"**`{name}` from a count of its coins**: where the claim is not valid, whatever is " ++
+    doc <| s!"**`{name}` from a count of its coins**: where the claim is not valid, {whatever}" ++
       if answers.isEmpty then
-        "said, no more than `count` coins pass its checks and give an output claim that holds."
-      else "said before the coin, there are no more than `count` coins after which something " ++
-        "can be said that passes its checks and gives an output claim that holds.",
+        "no more than `count` coins pass its checks and give an output claim that holds."
+      else "there are no more than `count` coins after which something can be said that passes " ++
+        "its checks and gives an output claim that holds.",
     s!"noncomputable def {name}.sound_few{naturals}{implicit ["count"] "Nat"}{
       relation "valid" source.claim}{relation "holds" source.output}",
     s!"    (few : ∀{binder ["claim"] (type source.claim)}{binders event messages}, " ++

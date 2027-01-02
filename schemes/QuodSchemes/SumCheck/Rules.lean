@@ -895,8 +895,8 @@ noncomputable def Pick.sound (i : Nat) {valid : (Fin i → Element I) → Prop}
     (within : Law.Within argument largest) : Pick.Evidence answers i valid holds largest :=
   .ofArgument Pick.plain rfl (Pick.claimType i) (Pick.outputType i) argument within
 
-/-- **`Pick` from a count of its coins**: where the claim is not valid, whatever is said, no more
-than `count` coins pass its checks and give an output claim that holds. -/
+/-- **`Pick` from a count of its coins**: where the claim is not valid, no more than `count` coins
+pass its checks and give an output claim that holds. -/
 noncomputable def Pick.sound_few (i : Nat) {count : Nat} {valid : (Fin i → Element I) → Prop}
     {holds : (Fin (i + 1) → Element I) → Prop}
     (few : ∀ (claim : Fin i → Element I), ¬ valid claim →

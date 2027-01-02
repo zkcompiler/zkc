@@ -320,7 +320,8 @@ def placeOf (at_ : Phrase → String) : String :=
 def ownWords : List String :=
   ["At", "after", "answers", "argument", "author", "behind", "below", "budget", "call", "claim",
     "coin", "count", "covered", "current", "each", "ended", "few", "fields", "gave", "gives",
-    "held", "holds", "kept", "known", "largest", "last", "later", "less", "long", "loop", "made",
+    "held", "holds", "item", "kept", "known", "largest", "last", "later", "less", "long", "loop",
+    "made",
     "member", "message", "next", "out", "outer", "output", "own", "packet", "passed", "passes",
     "prime", "prover", "related", "relation", "result", "rounds", "said", "same", "scope", "starts",
     "state", "stated", "step", "together", "valid", "value", "values", "weaker", "wire", "within",
@@ -365,6 +366,11 @@ def constants : List String :=
     "rfl", "siteOf", "sized_tidy", "sizes_tidy", "some", "stateAt", "trivial", "true", "valuesAt",
     "valuesAt_again", "valuesAt_more", "wire_written"]
 
+/-- Why nothing is printed of a function, a protocol or a record with this name: the names of its
+theorems begin with it, and Mathlib refuses a name with two underscores in a row. -/
+def underscores (name : String) : Option String :=
+  if (name.splitOn "__").length = 1 then none else some "its name has two underscores in a row"
+
 /-- What stands behind the name of a protocol or of a record in the names of what is printed of
 it. -/
 def declaredParts : List String :=
@@ -386,10 +392,11 @@ def isOwn (words : List String) (name : String) : Bool :=
   let word := (name.dropEndWhile Char.isDigit).toString
   word.length ≤ 1 || words.contains word
 
-/-- Names of a text as printed terms have them. One that is a word of theirs, or that is in use, has
-a number behind it. -/
-def renamed (inUse : List String) (names : List String) : List String :=
-  names.foldl (init := []) fun others name => others ++ [unused (others ++ inUse) name]
+/-- Names of a text as printed terms have them. One that is a word of theirs has a prime behind it,
+which no name of a text has. What is there twice has a number behind it. -/
+def renamed (isTaken : String → Bool) (names : List String) : List String :=
+  names.foldl (init := []) fun others name =>
+    others ++ [unused others (if isTaken name then s!"{name}'" else name)]
 
 /-- A function of names whose value is a phrase. A name that the phrase has no use of is a blank.
 Where the phrase is a function at these names, or at some and then the last of these, it is that

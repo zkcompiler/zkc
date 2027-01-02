@@ -384,7 +384,7 @@ def computedValue (one : Taken) (said : Said) (type : Ty) (value : Expression) :
   else
     let made := expression said.here
       (read.map fun (name, type) => .term (unsized (word name) type)) moved
-    ofType (made.sized type).text (said.here.valueType type).text
+    ofType (atBounds type (made.sized type)).text (said.here.valueType type).text
 
 /-- The function that a step calls, at the values that it reads. -/
 def calledValue (said : Said) (made : Function) (static : List Size) (read : List (String × Ty)) :
@@ -443,6 +443,18 @@ end Taken
 /-- The facts of the steps that everyone takes in the protocols of a text. -/
 def Text.stepTheorems (text : Text) : List Declaration :=
   text.protocols.flatMap fun one => one.taken.flatMap (Taken.fact text one)
+
+/-- The text without the protocols of which a theorem has no word, on what they decide or on a step
+that everyone takes, and without those that call one. -/
+def Text.worded (text : Text) : Text :=
+  text.protocols.foldl (init := { text with protocols := [] }) fun before one =>
+    let whole := { before with protocols := before.protocols ++ [one] }
+    let called := one.calls.findSome? fun called =>
+      (before.refused.find? (·.1 = called.name)).map fun _ => s!"it calls `{called.name}`"
+    let said := one.decisionFacts whole ++ one.taken.flatMap (Taken.fact whole one)
+    match called <|> lacking said.flatten with
+    | some reason => before.refuse one.name reason
+    | none => whole
 
 end
 

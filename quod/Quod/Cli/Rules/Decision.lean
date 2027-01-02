@@ -168,7 +168,8 @@ def agreement (calls : List Filler) : List Statement → String
   | .call _ slot sizes arguments :: .branch _ _ _ _ :: rest =>
     let after := agreement calls rest
     let same := match calls.getD slot default with
-      | .function one => s!"({one.said}_value I {found (sizes.length + arguments.length)})"
+      | .function one =>
+        s!"({one.valuedSaid} I {found (sizes.length + arguments.length)})"
       | _ => nothing.text
     s!"demand_eq rfl rfl {same} {if after = "rfl" then after else s!"({after})"}"
   | .call _ slot sizes _ :: rest =>
@@ -202,7 +203,7 @@ def Function.valueTheorem (one : Function) : Declaration :=
     binder [name] (functionType .meant type).text
   leavingOut [.declared, .lawful] ++
   [doc s!"The value of `{one.name}` as typed code is its function.",
-    s!"theorem {one.name}_value{binder one.naturals "Nat"}{String.join typed} :",
+    s!"theorem {one.valued}{binder one.naturals "Nat"}{String.join typed} :",
     s!"    {one.name}.typed.value ({algebra.operations} I.carrier) I.equal {listed one.naturals} {
       (tuple one.parameters).text} = {one.name}{Elements.meant.named one.hidden} {
       " ".intercalate (one.naturals ++ one.parameters)} :=",
@@ -316,6 +317,10 @@ def roundTheorems (one : Protocol) (entries : List (Bool × Ty)) : List Declarat
 
 end Protocol
 
+/-- What is said of the decision of a protocol of a text. -/
+def Protocol.decisionFacts (text : Text) (one : Protocol) : List Declaration :=
+  one.decisionTheorems (one.decisionCalls text) ++ (one.entries.map one.roundTheorems).getD []
+
 /-! ## The two modules -/
 
 namespace Text
@@ -344,8 +349,7 @@ def checking (text : Text) : List Function :=
 
 /-- What the functions are by which the decisions check, and what the decisions give. -/
 def decisionTheorems (text : Text) : List Declaration :=
-  text.checking.map (·.valueTheorem) ++ text.protocols.flatMap fun one =>
-    one.decisionTheorems (one.decisionCalls text) ++ (one.entries.map one.roundTheorems).getD []
+  text.checking.map (·.valueTheorem) ++ text.protocols.flatMap (·.decisionFacts text)
 
 end Text
 

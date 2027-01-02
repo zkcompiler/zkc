@@ -39,11 +39,22 @@ structure Function where
 
 namespace Function
 
-/-- Its name as a term has it, with its marks. The name of a check has a dot in it, and no variable
-has. -/
+/-- A name of it as a term has it. The name of a check has a dot in it, and no variable has. -/
+private def inTerm (name : String) : String :=
+  if name.contains '.' then name else ofText name
+
+/-- Its name as a term has it, with its marks. -/
 def said (one : Function) : String :=
-  let name := if one.name.contains '.' then one.name else ofText one.name
-  (computed one.classes (word name)).text
+  (computed one.classes (word (inTerm one.name))).text
+
+/-- The name of the theorem that says what function its typed code is. A prime stands there for an
+underscore at the end of its own name: Mathlib refuses a name with two in a row. -/
+def valued (one : Function) : String :=
+  if one.name.endsWith "_" then s!"{one.name}value'" else s!"{one.name}_value"
+
+/-- The same as a term has it. -/
+def valuedSaid (one : Function) : String :=
+  inTerm one.valued
 
 /-- The same with each type of the unit that stands in it. -/
 def atTypes (one : Function) (elements : Elements) : String :=

@@ -352,7 +352,7 @@ noncomputable def Evidence.ofNodes {whole : Whole I (Val I.carrier) Unit}
 
 end
 
-/-! ## A round whose last step is its one coin -/
+/-! ## A round with one coin -/
 
 /-- A uniform value has a property with the chance of the values that have it. -/
 theorem drawn_le {α : Type} [SampleableType α] {event : α → Prop} {count : Nat}
