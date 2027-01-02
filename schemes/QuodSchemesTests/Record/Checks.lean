@@ -435,7 +435,7 @@ abbrev Adds (claim : (Fin (2 ^ 1) → Fin 1 → ZMod 17) × ZMod 17 × Unit) (kn
   SumCheck.Author.Table.Related 1 1 claim known
 
 /-- What is given for its soundness: the evidence of the text, which is over every field. -/
-noncomputable def given : Soundness narrow 1 17 1 [1, 1]
+noncomputable def given : Soundness narrow 1 (QuodLibrary.Arithmetic.unitAt 17 1) [1, 1]
     (claim := SumCheckRules.Table.claim 1 1) (witness := SumCheckRules.Table.witness) Adds
     ((1 : Nat) / (17 : Nat)) where
   over := by decide +kernel
@@ -466,12 +466,13 @@ theorem narrow_sound {whole : Instance} {prover : Resolved}
   refine sound_of_record (text := narrow) QuodLibrary.catalogue_line ⟨0, Nat.one_pos⟩
     (by decide +kernel) made given.takes (fun means _ => Classical.choice ?_) valued enough
     given.unrelated small
-  obtain ⟨wide, room, plain, transport, field, all, carries, slot, unit, settings⟩ :=
-    of_overField given.over
+  obtain ⟨wide, takes, plain, transport, use, all, carries, slot, named, numbers⟩ :=
+    of_overUnit given.over
   refine ⟨.of_stage_placed made given.last
-    (placed_units 1 _ 17 1 room all carries slot wide unit settings) ?_ means⟩
+    (placed_units 1 _ _ takes all carries slot wide named numbers) ?_ means⟩
   rw [plain]
-  exact fun together _ => stageSound (given.computes together) (given.proof together)
+  exact fun together _ => stageSound (computes_of_same (carrier_meant together)
+    (given.computes together)) (given.computes together) (given.proof together)
 
 /-- **There the premise of the theorem of completeness fails** (`complete_of_record`): under the
 line's name is another unit than the line's. The two say different things of a number below 251 at

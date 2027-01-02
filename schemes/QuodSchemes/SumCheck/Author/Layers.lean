@@ -17,7 +17,6 @@ two halves where sum-check ends (`left_values`). No interpretation and no descri
 namespace QuodSchemes.SumCheck.Author
 
 open Demonstrandum.Unsized QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (nth)
 open Finset (range)
 
 @[expose] public section

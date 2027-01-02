@@ -22,8 +22,8 @@ The namespace of what is printed is that of the data with `Rules` behind it (`Pl
 that of what is published stands below that of the data (`Place.published`).
 
 This is the one place that says what a printed module imports and opens. The names that stand in
-the terms, which are of the laws of the source and of the unit of arithmetic, are where the terms
-are made.
+the terms, which are of the laws of the source, are where the terms are made, and those of the unit
+that the code is over are in its entry (`Algebra`). The caller of `modulesOf` gives the entry.
 -/
 
 namespace Quod.Cli.Rules
@@ -31,6 +31,8 @@ namespace Quod.Cli.Rules
 open Quod.Datum Quod.Frontend
 
 public section
+
+variable [algebra : Algebra]
 
 /-- A text and where it stands. -/
 structure Place where
@@ -74,13 +76,13 @@ structure Sheet where
 /-! ## What the modules open and speak of -/
 
 private def codeNames (place : Place) : List String :=
-  [s!"Quod.Datum Demonstrandum Demonstrandum.Unsized QuodLibrary.Arithmetic {place.space}"]
+  [s!"Quod.Datum Demonstrandum Demonstrandum.Unsized {algebra.space} {place.space}"]
 
 /-- The names of the laws of code, and those of some more namespaces. -/
 private def lawNames (more : String) (place : Place) : List String :=
   ["Quod.Datum Demonstrandum Demonstrandum.Unsized Demonstrandum.Source QuodLibrary" ++
       s!"{more} {place.space}",
-    "QuodLibrary.Arithmetic hiding meaning"]
+    s!"{algebra.space} hiding meaning"]
 
 private def ruleNames : Place → List String :=
   lawNames " Quod Demonstrandum.Source.Law OracleSpec OracleComp"
@@ -88,62 +90,75 @@ private def ruleNames : Place → List String :=
 private def recordNames : Place → List String :=
   lawNames " QuodSchemes OracleSpec OracleComp"
 
-/-- An interpretation that has the arithmetic, given in the open or not. -/
+/-- The namespace of the primes that have names. -/
+private def primes : String :=
+  s!"{Algebra.primesSpace}"
+
+/-- Any types with the operations of the unit, and where `decided` is set with their equality. -/
+private def anyTypes (decided : Bool) : String :=
+  s!"variable{implicit Algebra.letters "Type"} {Elements.letters.assumptions}{
+    if decided then Elements.decided Algebra.letters else ""}"
+
+/-- An interpretation that has the unit, given in the open or not. -/
 private def meantIn (binder : List String → String → String) : String :=
   s!"variable \{v : Vocabulary} {Assumption.declared.text}{binder ["I"] "Interpretation v"}"
 
-/-- An interpretation at which the elements are a ring. -/
-private def ringed (binder : List String → String → String) : String :=
-  s!"{meantIn binder} {Assumption.ring.text} {Assumption.lawful.text}"
+/-- An interpretation at which the functions of the unit are the operations of its types. -/
+private def lawfulIn (binder : List String → String → String) : String :=
+  s!"{meantIn binder} {Elements.meant.assumptions} {Assumption.lawful.text}"
 
 /-- The same with the answers of its oracles, and with coins that are drawn. -/
 private def drawing : List String :=
-  [ringed implicit,
+  [lawfulIn implicit,
     s!"  (answers : QueryImpl (Asks I) Id) {Assumption.drawn.text}"]
+
+/-- In words, what types the relation of an author is over: of more than one, those whose values the
+relation has. -/
+private def relatedOver : String :=
+  if algebra.types.length = 1 then algebra.words.given
+  else s!"those whose values it has of {algebra.words.given}"
 
 /-! ## The modules -/
 
 /-- The functions of a text, each as typed code and as a function, and of each other declaration why
 it is not printed. -/
 def Text.codes (text : Text) : List Declaration :=
-  let compared := comparing text.functions
   text.functions.flatMap (fun one =>
-      [one.typed text.functions, one.function text.functions compared]) ++
+      [one.typed text.functions, one.function text.functions true]) ++
     text.refused.map fun (name, reason) => [s!"-- `{name}` has no typed code: {reason}."]
 
 /-- The modules of the code of a text. -/
 def codeSheets : List Sheet :=
   [{  name := `Functions
-      libraries := [`Demonstrandum.Semantics.Unsized.Code, `QuodLibrary.Arithmetic.Unsized]
+      libraries := [`Demonstrandum.Semantics.Unsized.Code, Algebra.module]
       beside := [`Datum]
       title := (s!"The functions of {·}, as typed code and as functions")
-      opened := codeNames, variables := ["variable {F : Type} [Ring F]"]
+      opened := codeNames, variables := [anyTypes false]
       print := fun text _ => text.codes },
     { name := `Decisions
       libraries := [`Demonstrandum.Semantics.Unsized.Decision]
       beside := [`Functions]
       title := (s!"What the protocols of {·} decide, as typed code and as functions")
-      opened := codeNames, variables := ["variable {F : Type} [Ring F] [DecidableEq F]"]
+      opened := codeNames, variables := [anyTypes true]
       print := fun text _ => text.decisions },
     { name := `Decided
       libraries := [`Demonstrandum.Source.Unsized.Round]
       beside := [`Decisions]
       title := (s!"The protocols of {·} decide what their functions say")
-      opened := lawNames "", variables := [ringed binder], isExposed := false
+      opened := lawNames "", variables := [lawfulIn binder], isExposed := false
       print := fun text _ => text.decisionTheorems },
     { name := `Steps
       libraries := [`Demonstrandum.Source.Unsized.Computed]
       beside := [`Decided]
       title := (s!"The steps that everyone takes in the protocols of {·}, where they run")
-      opened := lawNames "", variables := [ringed binder], isExposed := false
+      opened := lawNames "", variables := [lawfulIn binder], isExposed := false
       print := fun text _ => text.stepTheorems }]
 
 /-- The modules of the rules of a text. -/
 def ruleSheets : List Sheet :=
   [{  name := `Nodes
       libraries := [`Demonstrandum.Source.Law.Owes.Nothing, `Demonstrandum.Source.Law.Sound.Before,
-        `Demonstrandum.Source.Unsized.Callees, `Demonstrandum.Source.Unsized.Larger,
-        `QuodLibrary.Arithmetic.Unsized]
+        `Demonstrandum.Source.Unsized.Callees, `Demonstrandum.Source.Unsized.Larger, Algebra.module]
       beside := [`Datum]
       title := (s!"The rules at the nodes of the protocols of {·}")
       paragraphs := ["Each protocol is here as one that is called. Of one that calls others are " ++
@@ -164,7 +179,7 @@ def ruleSheets : List Sheet :=
       beside := [`Nodes, `Steps]
       title := (s!"The steps of the roles that speak in the protocols of {·}, where they run")
       paragraphs := ["They say what a role computes of values without their lengths."]
-      opened := ruleNames, variables := [ringed implicit], isExposed := false
+      opened := ruleNames, variables := [lawfulIn implicit], isExposed := false
       print := fun text _ => text.spokenSteps },
     { name := `SpokenRules
       beside := [`SpokenSteps]
@@ -176,11 +191,11 @@ def ruleSheets : List Sheet :=
 /-- The modules of the records of a text. -/
 def recordSheets : List Sheet :=
   [{  name := `Stated
-      libraries := [`Demonstrandum.Statement.Published, `QuodLibrary.Arithmetic.Primes]
+      libraries := [`Demonstrandum.Statement.Published, algebra.primesModule]
       title := (s!"The records of {·} as a reader has them")
       paragraphs := ["Of each are the types of a claim and of a witness, and the bound of its " ++
         "goal of soundness."]
-      opened := fun _ => ["Quod.Datum Demonstrandum QuodLibrary.Arithmetic"]
+      opened := fun _ => [s!"Quod.Datum Demonstrandum {primes}"]
       print := fun text schemes => text.records schemes Recorded.stated },
     { name := `Records
       libraries := [`QuodSchemes.Record.OverLine.Soundness]
@@ -188,7 +203,7 @@ def recordSheets : List Sheet :=
       title := (s!"What is asked for the soundness of the records of {·}")
       paragraphs := ["Of each is what its relation says of typed values, and what an author " ++
         "gives for its goal of soundness."]
-      opened := recordNames, variables := [ringed binder]
+      opened := recordNames, variables := [lawfulIn binder]
       print := fun text schemes => text.related schemes ++ text.records schemes Recorded.sound },
     { name := `SpokenRecords
       libraries := [`QuodSchemes.Record.OverLine.Completeness]
@@ -198,20 +213,20 @@ def recordSheets : List Sheet :=
       opened := recordNames
       print := fun text schemes => text.records schemes Recorded.complete },
     { name := `Published
-      libraries := [`Demonstrandum.Statement.Published.Goal, `Mathlib.Algebra.Field.ZMod,
-        `QuodLibrary.Provers, `QuodSchemes.Record.OverLine.Covers]
+      libraries := `Demonstrandum.Statement.Published.Goal :: algebra.instances ++
+        [`QuodLibrary.Provers, `QuodSchemes.Record.OverLine.Covers]
       beside := [`Author.Relations, `Datum, `Stated], hidden := [`Author.Given, `SpokenRecords]
       title := (s!"What is published of the records of {·}")
       paragraphs := ["The goals of soundness and of completeness that the text states, each of " ++
           "the instance that its record makes at sizes: in a reader's words, and as the goal of " ++
           "the text.",
-        "An author gives of each record `R` the relation in a reader's words, over any field " ++
-          "`F`, as `Author.R.Related` (the module `Author.Relations`), and with it " ++
-          "`Author.R.soundness` and `Author.R.completeness`, of the types `R.Soundness` and " ++
+        s!"An author gives of each record `R` the relation in a reader's words, over {
+          relatedOver}, as `Author.R.Related` (the module `Author.Relations`), and with " ++
+          "it `Author.R.soundness` and `Author.R.completeness`, of the types `R.Soundness` and " ++
           "`R.Completeness` (the module `Author.Given`)."]
       space := Place.published
       opened := fun place => [s!"Quod.Datum Demonstrandum QuodLibrary QuodSchemes {place.rules}",
-        "QuodLibrary.Arithmetic hiding meaning"]
+        s!"{primes} hiding meaning"]
       isExposed := false
       print := fun text schemes => text.records schemes Recorded.published }]
 
@@ -238,9 +253,9 @@ def Sheet.lines (sheet : Sheet) (place : Place) (declarations : List Declaration
     ["-/", "", s!"namespace {space}", ""] ++
     part ((sheet.opened place).flatMap fun names => filled s!"open {names}") ++
     [if sheet.isExposed then "@[expose] public section" else "public section", ""] ++
-    part sheet.variables ++
+    part (sheet.variables.flatMap (balanced Algebra.joining)) ++
     declarations.flatMap (fun lines =>
-      part ((plainly (place.rules.getString!) lines).flatMap balanced)) ++
+      part ((plainly (place.rules.getString!) lines).flatMap (balanced Algebra.joining))) ++
     ["end", "", s!"end {space}"]
 
 /-- What a declaration says in the place of one that is not printed. -/
@@ -257,7 +272,7 @@ def Sheet.printed (sheet : Sheet) (place : Place) (text : Text) (schemes : List 
 
 /-- **The modules that are printed of a text.** -/
 def modulesOf (made : Frontend.Module) (place : Place) : List Printed :=
-  let text := readText made
+  let text := (readText made).lettered.voiced
   let sheets := codeSheets ++ ruleSheets ++ if made.schemes.isEmpty then [] else recordSheets
   sheets.map (·.printed place text made.schemes)
 

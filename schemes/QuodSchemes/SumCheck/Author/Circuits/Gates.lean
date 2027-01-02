@@ -18,7 +18,6 @@ true values pass at every coin (`honest_values`). No interpretation and no descr
 namespace QuodSchemes.SumCheck.Author.Circuits
 
 open Demonstrandum.Unsized QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (nth)
 open Finset (range)
 
 @[expose] public section

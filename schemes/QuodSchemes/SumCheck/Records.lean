@@ -77,15 +77,16 @@ structure Table.Says (modulus : Nat) [Fact modulus.Prime] (d n : Nat)
   same : ∀ (claim : (Fin (2 ^ n) → Fin d → ZMod modulus) × ZMod modulus × Unit) (known : Unit),
       Adds (F := ZMod modulus) d n (nth fun j => nth (claim.1 j), claim.2.1, ()) () = true ↔
         relation claim known
-  /-- The field of the text is that of these residues. -/
-  over : OverLine.overField Table.scheme 64 modulus 32 = true := by decide +kernel
+  /-- The text uses the unit at these numbers. -/
+  over : OverLine.overUnit Table.scheme 64 (Arithmetic.unitAt modulus 32) = true :=
+      by decide +kernel
 
 /-- The record `Table` with the relation of an author. -/
-def Table.overField {modulus : Nat} [prime : Fact modulus.Prime] {d n : Nat}
+def Table.overUnit {modulus : Nat} [prime : Fact modulus.Prime] {d n : Nat}
     {relation : (Fin (2 ^ n) → Fin d → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     (author : Table.Says modulus d n relation) :
-    OverLine.OverField Table.scheme 64 modulus 32 [d, n] (claim := Table.claim d n)
-        (witness := Table.witness) relation where
+    OverLine.OverUnit Table.scheme 64 (Arithmetic.unitAt modulus 32) [d, n]
+        (claim := Table.claim d n) (witness := Table.witness) relation where
   over := author.over
   takes := (OverLine.parametersAt_tidy _ _).trans rfl
   described := Sum.linked
@@ -113,9 +114,9 @@ noncomputable def Table.Soundness.given {modulus : Nat} [prime : Fact modulus.Pr
     {relation : (Fin (2 ^ n) → Fin d → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     {count : Nat}
     (author : Table.Soundness modulus d n relation count) :
-    OverLine.Soundness Table.scheme 64 modulus 32 [d, n] (claim := Table.claim d n)
-        (witness := Table.witness) relation (count / modulus) where
-  toOverField := Table.overField author.toSays
+    OverLine.Soundness Table.scheme 64 (Arithmetic.unitAt modulus 32) [d, n]
+        (claim := Table.claim d n) (witness := Table.witness) relation (count / modulus) where
+  toOverUnit := Table.overUnit author.toSays
   output := .tuple []
   proof together _ _ := ((author.proof (OverLine.noAnswers together)).change
       (fun stated related => ⟨(), (author.same stated ()).mp related⟩) fun _ held => held).mono
@@ -141,14 +142,14 @@ structure Tree.Says (modulus : Nat) [Fact modulus.Prime] (n : Nat)
   same : ∀ (claim : (Fin (2 ^ n) → ZMod modulus) × ZMod modulus × Unit) (known : Unit),
       Multiplies (F := ZMod modulus) n (nth claim.1, claim.2.1, ()) () = true ↔
         relation claim known
-  /-- The field of the text is that of these residues. -/
-  over : OverLine.overField Tree.scheme 64 modulus 32 = true := by decide +kernel
+  /-- The text uses the unit at these numbers. -/
+  over : OverLine.overUnit Tree.scheme 64 (Arithmetic.unitAt modulus 32) = true := by decide +kernel
 
 /-- The record `Tree` with the relation of an author. -/
-def Tree.overField {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
+def Tree.overUnit {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
     {relation : (Fin (2 ^ n) → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     (author : Tree.Says modulus n relation) :
-    OverLine.OverField Tree.scheme 64 modulus 32 [n] (claim := Tree.claim n)
+    OverLine.OverUnit Tree.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Tree.claim n)
         (witness := Tree.witness) relation where
   over := author.over
   takes := (OverLine.parametersAt_tidy _ _).trans rfl
@@ -177,9 +178,9 @@ noncomputable def Tree.Soundness.given {modulus : Nat} [prime : Fact modulus.Pri
     {relation : (Fin (2 ^ n) → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     {count : Nat}
     (author : Tree.Soundness modulus n relation count) :
-    OverLine.Soundness Tree.scheme 64 modulus 32 [n] (claim := Tree.claim n)
+    OverLine.Soundness Tree.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Tree.claim n)
         (witness := Tree.witness) relation (count / modulus) where
-  toOverField := Tree.overField author.toSays
+  toOverUnit := Tree.overUnit author.toSays
   output := .tuple []
   proof together _ _ := ((author.proof (OverLine.noAnswers together)).change
       (fun stated related => ⟨(), (author.same stated ()).mp related⟩) fun _ held => held).mono
@@ -214,17 +215,18 @@ structure CircuitAt.Says (modulus : Nat) [Fact modulus.Prime] (w n : Nat)
           (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
           (claim.1 j k).2.2.1, ()), nth claim.2.1, nth claim.2.2.1, claim.2.2.2.1, ()) () = true ↔
         relation claim known
-  /-- The field of the text is that of these residues. -/
-  over : OverLine.overField CircuitAt.scheme 64 modulus 32 = true := by decide +kernel
+  /-- The text uses the unit at these numbers. -/
+  over : OverLine.overUnit CircuitAt.scheme 64 (Arithmetic.unitAt modulus 32) = true :=
+      by decide +kernel
 
 /-- The record `CircuitAt` with the relation of an author. -/
-def CircuitAt.overField {modulus : Nat} [prime : Fact modulus.Prime] {w n : Nat}
+def CircuitAt.overUnit {modulus : Nat} [prime : Fact modulus.Prime] {w n : Nat}
     {relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
         (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin w → ZMod modulus) ×
         ZMod modulus × Unit → Unit → Prop}
     (author : CircuitAt.Says modulus w n relation) :
-    OverLine.OverField CircuitAt.scheme 64 modulus 32 [w, n] (claim := CircuitAt.claim w n)
-        (witness := CircuitAt.witness) relation where
+    OverLine.OverUnit CircuitAt.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := CircuitAt.claim w n) (witness := CircuitAt.witness) relation where
   over := author.over
   takes := (OverLine.parametersAt_tidy _ _).trans rfl
   described := OutputAt.linked
@@ -258,9 +260,10 @@ noncomputable def CircuitAt.Soundness.given {modulus : Nat} [prime : Fact modulu
         ZMod modulus × Unit → Unit → Prop}
     {count : Nat}
     (author : CircuitAt.Soundness modulus w n relation count) :
-    OverLine.Soundness CircuitAt.scheme 64 modulus 32 [w, n] (claim := CircuitAt.claim w n)
-        (witness := CircuitAt.witness) relation (count / modulus) where
-  toOverField := CircuitAt.overField author.toSays
+    OverLine.Soundness CircuitAt.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := CircuitAt.claim w n) (witness := CircuitAt.witness) relation (count / modulus)
+        where
+  toOverUnit := CircuitAt.overUnit author.toSays
   output := .tuple []
   proof together _ _ := ((author.proof (OverLine.noAnswers together)).change
       (fun stated related => ⟨(), (author.same stated ()).mp related⟩) fun _ held => held).mono
@@ -295,17 +298,18 @@ structure Circuit.Says (modulus : Nat) [Fact modulus.Prime] (w n : Nat)
           (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
           (claim.1 j k).2.2.1, ()), nth claim.2.1, nth claim.2.2.1, ()) () = true ↔
         relation claim known
-  /-- The field of the text is that of these residues. -/
-  over : OverLine.overField Circuit.scheme 64 modulus 32 = true := by decide +kernel
+  /-- The text uses the unit at these numbers. -/
+  over : OverLine.overUnit Circuit.scheme 64 (Arithmetic.unitAt modulus 32) = true :=
+      by decide +kernel
 
 /-- The record `Circuit` with the relation of an author. -/
-def Circuit.overField {modulus : Nat} [prime : Fact modulus.Prime] {w n : Nat}
+def Circuit.overUnit {modulus : Nat} [prime : Fact modulus.Prime] {w n : Nat}
     {relation : (Fin n → Fin (2 ^ w) → ZMod modulus × (Fin w → ZMod modulus) ×
         (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin (2 ^ w) → ZMod modulus)
         × Unit → Unit → Prop}
     (author : Circuit.Says modulus w n relation) :
-    OverLine.OverField Circuit.scheme 64 modulus 32 [w, n] (claim := Circuit.claim w n)
-        (witness := Circuit.witness) relation where
+    OverLine.OverUnit Circuit.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := Circuit.claim w n) (witness := Circuit.witness) relation where
   over := author.over
   takes := (OverLine.parametersAt_tidy _ _).trans rfl
   described := Output.linked
@@ -338,9 +342,9 @@ noncomputable def Circuit.Soundness.given {modulus : Nat} [prime : Fact modulus.
         × Unit → Unit → Prop}
     {count : Nat}
     (author : Circuit.Soundness modulus w n relation count) :
-    OverLine.Soundness Circuit.scheme 64 modulus 32 [w, n] (claim := Circuit.claim w n)
-        (witness := Circuit.witness) relation (count / modulus) where
-  toOverField := Circuit.overField author.toSays
+    OverLine.Soundness Circuit.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := Circuit.claim w n) (witness := Circuit.witness) relation (count / modulus) where
+  toOverUnit := Circuit.overUnit author.toSays
   output := .tuple []
   proof together _ _ := ((author.proof (OverLine.noAnswers together)).change
       (fun stated related => ⟨(), (author.same stated ()).mp related⟩) fun _ held => held).mono

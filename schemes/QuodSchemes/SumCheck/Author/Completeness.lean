@@ -15,8 +15,7 @@ layers that its prover computes (`layers_eq`), of a circuit by the values below 
 namespace QuodSchemes.SumCheck.Author
 
 open QuodSchemes.SumCheckRules
-open Demonstrandum.Unsized (listed)
-open QuodLibrary.Arithmetic (nth)
+open Demonstrandum.Unsized (listed nth)
 
 public section
 

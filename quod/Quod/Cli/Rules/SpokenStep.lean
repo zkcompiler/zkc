@@ -20,6 +20,8 @@ open Quod.Datum Quod.Printer
 
 public section
 
+variable [algebra : Algebra]
+
 /-! ## Values where roles speak -/
 
 /-- Whether the values of a type are the same with their lengths and without them. -/
@@ -84,7 +86,7 @@ namespace Read
 
 def binder (here : Here) (one : Read) : String :=
   Rules.binder [one.name]
-    (if one.free then functionType elementsOfI one.type else here.valueType one.type).text
+    (if one.free then functionType .meant one.type else here.valueType one.type).text
 
 /-- It at the lengths of its type. -/
 def sized (one : Read) : Phrase :=
@@ -104,7 +106,7 @@ def sizedAll (reads : List Read) : String :=
 def unsizedAll (reads : List Read) : String :=
   (tuple (reads.map fun one =>
     if one.free || plain one.type then one.unsized.text
-    else (ascribed one.unsized (functionType elementsOfI one.type).text).text)).text
+    else (ascribed one.unsized (functionType .meant one.type).text).text)).text
 
 /-- The values that are read, where they stand, and how the code reads each. -/
 def readAs (positions : List Nat) (reads : List Read) : String :=
@@ -113,10 +115,12 @@ def readAs (positions : List Nat) (reads : List Read) : String :=
 
 /-! ## Steps -/
 
-/-- A function of the text over the elements here. Over the elements of a ring by the name `F` Lean
-finds that from its arguments. -/
-def Here.function (here : Here) (name : String) : String :=
-  if here.elements.text = "F" then name else s!"{name} (F := {here.elements.text})"
+/-- A function of the text over the types here. Lean finds letters from its arguments, but for one
+that stands in none. -/
+def Here.function (here : Here) (one : Function) : String :=
+  match here.elements with
+  | .letters => one.applied .letters
+  | elements => one.atTypes elements
 
 /-- A step that everyone or a role that speaks takes: its place, the names of the naturals there and
 what is in scope before it. -/
@@ -173,7 +177,7 @@ def said (one : SpokenStep) : Said :=
 def called (one : SpokenStep) (slot : Nat) (static : List Size) : Phrase :=
   match one.protocol.function one.text slot with
   | none => nothing
-  | some made => apply (one.here.function made.name)
+  | some made => apply (one.here.function made)
       (static.map one.here.size ++ one.values.map (·.unsized.phrase))
 
 /-- What the step gives. -/
@@ -181,12 +185,15 @@ def gives (one : SpokenStep) : Voiced :=
   let own := if one.isOwn then "own" else "value"
   match one.action with
   | some (.compute type value) =>
-    let made (known : Voiced → Known) : Known := expression one.here (one.scope.map known) value
-    if !one.isStructure then { type, known := made (·.unsized), free := true, title := own }
-    else if one.values.all (·.direct) then
-      { type, known := made (·.unsized), free := true, title := "value" }
+    let made := expression one.here (one.scope.map (·.unsized)) value
+    if !one.isStructure then { type, known := made, free := true, title := own }
+    else if one.values.all (·.direct) then { type, known := made, free := true, title := "value" }
     else
-      let known := made fun value => .term value.sized
+      let atLengths (value : Voiced) : Phrase :=
+        if value.direct && !plain value.type then
+          ascribed value.sized (one.here.valueType value.type).text
+        else value.sized
+      let known := structured one.here (one.scope.map (.term <| atLengths ·)) type value
       if one.isOwn then { type, known := .ofSized known.phrase type, free := true, title := own }
       else { type, known, free := false, title := "value" }
   | some (.call type slot static _) =>
@@ -204,7 +211,7 @@ def term (one : SpokenStep) : String :=
     | some _ => (if one.isStructure then value.sized else value.known.phrase).argument
     | none =>
       if shared || one.isStructure || !value.free || plain value.type then "_"
-      else (ascribed value.known.phrase (functionType elementsOfI value.type).text).argument
+      else (ascribed value.known.phrase (functionType .meant value.type).text).argument
   let title := s!"{one.protocol.name}.{if shared then "step" else "known"}{
     "_".intercalate (one.path.map toString)}"
   " ".intercalate ([title] ++ (if shared then ["I"] else []) ++ (if told then ["_"] else []) ++
@@ -220,14 +227,25 @@ def reads (one : SpokenStep) (sized : Bool) : List Read :=
 /-- Whether a role makes something of what everyone holds, by putting values together or taking one
 apart. The fact says that without its lengths. -/
 def isLoosened (one : SpokenStep) (type : Ty) : Bool :=
-  one.isOwn && !plain type && one.values.any (!·.free)
+  one.isOwn && !plain type && one.values.any (!·.direct)
+
+/-- What a step gives that puts values together or takes one apart, where its fact reads them at
+their lengths. The fact says the type of it, so a list does not. -/
+def structureValue (one : SpokenStep) (type : Ty) (value : Expression) : Phrase :=
+  let given := expression one.said.here ((one.reads true).map fun one => .term (word one.name))
+    (alone one.positions value)
+  match value with
+  | .sequence (_ :: _ :: _) => given.sized type
+  | _ => given.phrase
 
 /-- The assumptions that the fact has no use of. -/
 def unread (one : SpokenStep) : List Assumption :=
   match one.action with
-  | some (.compute type _) =>
-    if !one.isStructure then [] else if one.isLoosened type then [.declared, .lawful]
-    else [.declared, .ring, .lawful]
+  | some (.compute type value) =>
+    if !one.isStructure then [] else if one.isLoosened type then
+      -- What stands past the end of a sequence is the zero of each type.
+      .declared :: Assumption.classedBut (Algebra.classesOfZero algebra.letters) ++ [.lawful]
+    else Assumption.ofMeaning (one.structureValue type value).text
   | _ => []
 
 /-- The fact of a step that puts values together or takes one apart, at their lengths: what it
@@ -235,14 +253,9 @@ states and the proof. -/
 def structureFact (one : SpokenStep) (action : Action) (type : Ty) (value : Expression)
     (proof : String) : List String × String :=
   let said := one.said
-  let reads := one.reads true
-  let given := expression said.here (reads.map fun one => .term (word one.name))
-    (alone one.positions value)
-  let result := match value with
-    | .sequence (_ :: _ :: _) => given.sized type
-    | _ => given.phrase
+  let result := one.structureValue type value
   if one.isLoosened type then
-    let result := ofType (unsized result type).text (functionType elementsOfI type).text
+    let result := ofType (unsized result type).text (functionType .meant type).text
     (said.actionMeans one.protocol action type (sized result type).argument,
       s!"loosened (past I) (shape := {(shape type).text}) (type := {
         (said.inside.ground type).text}) {(fits type).argument} ({proof})")
@@ -267,7 +280,7 @@ def fact (one : SpokenStep) : Declaration :=
       statement ++ said.provedOf positions (reads.map (·.name)) proof
   let reads := one.reads false
   let value (made : Function) (static : List Size) : Phrase :=
-    apply s!"{made.said} (F := Element I)" (static.map said.here.size ++ reads.map (·.unsized))
+    apply (made.atTypes .meant) (static.map said.here.size ++ reads.map (·.unsized))
   match one.step with
   | .shared action | .own _ action =>
     match action with

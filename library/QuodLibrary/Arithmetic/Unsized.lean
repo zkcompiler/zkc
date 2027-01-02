@@ -94,25 +94,14 @@ theorem OfRing.of_laws [Declared v] [Ring (Element I)]
       .ok (.primitive key% "field" (natural : Element I))) : OfRing I where
   agree := by
     refine ⟨?_, ?_, ?_, ?_, trivial⟩
-    · rintro (_ | _) _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
-      · exact .inl ⟨_, add _ _, rfl⟩
-      · exact .inr (apply_sized I (declared rfl) rfl _ _ _)
-    · rintro (_ | _) _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
-      · exact .inl ⟨_, sub _ _, rfl⟩
-      · exact .inr (apply_sized I (declared rfl) rfl _ _ _)
-    · rintro (_ | _) _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
-      · exact .inl ⟨_, mul _ _, rfl⟩
-      · exact .inr (apply_sized I (declared rfl) rfl _ _ _)
-    · rintro (_ | _) _ _ ⟨_, _, rfl, rfl, rfl⟩
-      · exact .inl ⟨_, of _, rfl⟩
-      · exact .inr (apply_sized I (declared rfl) rfl _ _ _)
-
-/-- An outcome that is one value or a fault, and that is no error, is the value. -/
-private theorem ok_of_right {α : Type} {known : α} {outcome : Except Ending α}
-    (right : Right (· = known) outcome) (none : ∀ which, outcome ≠ .error which) :
-    outcome = .ok known :=
-  have ⟨_, gives, same⟩ := right.resolve_right (none _)
-  gives.trans (congrArg _ same)
+    · rintro sizes _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
+      exact right_of_apply I (declared rfl) rfl (add _ _) sizes
+    · rintro sizes _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
+      exact right_of_apply I (declared rfl) rfl (sub _ _) sizes
+    · rintro sizes _ _ ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩
+      exact right_of_apply I (declared rfl) rfl (mul _ _) sizes
+    · rintro sizes _ _ ⟨_, _, rfl, rfl, rfl⟩
+      exact right_of_apply I (declared rfl) rfl (of _) sizes
 
 /-- **Where the arithmetic is declared, `OfRing` says the four equations** of `OfRing.of_laws`. So
 an interpretation with both has the functions of the ring at these keys, and no others. -/
@@ -125,25 +114,16 @@ theorem OfRing.laws [Declared v] [Ring (Element I)] [OfRing I] :
       [.primitive _ left, .primitive _ right] = .ok (.primitive _ (left * right))) ∧
     ∀ natural : Nat, I.apply key% "field.of" ⟨[], []⟩ [.nat natural] =
       .ok (.primitive key% "field" (natural : Element I)) := by
-  have here (key : Key) {declaration : FunctionDecl}
-      (own : vocabulary.functionInScope? key = some declaration) := declared (v := v) own
-  have sum := here key% "field.add" rfl
-  have difference := here key% "field.sub" rfl
-  have product := here key% "field.mul" rfl
-  have element := here key% "field.of" rfl
   obtain ⟨add, sub, mul, of, -⟩ := OfRing.agree (I := I)
   exact ⟨
-    fun left right => ok_of_right (add [] _ (left, right, ())
-      ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩)
-        (apply_returns I sum rfl ⟨[], []⟩ rfl rfl (left, right, ())),
-    fun left right => ok_of_right (sub [] _ (left, right, ())
-      ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩)
-        (apply_returns I difference rfl ⟨[], []⟩ rfl rfl (left, right, ())),
-    fun left right => ok_of_right (mul [] _ (left, right, ())
-      ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩)
-        (apply_returns I product rfl ⟨[], []⟩ rfl rfl (left, right, ())),
-    fun natural => ok_of_right (of [] _ (natural, ()) ⟨_, _, rfl, rfl, rfl⟩)
-      (apply_returns I element rfl ⟨[], []⟩ rfl rfl (natural, ()))⟩
+    fun left right => apply_of_right I (declared (key := key% "field.add") rfl) rfl rfl rfl
+      (left, right, ()) (add [] _ (left, right, ()) ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩),
+    fun left right => apply_of_right I (declared (key := key% "field.sub") rfl) rfl rfl rfl
+      (left, right, ()) (sub [] _ (left, right, ()) ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩),
+    fun left right => apply_of_right I (declared (key := key% "field.mul") rfl) rfl rfl rfl
+      (left, right, ()) (mul [] _ (left, right, ()) ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩),
+    fun natural => apply_of_right I (declared (key := key% "field.of") rfl) rfl rfl rfl
+      (natural, ()) (of [] _ (natural, ()) ⟨_, _, rfl, rfl, rfl⟩)⟩
 
 /-- **What a definition over the arithmetic means**, at every size: the function that its typed code
 is, of what it reads of its arguments. Two things are asked of the definition, and both are closed:
@@ -184,10 +164,6 @@ end Alone
 /-- Over a field they are those of the field. -/
 instance (F : Type) [Field F] [DecidableEq F] (inverses : Inverses F) (presented : Presented F) :
     Field (Element (interpretation F inverses presented)) := inferInstanceAs (Field F)
-
-/-- The items of a sequence, and zero past its end. -/
-def nth {α : Type} [Zero α] {count : Nat} (items : Fin count → α) (place : Nat) : α :=
-  if below : place < count then items ⟨place, below⟩ else 0
 
 end
 

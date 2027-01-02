@@ -22,10 +22,12 @@ import QuodLibrary.PrimeGroup.Format
 import QuodLibrary.PrimeGroup.Module
 import QuodLibrary.PrimeGroup.Spec
 import QuodLibrary.PrimeGroup.Unit
+import QuodLibrary.PrimeGroup.Unsized
 import QuodLibrary.Catalogue
 import QuodLibrary.Catalogue.Datum
 import QuodLibrary.Catalogue.Line
 import QuodLibrary.Catalogue.Placed
+import QuodLibrary.Catalogue.UnitAt
 import QuodLibrary.Clear.Datum
 import QuodLibrary.Clear.Law
 import QuodLibrary.Clear.Prover.Datum

@@ -3,6 +3,7 @@ module
 public import Demonstrandum.Source.Law.Inside.Linked
 public import Demonstrandum.Source.Speaks
 public import Demonstrandum.Source.Unsized.Callees
+public import Demonstrandum.Source.Unsized.Speaking.Drawn
 import Demonstrandum.Source.Law.Whole.Called
 
 /-!
@@ -331,14 +332,12 @@ theorem placeAction_bench (place : LocalPlace I) (bench : Bench I) (indices : Li
 /-! ## What a group is owed at nodes -/
 
 /-- **A group that speaks and what it is heard by**: a place at which it runs, the site of the
-public verifiers with the protocols that are called there, which roles are in the group, and what
-answers the operations of the group's own. -/
+public verifiers with the protocols that are called there, and which roles are in the group. -/
 structure Talk (I : Interpretation v) where
   place : LocalPlace I
   site : Site I (Val I.carrier) (Val I.carrier) Unit
   children : Children I (Val I.carrier) Unit
   has : Nat → Bool
-  answer : QueryImpl (signature I) (OptionT ProbComp)
   environment : place.environment = site.bench.environment
   naturals : place.naturals = site.bench.naturals
 
@@ -346,14 +345,14 @@ section
 
 variable [∀ type, SampleableType (CoinOf I type)]
 
-/-- **A run of steps passes a hearing**, at any tape and with no error: the hearing ends with its
-checks held, the two sides stand at values that are as asked after, and the run gives what the group
-holds of them and what the hearing has of the wire. -/
+/-- **A run of steps passes a hearing**, with its samples drawn and with no error: the hearing ends
+with its checks held, the two sides stand at values that are as asked after, and the run gives what
+the group holds of them and what the hearing has of the wire. -/
 def Talk.Passes (talk : Talk I)
     (hearing : Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) (Told I Unit)) (indices : List Nat)
     (steps : List Local) (held : List (Val I.carrier)) (last readerLast : GroupLevels)
     (after : List (Val I.carrier) → Prop) : Prop :=
-  FailsAtMost talk.answer uniformly hearing
+  FailsAtMost (drawn I) uniformly hearing
     (simulateQ (classify I) (Local.runs talk.place steps indices held))
     (fun told out => told.holds ∧ ∃ final, after final ∧
       Stands last readerLast final told.scope.1 ∧ out = (valuesOf last.levels final, told.wire)) 0
@@ -667,7 +666,7 @@ theorem Talk.Speaks.loop {size : Size} {carried : List Carried} {over : List Nat
       valuesOf (levelsFrom reader.depth readerMarks) claim.2.1 =
         valuesOf (levelsFrom reader.depth readerMarks) current ∧
       held = valuesOf (levelsFrom names.depth marks) current
-  have rounds := speaks_loop (answer := talk.answer) (source := uniformly) talk.place
+  have rounds := speaks_loop (answer := drawn I) (source := uniformly) talk.place
     indices (valuesOf names.levels joint) size shown read body results count
     (roundPart bodyOf over) roundNext roundFields (roundKeep scope nextOf)
     (fun scope => ((valuesAt scope.1 (carried.map (·.initial))).getD [], scope.2)) scope holds _ _
@@ -741,7 +740,7 @@ theorem Talk.Speaks.invoke {protocol : Nat} {naturals : List Size} {players : Li
     (addressed : players.mapM (talk.place.addresses[·]?) = some addresses)
     (claims : joint[claimAt]? = some claim)
     (names : namedBy (.tuple []) talk.has players witnesses joint = named)
-    (passes : FailsAtMost talk.answer uniformly (child.hearing (claim, ()))
+    (passes : FailsAtMost (drawn I) uniformly (child.hearing (claim, ()))
       (simulateQ (classify I) (filler (given ++ addresses) (claim :: named)))
       (fun packet mine => (∃ result, child.accepts (claim, ()) packet result) ∧
         ∃ kept, mine = .tuple [wireOf packet.1, outputOf packet.1, .tuple kept] ∧
@@ -770,7 +769,7 @@ theorem Talk.Speaks.invoke {protocol : Nat} {naturals : List Size} {players : Li
             ∃ output, child.accepts (claim, ()) packet output, [wireOf packet.1]⟩ := by
     unfold meaning
     simp only [sizes, found, Whole.called, stands.same readerClaimed, claims]
-  have called := speaks_call (answer := talk.answer) (source := uniformly) talk.place indices
+  have called := speaks_call (answer := drawn I) (source := uniformly) talk.place indices
     (valuesOf names.levels joint) protocol naturals players here chosen (players.map talk.has)
     output transcript _ filler given addresses _ (child.hearing (claim, ()))
     (fun packet fields returned kept => (∃ result, child.accepts (claim, ()) packet result) ∧

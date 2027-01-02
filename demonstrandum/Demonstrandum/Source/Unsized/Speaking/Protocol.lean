@@ -10,9 +10,9 @@ import Demonstrandum.Source.Law.Whole.Transfer
 # A protocol that speaks
 
 `Speaking`: the speaking roles of an exported protocol, at a claim and a witness of each, pass
-its interaction with no error, whatever answers the operations of their own and wherever their
-addresses are. It returns the packet of the public verifiers' run, which the decision accepts, and
-of the output and of the results holds what an author states.
+its interaction with no error, with the samples of their own drawn and wherever their addresses are.
+It returns the packet of the public verifiers' run, which the decision accepts, and of the output
+and of the results holds what an author states.
 
 `Talk.Speaks.speaking`: what a caller takes of it at a node that calls the protocol.
 `Speaking.of_nodes`: it follows from what the group is owed at the nodes of the layout.
@@ -29,15 +29,15 @@ open Demonstrandum.Source.Round (speakers speakingRoles speaking_records runsAt_
 variable {v : Vocabulary} {I : Interpretation v} [∀ type, SampleableType (CoinOf I type)]
 
 /-- **The speaking roles of an exported protocol pass its interaction** at a claim and a witness of
-each, with no error: whatever answers the operations of their own, and at the addresses that a
-caller gives. What they return is the wire that the public verifiers have, the output that the
-decision gives, and a result of each role, of which `good` holds. -/
+each, with no error: with their samples drawn, and at the addresses that a caller gives. What they
+return is the wire that the public verifiers have, the output that the decision gives, and a result
+of each role, of which `good` holds. -/
 structure Speaking (answers : QueryImpl (Asks I) Id) (exported : Exported v) (sizes : List Nat)
     (claim : Val I.carrier) (witnesses : List (Val I.carrier))
     (good : Val I.carrier → List (Val I.carrier) → Prop) : Prop where
-  passes : ∀ (answer : QueryImpl (signature I) (OptionT ProbComp)) (addresses : List Nat),
+  passes : ∀ addresses : List Nat,
     addresses.length = exported.description.source.signature.roles.length →
-    FailsAtMost answer uniformly
+    FailsAtMost (drawn I) uniformly
       ((exported.detailed I (decode I.carrier) answers sizes).hearing claim)
       (simulateQ (classify I) (exported.description.run I (speakers exported.description)
         (sizes ++ addresses) (claim :: witnesses)))
@@ -55,7 +55,7 @@ theorem Speaking.mono {answers : QueryImpl (Asks I) Id} {exported : Exported v} 
     (spoken : Speaking answers exported sizes claim witnesses good)
     (weaker : ∀ output results, good output results → better output results) :
     Speaking answers exported sizes claim witnesses better where
-  passes answer addresses long := (spoken.passes answer addresses long).mono (by
+  passes addresses long := (spoken.passes addresses long).mono (by
     rintro - packet mine - ⟨accepted, results, same, wide, known⟩
     exact ⟨accepted, results, same, wide, weaker _ _ known⟩) le_rfl
 
@@ -65,13 +65,12 @@ theorem Speaking.mono {answers : QueryImpl (Asks I) Id} {exported : Exported v} 
 what they are heard by: the site of its public verifiers, with the interactions of the protocols
 that it calls. -/
 def talkOf (answers : QueryImpl (Asks I) Id) (root : ResolvedDescription)
-    (callees : List (Exported v × List Nat)) (answer : QueryImpl (signature I) (OptionT ProbComp))
-    (sizes addresses : List Nat) (counted : sizes.length = naturalsOf root) : Talk I where
+    (callees : List (Exported v × List Nat)) (sizes addresses : List Nat)
+    (counted : sizes.length = naturalsOf root) : Talk I where
   place := placeOf I root (speakers root) (sizes ++ addresses)
   site := siteOf I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) root sizes
   children := childrenOf (decode I.carrier) (fixedAnswers (Val I.carrier) answers) callees
   has := (speakers root).contains
-  answer := answer
   environment := (place_bench counted _ _).1
   naturals := (place_bench counted _ _).2
 
@@ -98,8 +97,8 @@ theorem addresses_found (addresses : List Nat) : ∀ players : List Nat,
       congrArg (· + 1) long⟩
 
 variable {answers : QueryImpl (Asks I) Id} {root : ResolvedDescription}
-  {callees : List (Exported v × List Nat)} {answer : QueryImpl (signature I) (OptionT ProbComp)}
-  {sizes addresses : List Nat} {counted : sizes.length = naturalsOf root} {indices : List Nat}
+  {callees : List (Exported v × List Nat)} {sizes addresses : List Nat}
+  {counted : sizes.length = naturalsOf root} {indices : List Nat}
   {node : LayoutNode} {rest : List LayoutNode} {joint : List (Val I.carrier)}
   {after : List (Val I.carrier) → Prop} {binds : List Bound} {wire : List Ty}
   {blocks : List LayoutBlock}
@@ -129,15 +128,15 @@ theorem Talk.Speaks.speaking {protocol : Nat} {naturals : List Size} {players : 
     (names : namedBy (.tuple []) (speakers root).contains players witnesses joint = named)
     (spoken : Speaking answers exported (leading ++ given) claim named good)
     (later : ∀ fields output kept, good output kept →
-      (talkOf answers root callees answer sizes addresses counted).Speaks indices rest
+      (talkOf answers root callees sizes addresses counted).Speaks indices rest
         ((spread (.tuple []) (players.map (speakers root).contains) kept).reverse ++
           output :: fields :: joint) after) :
-    (talkOf answers root callees answer sizes addresses counted).Speaks indices (node :: rest)
+    (talkOf answers root callees sizes addresses counted).Speaks indices (node :: rest)
       joint after := by
   simp only [Bool.and_eq_true, decide_eq_true_eq] at played
   obtain ⟨⟨inside, many⟩, count⟩ := played
   obtain ⟨called, addressed, wide⟩ := addresses_found addresses players (long ▸ inside)
-  refine Talk.Speaks.invoke (talk := talkOf answers root callees answer sizes addresses counted)
+  refine Talk.Speaks.invoke (talk := talkOf answers root callees sizes addresses counted)
     (child := exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
       (leading ++ given)) shape covered size (by
         show (callees[protocol]?).map _ = _
@@ -146,7 +145,7 @@ theorem Talk.Speaks.speaking {protocol : Nat} {naturals : List Size} {players : 
         show players.mapM ((placeOf I root (speakers root) (sizes ++ addresses)).addresses[·]?) = _
         rw [place_addresses counted]
         exact addressed) claims names ?_ later
-  have passes := spoken.passes answer called (wide.trans many)
+  have passes := spoken.passes called (wide.trans many)
   rw [List.append_assoc] at passes
   refine (FailsAtMost.inStep (Exported.detailed_agree_fixed (decode I.carrier) answers exported
     (leading ++ given) claim) passes).mono ?_ le_rfl
@@ -369,9 +368,9 @@ theorem speakingRoles_length (root : ResolvedDescription) :
   exact congrArg List.length (List.filter_congr fun role _ => by simp)
 
 /-- **From the nodes to the protocol**: where the speaking roles pass the nodes of the layout from
-the claim and their witnesses, whatever answers them and wherever their addresses are, they pass the
-interaction of the export. Asked of the description beside what its hearing asks: that the speaking
-roles have a view. -/
+the claim and their witnesses, wherever their addresses are, they pass the interaction of the
+export. Asked of the description beside what its hearing asks: that the speaking roles have a
+view. -/
 theorem Speaking.of_nodes (answers : QueryImpl (Asks I) Id)
     (counted : sizes.length = naturalsOf exported.description)
     (root : exported.description = .mk source own families bindings slots packages protocols)
@@ -385,9 +384,9 @@ theorem Speaking.of_nodes (answers : QueryImpl (Asks I) Id)
     {witnesses : List (Val I.carrier)}
     (witnessed : witnesses.length = (speakers exported.description).length)
     {good : Val I.carrier → List (Val I.carrier) → Prop}
-    (speaks : ∀ (answer : QueryImpl (signature I) (OptionT ProbComp)) (addresses : List Nat),
+    (speaks : ∀ addresses : List Nat,
       addresses.length = exported.description.source.signature.roles.length →
-        (talkOf answers exported.description callees answer sizes addresses counted).Speaks []
+        (talkOf answers exported.description callees sizes addresses counted).Speaks []
           source.nodes
           (spokenStart (speakers exported.description).contains source.signature.roles.length claim
             witnesses)
@@ -395,10 +394,10 @@ theorem Speaking.of_nodes (answers : QueryImpl (Asks I) Id)
             good output (namedBy (.tuple []) (speakers exported.description).contains
               (List.range source.signature.roles.length) source.resultsAt last)) :
     Speaking answers exported sizes claim witnesses good := by
-  refine ⟨fun answer addresses long => ?_⟩
+  refine ⟨fun addresses long => ?_⟩
   have whole := Whole.accepted_whole answers counted root linked callee accepted claim
   have count := speakers_count exported.description
-  have started := speaks answer addresses long
+  have started := speaks addresses long
   obtain ⟨description, supported⟩ := exported
   dsimp only at root
   subst root

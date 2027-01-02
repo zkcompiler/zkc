@@ -2,18 +2,21 @@ module
 
 import QuodSchemesTests.Support.RandomMultiple.Author.Given
 import QuodSchemesTests.Support.RandomMultiple.Published
+import QuodSchemesTests.Support.TwoRows.Published
 import QuodTests.Support.KernelRfl
 
 /-!
-# A record over the line and one field
+# A record over the line and one unit
 
-The scheme of random multiples is such a record (`QuodSchemesTests.Support.RandomMultiple`), and its
-statements are published at every number of rounds at which two programs pass: that the record makes
-an instance, and that the error of the goal covers the protocol. Here both pass at three rounds, so
-the statements hold of an instance, and the relation and the bound stand in a reader's words.
+The scheme of random multiples is such a record over the arithmetic of a field
+(`QuodSchemesTests.Support.RandomMultiple`), and that of two rows over a group with its scalars
+(`QuodSchemesTests.Support.TwoRows`). Their statements are published at every size at which two
+programs pass: that the record makes an instance, and that the error of the goal covers the
+protocol. Here both pass at one size of each, so the statements hold of an instance, and the
+relation and the bound stand in a reader's words.
 
-Then what the two programs refuse: a record that is not over the line and one field (`overField`),
-and an error that is too small, that counts other queries, or that is one for no query (`covers`).
+Then what the two programs refuse: a record that is not over the line and the unit (`overUnit`), and
+an error that is too small, that counts other queries, or that is one for no query (`covers`).
 -/
 
 namespace QuodSchemesTests.Record.OverLine
@@ -42,6 +45,36 @@ example : ((Line.scheme.made [3] catalogue provers).get made).1.Complete catalog
     (fun claim _ => claim = (0 : ZMod Primes.p25519)) fun _ => 0 :=
   Published.Line.complete 3 made
 
+/-! ## Over a group, at rows of three elements -/
+
+/-- The elements of the group of `two_rows.quod`. -/
+abbrev G : Type := PrimeGroup.Element 98784247763 Primes.mersenne
+
+/-- The record makes an instance and its prover there. -/
+theorem rows_made : (TwoRows.Rows.scheme.made [2] catalogue provers).isSome = true := by kernel_rfl
+
+/-- The sum of the first element of each row and of the other two. -/
+def Sums (claim : G × (G × (Fin 2 → G) × Unit) × (G × (Fin 2 → G) × Unit) × Unit) (_ : Unit) :
+    Prop :=
+  (claim.2.1.1 + ∑ place, claim.2.1.2.1 place) + (claim.2.2.1.1 + ∑ place, claim.2.2.1.2.1 place) =
+    claim.1
+
+/-- **The instance is sound**: an element that is not the sum of the two rows is accepted with at
+most this chance. -/
+example : ((TwoRows.Rows.scheme.made [2] catalogue provers).get rows_made).1.Sound catalogue
+    (PrimeGroup.carrier 98784247763 Primes.mersenne) (TwoRowsRules.Rows.claim 2) (.tuple []) Sums
+    fun budget => (budget key% "line.queries" + (1 : Nat)) *
+      ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * ((1 : Nat) / (Primes.mersenne : Nat))) :=
+  TwoRows.Published.Rows.sound 2 rows_made (by decide +kernel)
+
+/-- **It is complete** with that prover, which samples a scalar: the sum is accepted, whatever that
+scalar is. -/
+example : ((TwoRows.Rows.scheme.made [2] catalogue provers).get rows_made).1.Complete catalogue
+    ((TwoRows.Rows.scheme.made [2] catalogue provers).get rows_made).2
+    (PrimeGroup.carrier 98784247763 Primes.mersenne) (TwoRowsRules.Rows.claim 2) (.tuple []) Sums
+    fun _ => 0 :=
+  TwoRows.Published.Rows.complete 2 rows_made
+
 /-! ## The uses of a record -/
 
 /-- The record with other choices. -/
@@ -49,22 +82,45 @@ def Line.withUses (uses : List UnitUse) : Scheme :=
   { Line.scheme with choices := { Line.choices with uses } }
 
 /-- The record is over the line at 64 bytes and the residues of this prime, of which an element has
-32 bytes, and it is not at another slot, another prime or other bytes. -/
-example : OverLine.overField Line.scheme 64 Primes.p25519 32 = true ∧
-    OverLine.overField Line.scheme 32 Primes.p25519 32 = false ∧
-    OverLine.overField Line.scheme 64 Primes.below256 32 = false ∧
-    OverLine.overField Line.scheme 64 Primes.p25519 33 = false := by decide +kernel
+32 bytes, and it is not at another slot, another prime or other bytes, nor over a group. -/
+example : OverLine.overUnit Line.scheme 64 (Arithmetic.unitAt Primes.p25519 32) = true ∧
+    OverLine.overUnit Line.scheme 32 (Arithmetic.unitAt Primes.p25519 32) = false ∧
+    OverLine.overUnit Line.scheme 64 (Arithmetic.unitAt Primes.below256 32) = false ∧
+    OverLine.overUnit Line.scheme 64 (Arithmetic.unitAt Primes.p25519 33) = false ∧
+    OverLine.overUnit Line.scheme 64 (PrimeGroup.unitAt Primes.p25519 Primes.p25519 32 32) =
+      false := by decide +kernel
 
 /-- Refused are a record whose elements have no room for every residue, one that uses a second unit
 beside the line, one that uses none, and one that the verifier hears as it is spoken. -/
-example : OverLine.overField (Line.withUses
+example : OverLine.overUnit (Line.withUses
       [⟨key% "arithmetic", ⟨key% "arithmetic", 1⟩, [Primes.p25519, 31], []⟩])
-      64 Primes.p25519 31 = false ∧
-    OverLine.overField (Line.withUses (Line.choices.uses ++ Line.choices.uses))
-      64 Primes.p25519 32 = false ∧
-    OverLine.overField (Line.withUses []) 64 Primes.p25519 32 = false ∧
-    OverLine.overField { Line.scheme with choices := { Line.choices with carrier := .channel } }
-      64 Primes.p25519 32 = false := by decide +kernel
+      64 (Arithmetic.unitAt Primes.p25519 31) = false ∧
+    OverLine.overUnit (Line.withUses (Line.choices.uses ++ Line.choices.uses))
+      64 (Arithmetic.unitAt Primes.p25519 32) = false ∧
+    OverLine.overUnit (Line.withUses []) 64 (Arithmetic.unitAt Primes.p25519 32) = false ∧
+    OverLine.overUnit { Line.scheme with choices := { Line.choices with carrier := .channel } }
+      64 (Arithmetic.unitAt Primes.p25519 32) = false := by decide +kernel
+
+/-- Whether the record of two rows is over the line at 64 bytes and a group at four numbers. -/
+noncomputable def overGroup (modulus order bytes scalarBytes : Nat) [NeZero modulus]
+    [NeZero order] : Bool :=
+  OverLine.overUnit TwoRows.Rows.scheme 64 (PrimeGroup.unitAt modulus order bytes scalarBytes)
+
+/-- **Each number of a unit counts.** That record is over the group at its own four numbers, and not
+where one of them is another, nor over the arithmetic of the residues of its order. -/
+example : overGroup 98784247763 Primes.mersenne 5 4 = true ∧
+    overGroup 98784247764 Primes.mersenne 5 4 = false ∧
+    overGroup 98784247763 46 5 4 = false ∧
+    overGroup 98784247763 Primes.mersenne 6 4 = false ∧
+    overGroup 98784247763 Primes.mersenne 5 5 = false ∧
+    OverLine.overUnit TwoRows.Rows.scheme 64 (Arithmetic.unitAt Primes.mersenne 4) = false := by
+  decide +kernel
+
+/-- The unit takes each of those numbers, so it is for the record that they are refused. -/
+example : PrimeGroup.Takes 98784247764 Primes.mersenne 5 4 ∧ PrimeGroup.Takes 98784247763 46 5 4 ∧
+    PrimeGroup.Takes 98784247763 Primes.mersenne 6 4 ∧
+    PrimeGroup.Takes 98784247763 Primes.mersenne 5 5 ∧ Arithmetic.Takes Primes.mersenne 4 := by
+  decide +kernel
 
 /-! ## The error of a goal -/
 
@@ -78,6 +134,12 @@ example : OverLine.covers Line.scheme [3] (1 / Primes.p25519) Line.goals[0].erro
     OverLine.covers Line.scheme [3] (2 / Primes.p25519) Line.goals[0].error = false ∧
     OverLine.covers Line.scheme [3] (1 / Primes.p25519) Line.goals[1].error = false := by
   decide +kernel
+
+/-- Over the group a coin is a scalar, and there are as many of these as the order says. -/
+example : OverLine.covers TwoRows.Rows.scheme [2] (1 / Primes.mersenne)
+      TwoRows.Rows.goals[0].error = true ∧
+    OverLine.covers TwoRows.Rows.scheme [2] (2 / Primes.mersenne)
+      TwoRows.Rows.goals[0].error = false := by decide +kernel
 
 /-- An error of a query and a half covers it. Each of the next three errors is that one with one
 thing otherwise, and is refused for this alone: a query adds nothing, no coin of the verifier is

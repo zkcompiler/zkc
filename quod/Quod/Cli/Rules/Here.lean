@@ -1,14 +1,14 @@
 module
 
 public import Quod.Datum.Size
-public import Quod.Cli.Rules.Phrase
+public import Quod.Cli.Rules.Algebra
 
 /-!
 # The names that stand where a phrase is written
 
 A size of a text is over positions: of a static natural, and of the public naturals of the loops
-around it. A phrase says it by names, and these are a `Here`: a name of each, and that of the type
-of the elements of the field.
+around it. A phrase says it by names, and these are a `Here`: a name of each, and how the types of
+the unit are named.
 
 What is left of a loop after a round `i` is `n - i - 1`. The text writes the count of that loop as
 `i + (n - i - 1) + 1` where it is in a round, and an author means `n`. So what is left may say what
@@ -30,10 +30,14 @@ structure Index extends Phrase where
 instance : Coe Phrase Index :=
   ⟨fun one => { toPhrase := one }⟩
 
+/-- A name that each loop around a place has one of, for the loop that so many stand around. -/
+def atDepth (name : String) (depth : Nat) : String :=
+  if depth = 0 then name else s!"{name}{depth + 1}"
+
 /-- The names that stand where a phrase is written. -/
 structure Here where
-  /-- The type of the elements of the field. -/
-  elements : Phrase
+  /-- How the types of the unit are named. -/
+  elements : Elements
   /-- The static naturals. -/
   naturals : List Phrase
   /-- The public naturals of the loops around, those of the innermost first: of each loop the round,
@@ -43,6 +47,10 @@ structure Here where
   values : List String := []
 
 namespace Here
+
+/-- How many loops are around. -/
+def depth (here : Here) : Nat :=
+  here.indices.length / 2
 
 /-- In a round of a loop, with nothing said of its count. -/
 def round (here : Here) (count round : Phrase) : Here :=

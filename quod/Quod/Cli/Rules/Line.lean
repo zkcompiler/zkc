@@ -77,14 +77,16 @@ def filled (line : String) : List String :=
 
 /-! ## Where the fewest brackets are open -/
 
-/-- After these no line is broken: a binder stays with its body, a function of types with its
-argument, and `F` with what it is. -/
+/-- After these no line is broken: a binder stays with its body, and a function of types with its
+argument. -/
 def joining : List String :=
-  ["fun", "∃", "∀", " F", "Element", "Option", "key%", ".primitive"]
+  ["fun", "∃", "∀", "Option", "key%", ".primitive"]
 
-/-- The last of the blanks with the fewest open brackets before them, of those that fit and are not
-too near to the beginning. In a comment brackets are no matter. -/
-def breakAt (indent : Nat) (comment : Bool) (line : List Char) : Option Nat :=
+/-- The last of the blanks with the fewest open brackets before them, of those that fit, are not too
+near to the beginning and have none of some words before them. In a comment brackets are no
+matter. -/
+def breakAt (joining : List String) (indent : Nat) (comment : Bool) (line : List Char) :
+    Option Nat :=
   let start : Nat × Int × Option (Int × Nat) := (0, 0, none)
   let (_, _, best) := (line.take (width + 1)).foldl (init := start)
     fun (place, depth, best) letter =>
@@ -102,17 +104,17 @@ def breakAt (indent : Nat) (comment : Bool) (line : List Char) : Option Nat :=
   | some (_, place) => some place
   | none => lastBlank line (indent + 1) width
 
-def balancedFrom (comment : Bool) : Nat → Bool → String → List String
+def balancedFrom (joining : List String) (comment : Bool) : Nat → Bool → String → List String
   | 0, _, line => [line]
   | more + 1, first, line =>
     if line.length ≤ width then [line] else
       let indent := indentOf line
-      match breakAt indent comment line.toList with
+      match breakAt joining indent comment line.toList with
       | none => [line]
       | some cut =>
         let deeper := if comment then "" else blanks (indent + if first then 4 else 0)
         (line.take cut).trimAsciiEnd.toString ::
-          balancedFrom comment more false (deeper ++ (line.drop (cut + 1)).toString)
+          balancedFrom joining comment more false (deeper ++ (line.drop (cut + 1)).toString)
 
 /-- The words of a comment that is no documentation, each line of them with its mark. -/
 def remark (line : String) : List String :=
@@ -124,8 +126,9 @@ def remark (line : String) : List String :=
       else (done ++ [last], word)
   (done ++ [last]).map ("-- " ++ ·)
 
-/-- A line in pieces of the width, broken where the fewest brackets are open. -/
-def balanced (line : String) : List String :=
+/-- A line in pieces of the width, broken where the fewest brackets are open. After `types` it is
+not broken: they are words for types, which stay with what stands behind them. -/
+def balanced (types : List String) (line : String) : List String :=
   let deeper := blanks (indentOf line + 4)
   let pieces := match line.splitOn "⏎" with
     | [] => []
@@ -133,7 +136,8 @@ def balanced (line : String) : List String :=
   pieces.flatMap fun piece =>
     if piece.length ≤ width then [piece]
     else if piece.startsWith "-- " then remark piece
-    else (balancedFrom (isDoc piece) piece.length true (together piece)).map apart
+    else (balancedFrom (joining ++ types) (isDoc piece) piece.length true (together piece)).map
+      apart
 
 end
 

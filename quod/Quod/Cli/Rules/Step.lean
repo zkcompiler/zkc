@@ -22,6 +22,8 @@ open Quod.Datum Quod.Printer
 
 public section
 
+variable [algebra : Algebra]
+
 /-- A value in scope: its name, its type and whether everyone holds it. -/
 structure Held where
   name : String
@@ -93,7 +95,7 @@ namespace Protocol
 
 /-- The names of the naturals where the protocol runs. -/
 def here (one : Protocol) : Here :=
-  { elements := elementsOfI, naturals := one.naturals.map word }
+  { elements := .meant, naturals := one.naturals.map word }
 
 /-- What is in scope at the start: the claim, and before it what its speaking role holds. -/
 def start (layout : Layout) : List Held :=
@@ -157,7 +159,7 @@ def saidBy (naturals : List String) (here : Here) (gathers : Bool) : Said :=
       { here := { here with indices := round :: { left with toPhrase := later } :: others }
         binders := binder (names ++ [later.text]) "Nat" ++
           binder ["count"] (whole.equals count).text
-        given := names ++ ["_", "(count_of_below below)"]
+        given := names ++ ["_", s!"(count_of_below {atDepth "below" (here.depth - 1)})"]
         inside := { here with
           naturals := naturals.map fun name => if name = whole.text then count else word name
           indices := round :: (later : Index) :: others }
@@ -277,16 +279,25 @@ def waysOf (free : List Bool) : String :=
   free.foldr (init := ".nil") fun one rest => s!"({if one then ".loose rfl" else ".typed"} {rest})"
 
 /-- The law for an expression that puts values together or takes one apart, and nothing for any
-other. An expression that puts one value twice has no word here. -/
+other. A fact reads a value once that the expression has twice. -/
 def structureProof : Expression → Option String
   | .tuple [] => some "computed_tuple rfl"
-  | .tuple items => some (once items "computed_tuple values")
+  | .tuple items => some s!"computed_tuple {found items}"
   | .project _ _ => some "computed_part values rfl"
-  | .sequence items => some (once items "computed_list values")
+  | .sequence items => some s!"computed_list {found items}"
   | _ => none
 where
-  once (items : List Nat) (proof : String) : String :=
-    if items.eraseDups = items then proof else nothing.text
+  found (items : List Nat) : String :=
+    let once := items.eraseDups
+    if once = items then "values" else s!"(valuesAt_again values {items.map once.idxOf})"
+
+/-- What such an expression gives, from values at the lengths of their types. A list has its type
+said: from a function of places alone Lean does not find how many there are. -/
+def structured (here : Here) (values : List Known) (type : Ty) (value : Expression) : Known :=
+  let made := expression here values value
+  match value with
+  | .sequence (_ :: _ :: _) => .term (ofType (made.sized type).text (here.valueType type).text)
+  | _ => made
 
 namespace Said
 
@@ -322,7 +333,7 @@ def codeMeans (said : Said) (protocol : Protocol) (read : List Ty) (type : Ty)
   s!"(expression := ({typedExpression which moved} : Expr primitives {shapeList shapes} {
       (shape type).argument})) (naturals := {listed (said.inside.naturals.map (·.text))}) " ++
     s!"(indices := {listed (said.here.indices.map (·.text))}) " ++
-    s!"(show Expr.computes _ Arithmetic.vocabulary {protocol.naturals.length} {
+    s!"(show Expr.computes _ {Algebra.named "vocabulary"} {protocol.naturals.length} {
       said.here.indices.length} {positions} {types} {(typeWritten type).inLine true} {
       (Prints.written value).inLine true} = true by decide +kernel) rfl rfl"
 
@@ -333,8 +344,8 @@ def sizes (said : Said) (static : List Size) : List Phrase :=
 /-- What the laws of a call ask of the function in its slot, with `more` before the sizes. -/
 def slotRead (said : Said) (protocol : Protocol) (made : Function) (slot : Nat)
     (static : List Size) (more read : String) : String :=
-  s!"Declared.holds OfRing.agree (missing := past I) (show {
-    made.said}.typed.fills Arithmetic.vocabulary {protocol.name}.linked {
+  s!"Declared.holds {algebra.lawful}.agree (missing := past I) (show {
+    made.said}.typed.fills {Algebra.named "vocabulary"} {protocol.name}.linked {
     slot} = true by decide +kernel){more} (sizes := {
     listed ((said.sizes static).map (·.text))}) (sizes_tidy rfl) rfl {read}"
 
@@ -351,7 +362,7 @@ def slotPasses (said : Said) (protocol : Protocol) (made : Function) (slot : Nat
 /-- That an expression has the value of its typed code. -/
 def codeGives (said : Said) (protocol : Protocol) (types : List Ty) (type : Ty)
     (value : Expression) (read : String) : String :=
-  s!"Expr.computed_eq Declared.holds OfRing.agree (missing := past I) {
+  s!"Expr.computed_eq Declared.holds {algebra.lawful}.agree (missing := past I) {
     said.codeMeans protocol types type value} {read}"
 
 /-- The lines of a proof, from the names of what the fact reads. -/
@@ -367,18 +378,18 @@ namespace Taken
 def computedValue (one : Taken) (said : Said) (type : Ty) (value : Expression) : Phrase :=
   let positions := positionsOf value
   let read := one.read positions
-  let given (known : String × Ty → Phrase) : Known :=
-    expression said.here (read.map (.term <| known ·)) (alone positions value)
-  match value with
-  | .project _ _ | .tuple _ | .sequence [_] => (given fun (name, _) => word name).phrase
-  | _ =>
-    let made := given fun (name, type) => unsized (word name) type
+  let moved := alone positions value
+  if (structureProof value).isSome then
+    (structured said.here (read.map fun (name, _) => .term (word name)) type moved).phrase
+  else
+    let made := expression said.here
+      (read.map fun (name, type) => .term (unsized (word name) type)) moved
     ofType (made.sized type).text (said.here.valueType type).text
 
 /-- The function that a step calls, at the values that it reads. -/
 def calledValue (said : Said) (made : Function) (static : List Size) (read : List (String × Ty)) :
     Phrase :=
-  apply s!"{made.said} (F := Element I)" (static.map said.here.size ++
+  apply (made.atTypes .meant) (static.map said.here.size ++
     read.map fun (name, type) => unsized (word name) type)
 
 /-- The fact of a step that everyone takes. -/
@@ -395,12 +406,13 @@ def fact (text : Text) (protocol : Protocol) (one : Taken) : List Declaration :=
     let positions := positionsOf value
     let read := one.read positions
     let names := read.map (·.1)
+    let result := one.computedValue said type value
     let (unread, proof) := match structureProof value with
-      | some proof => (leavingOut [.declared, .ring, .lawful], proof)
+      | some proof => (leavingOut (Assumption.ofMeaning result.text), proof)
       | none => ([], said.codeGives protocol (read.map (·.2)) type value (given positions read))
     [unread ++ [doc s!"{spot} everyone computes a value.", s!"theorem {title}{said.typed read}"] ++
       readingPremise said.here positions read ++
-      said.actionMeans protocol action type (one.computedValue said type value).argument ++
+      said.actionMeans protocol action type result.argument ++
       said.provedOf positions names proof]
   | .shared action@(.call type slot static positions) =>
     match protocol.function text slot with

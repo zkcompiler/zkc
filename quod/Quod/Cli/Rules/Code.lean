@@ -20,36 +20,55 @@ open Quod.Datum Quod.Printer
 
 public section
 
+variable [algebra : Algebra]
+
 /-- A function of a text: its code with everything that it calls, and the names of its naturals and
-of its parameters. -/
+of its parameters. The last three are read from the function that is printed
+(`Function.marked`). -/
 structure Function where
   name : String
   linked : Resolved
   naturals : List String
   parameters : List String
-  /-- Whether it computes with elements of the field. -/
-  isComputing : Bool := false
+  /-- The classes of the unit that it computes by. -/
+  classes : List Nat := []
+  /-- The letters of the types of the unit that stand in it. -/
+  letters : List String := []
+  /-- The letters of the types whose values it compares. -/
+  compared : List String := []
 
-/-- The name of a function as a term has it, with its marks. The name of a check has a dot in it,
-and no variable has. -/
-def Function.said (one : Function) : String :=
+namespace Function
+
+/-- Its name as a term has it, with its marks. The name of a check has a dot in it, and no variable
+has. -/
+def said (one : Function) : String :=
   let name := if one.name.contains '.' then one.name else ofText one.name
-  if one.isComputing then (computed (word name)).text else name
+  (computed one.classes (word name)).text
+
+/-- The same with each type of the unit that stands in it. -/
+def atTypes (one : Function) (elements : Elements) : String :=
+  one.said ++ elements.named one.letters
+
+/-- The letters that stand in it and in no type of its parameters. -/
+def hidden (one : Function) : List String :=
+  one.letters.filter (Algebra.hidden one.linked.signature.parameters).contains
+
+/-- Its name with those types alone that Lean does not find from its arguments. -/
+def applied (one : Function) (elements : Elements) : String :=
+  one.said ++ elements.named one.hidden
+
+end Function
 
 /-- What is written of code, by which one is found again. -/
 def lineOf (code : Resolved) : String :=
   (resolvedWritten code).inLine false
 
-/-- The functions of the field that a text calls. Their places in this list are those in the tables
-of the laws. -/
-def fieldFunctions : List String :=
-  ["field.add", "field.sub", "field.mul", "field.of"]
-
-/-- The names of the functions in some slots. -/
-def callsOf (functions : List Function) (slots : List (Resolved × List Size)) : List String :=
+/-- The functions in some slots. -/
+def callsOf (functions : List Function) (slots : List (Resolved × List Size)) : List Function :=
   slots.map fun (filler, _) =>
     let line := lineOf filler
-    ((functions.find? fun one => lineOf one.linked = line).map (·.said)).getD nothing.text
+    (functions.find? fun one => lineOf one.linked = line).getD
+      { name := nothing.text, linked := filler, naturals := [], parameters := [] }
 
 /-- What is printed of one declaration of Lean: its lines, each of any length. -/
 abbrev Declaration :=
@@ -88,8 +107,8 @@ def typedExpression (which : String := "") : Expression → String
     else if called = Core.sequenceChunks.key then s!".chunks {size 0} {size 1} {argument 0}"
     else if called = Core.dataEq.key then
       s!".equal {((types.map flat).headD nothing).argument} {argument 0} {argument 1}"
-    else match fieldFunctions.findIdx? (some · = called.name?) with
-      | some position => s!".function {which}{place position} [] {places arguments}"
+    else match Algebra.find? called with
+      | some (position, _) => s!".function {which}{place position} [] {places arguments}"
       | none => nothing.text
   | .natural (.literal value) => s!".natural {value}"
   | .boolean value => s!".boolean {value}"
@@ -138,29 +157,22 @@ def typed (functions : List Function) (one : Function) : Declaration :=
   match one.linked with
   | .mk code _ _ _ slots _ =>
     let calls := callsOf functions slots
+    let said (slot : Nat) : String := ((calls[slot]?).map (·.said)).getD nothing.text
     let .mk inner last := code.body
     [doc s!"`{one.name}` as typed code.",
         s!"def {one.name}.typed : Function primitives where"] ++ typedHead code.signature ++
-      typedBlock (fun slot => s!".call {calls.getD slot nothing.text}.typed.body") "    " inner last
+      typedBlock (fun slot => s!".call {said slot}.typed.body") "    " inner last
 
 end Function
 
-/-- Whether some statements compare elements of the field. -/
-def compares : List Statement → Bool
-  | [] => false
-  | .compute _ (.function called _ _) :: rest => called = Core.dataEq.key || compares rest
-  | .loop _ _ _ _ _ _ (.mk inner _) :: rest => compares inner || compares rest
-  | _ :: rest => compares rest
-
-/-- The functions that compare elements of the field, or call one that does. Each stands behind
-those that it calls. -/
-def comparing (functions : List Function) : List String :=
-  functions.foldl (init := []) fun found one =>
-    match one.linked with
-    | .mk code _ _ _ slots _ =>
-      let .mk inner _ := code.body
-      if compares inner || (callsOf functions slots).any found.contains then found ++ [one.said]
-      else found
+/-- The letters of the types whose values some statements compare. -/
+def comparedIn : List Statement → List String
+  | [] => []
+  | .compute _ (.function called statics _) :: rest =>
+    (if called = Core.dataEq.key then Algebra.lettersOfAll statics.families else []) ++
+      comparedIn rest
+  | .loop _ _ _ _ _ _ (.mk inner _) :: rest => comparedIn inner ++ comparedIn rest
+  | _ :: rest => comparedIn rest
 
 namespace Function
 
@@ -168,20 +180,20 @@ namespace Function
 def naturalsSaid (naturals : List String) : String :=
   if naturals.isEmpty then "" else s!"<{", ".intercalate naturals}>"
 
-/-- The function that is read, over any type `F` with the arithmetic. One of `comparing` asks that
-the equality of its elements is decided. -/
-def function (functions : List Function) (comparing : List String) (one : Function) :
-    Declaration :=
+/-- The function that is read, over any types with the operations. It asks that the equality of each
+type is decided whose values it compares, where `decided` is set. -/
+def function (functions : List Function) (decided : Bool) (one : Function) : Declaration :=
   match one.linked with
   | .mk code _ _ _ slots _ =>
     let .mk inner last := code.body
     let here : Here :=
-      { elements := word "F", naturals := one.naturals.map word, values := one.parameters }
+      { elements := .letters, naturals := one.naturals.map word, values := one.parameters }
     let values := (one.parameters.map fun name => Known.term (word name)).reverse
-    let made := ((statements (callsOf functions slots) here values [] inner last).run []).1.short
+    let calls := (callsOf functions slots).map (·.applied .letters)
+    let made := ((statements calls here values [] inner last).run []).1.short
     let value := made.value.phrase.text
     let whole := " ".intercalate (made.lets.map (·.2) ++ [value])
-    let equality := if comparing.contains one.said then " [DecidableEq F]" else ""
+    let equality := if decided then Elements.decided one.compared else ""
     let typed := (one.parameters.zip code.signature.parameters).map fun (name, type) =>
       binder [orUnused whole name] (functionType here.elements type).text
     [doc s!"The function `{one.name}{naturalsSaid one.naturals}({
@@ -190,9 +202,17 @@ def function (functions : List Function) (comparing : List String) (one : Functi
         String.join typed} : {(functionType here.elements code.signature.result).text} :="] ++
       made.lets.map (fun (name, given) => s!"  let {name} := {given}") ++ [s!"  {value}"]
 
-/-- The function, with whether it computes with elements of the field or calls one that does. -/
+/-- The function with what is read from its text: by which classes of the unit it computes or calls
+one that does, which letters stand in it, and of which of these it compares values. -/
 def marked (functions : List Function) (one : Function) : Function :=
-  { one with isComputing := computes (" ".intercalate (one.function functions [])) }
+  match one.linked with
+  | .mk code _ _ _ slots _ =>
+    let .mk inner _ := code.body
+    let text := " ".intercalate ((one.function functions false).drop 1)
+    let compared := comparedIn inner ++ (callsOf functions slots).flatMap (·.compared)
+    { one with
+      classes := computedBy text, letters := Algebra.lettersIn text
+      compared := algebra.letters.filter compared.contains }
 
 end Function
 

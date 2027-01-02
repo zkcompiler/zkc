@@ -100,6 +100,33 @@ theorem apply_returns {key : Key} {declaration : FunctionDecl}
   rw [I.apply_encodeAll key declaration meaning typed statics fits arguments]
   simp [FunctionMeaning.finish, gives, inDomain, Except.map]
 
+/-- **What a function that is declared with no static natural gives at values is right at any
+naturals**: at none it is what the function gives, and at one or more a fault. -/
+theorem right_of_apply {key : Key} {declaration : FunctionDecl}
+    (found : vocabulary.functionInScope? key = some declaration)
+    (none : declaration.statics.naturals = 0) {arguments : List (Val I.carrier)}
+    {value : Val I.carrier} (gives : I.apply key ⟨[], []⟩ arguments = .ok value)
+    (sizes : List Nat) : Right (· = value) (I.apply key ⟨sizes, []⟩ arguments) :=
+  match sizes with
+  | [] => .inl ⟨value, gives, rfl⟩
+  | _ :: _ => .inr (apply_sized I found none _ _ _)
+
+/-- **And what is right of a declared function that cannot stop is what it gives**, at arguments of
+its types, where the type of its result has a value. -/
+theorem apply_of_right {key : Key} {declaration : FunctionDecl}
+    (found : vocabulary.functionInScope? key = some declaration)
+    (total : declaration.guarded = false) {statics : Statics}
+    (fits : statics.fits declaration.statics = true)
+    (has : ((statics.declared declaration.statics fits).values.ground declaration.result).hasValue =
+      true)
+    (arguments : Arguments I.carrier (statics.declared declaration.statics fits).values
+      declaration.parameters) {value : Val I.carrier}
+    (right : Right (· = value) (I.apply key statics (encodeAll I.carrier _ arguments))) :
+    I.apply key statics (encodeAll I.carrier _ arguments) = .ok value :=
+  have ⟨_, gives, same⟩ :=
+    right.resolve_right (apply_returns I found total statics fits has arguments _)
+  gives.trans (congrArg _ same)
+
 /-- Two typed values that are written the same are the same. -/
 theorem encode_injective (type : GroundTy) {value other : El carrier type}
     (same : encode carrier type value = encode carrier type other) : value = other := by

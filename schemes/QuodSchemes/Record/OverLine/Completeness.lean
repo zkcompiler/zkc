@@ -5,9 +5,9 @@ public import QuodSchemes.Record.Law.OfSpoken
 public import QuodSchemes.Record.OverLine.Soundness
 
 /-!
-# Completeness of a record over the line and one field
+# Completeness of a record over the line and one unit
 
-At a claim and a witness that the relation of such a record relates (`OverField`), the run of the
+At a claim and a witness that the relation of such a record relates (`OverUnit`), the run of the
 speaking roles of its protocol ends, with no chance to fail, at a packet whose wire the decision
 accepts. From that the record's goal of completeness is published of its instance
 (`Completeness.complete`, `Completeness.published`), where the error of the goal is zero.
@@ -27,8 +27,8 @@ open Quod.Datum Demonstrandum.Unsized QuodSchemes.OverLine OracleSpec OracleComp
 variable {v : Vocabulary} {I : Interpretation v} [∀ type, SampleableType (CoinOf I type)]
 
 /-- **What speaking roles pass, a record finds passed**, at a witness that is written without its
-lengths: a record runs them with no answers to an operation of their own and at the addresses of a
-run of its own, and they pass at every answering and at every list of addresses. -/
+lengths: a record runs them at the addresses of a run of its own, and they pass at every list of
+addresses. -/
 theorem Spoken.at_record {answers : QueryImpl (Asks I) Id} {described : ResolvedDescription}
     {supported : Supported v described} {sizes : List Nat} {claimType outputType witness : GroundTy}
     {shape : Shape} {others : List Shape} {resultTypes : List GroundTy}
@@ -40,7 +40,7 @@ theorem Spoken.at_record {answers : QueryImpl (Asks I) Id} {described : Resolved
     SpokenAt I described supported sizes claimType witness stated known := by
   refine ⟨answers, ?_⟩
   rw [same]
-  exact (spoken.passes (fixedly ⟨fun _ => none⟩) _ (List.length_range ..)).mono
+  exact (spoken.passes _ (List.length_range ..)).mono
     (fun _ _ _ _ passed => ⟨_, passed.1⟩) le_rfl
 
 end
@@ -51,7 +51,6 @@ namespace QuodSchemes.OverLine
 
 open Quod.Datum Demonstrandum Demonstrandum.Unsized Demonstrandum.Source QuodLibrary OracleSpec
   OracleComp
-open QuodLibrary.Arithmetic hiding meaning
 
 @[expose] public section
 
@@ -63,44 +62,42 @@ variable {v : Vocabulary} {I : Interpretation v} {code : Resolved} {sizes : List
 
 /-- **The author's part of a stage for completeness**, from the relation that its code computes
 and what its speaking roles owe where the relation holds. -/
-theorem stageSpoken {relation : Relates I.carrier claim witness}
+theorem stageSpoken {types : Carriers} {published : Relates types claim witness}
+    (shown : Computes I code sizes published) {relation : Relates I.carrier claim witness}
     (computes : ∀ stated known, relates I code sizes
       [encode I.carrier claim stated, encode I.carrier witness known] ↔ relation stated known)
     (spoken : ∀ (supported : Supported v described) stated known, relation stated known →
       SpokenAt I described supported sizes claim witness stated known) :
-    StageSpoken I code sizes described relation :=
-  ⟨⟨AgreeOn.refl _ _, AgreeOn.refl _ _, computes⟩, fun supported stated known related =>
+    StageSpoken I code sizes described published :=
+  ⟨shown, fun supported stated known related =>
     spoken supported stated known ((computes stated known).mp related)⟩
 
 end Stage
 
 /-! ## A record -/
 
-/-- **What is given for the completeness of a record over the line and one field**: the speaking
+/-- **What is given for the completeness of a record over the line and one unit**: the speaking
 roles of its protocol pass what its relation relates. -/
-structure Completeness (text : Scheme) (width modulus bytes : Nat) [Fact modulus.Prime]
-    (sizes : List Nat) {claim witness : GroundTy}
-    (relation : Relates (Arithmetic.carrier (ZMod modulus)) claim witness)
-    extends OverField text width modulus bytes sizes relation where
-  /-- The program that speaks asks no sample. -/
-  quiet : Core.sample.key ∉ text.speaker.signature.interface.keys
+structure Completeness (text : Scheme) (width : Nat) (unit : UnitAt) (sizes : List Nat)
+    {claim witness : GroundTy} (relation : Relates unit.carrier claim witness)
+    extends OverUnit text width unit sizes relation where
   /-- The decision asks nothing. -/
   silent : text.decision.signature.interface.keys = []
-  spoken : ∀ {capacity : Nat} {line : Key} {room : modulus ≤ 256 ^ bytes}
-    (together : PlacedUnit.Together [] (units width capacity line modulus bytes room))
+  spoken : ∀ {capacity : Nat} {line : Key} {takes : unit.Takes}
+    (together : PlacedUnit.Together [] (units width capacity line unit takes))
     [∀ type, SampleableType (CoinOf (meant together) type)]
     (supported : Supported _ described)
     (stated : El (meant together).carrier claim) (known : El (meant together).carrier witness),
-    relation stated known →
+    relationAt together relation stated known →
       SpokenAt (meant together) described supported sizes claim witness stated known
   /-- Some claim has a witness. -/
   related : ∃ stated known, relation stated known
 
 namespace Completeness
 
-variable {text : Scheme} {width modulus bytes : Nat} [prime : Fact modulus.Prime] {sizes : List Nat}
-  {claim witness : GroundTy} {relation : Relates (Arithmetic.carrier (ZMod modulus)) claim witness}
-  (given : Completeness text width modulus bytes sizes relation)
+variable {text : Scheme} {width : Nat} {unit : UnitAt} {sizes : List Nat} {claim witness : GroundTy}
+  {relation : Relates unit.carrier claim witness}
+  (given : Completeness text width unit sizes relation)
 include given
 
 /-- **The argument for completeness that the games read**, at whatever the catalogue means by the
@@ -111,16 +108,16 @@ theorem honest {whole : Instance} {prover : Resolved}
     (means : catalogue.assembly text.choices (text.capacity sizes) = some ⟨v, a⟩)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)] :
     Honest text sizes a.model relation := by
-  obtain ⟨wide, room, plain, transport, field, all, carries, slot, unit, settings⟩ :=
-    of_overField given.over
+  obtain ⟨wide, takes, plain, transport, use, all, carries, slot, named, numbers⟩ :=
+    of_overUnit given.over
   refine Honest.of_stage_placed made given.last
-    (placed_units width _ modulus bytes room all carries slot wide unit settings) given.quiet
-    given.silent ?_ means
+    (placed_units width _ unit takes all carries slot wide named numbers) given.silent ?_ means
   rw [plain]
   intro together samplers
-  exact stageSpoken (given.computes together) (given.spoken together)
+  exact stageSpoken (computes_of_same (carrier_meant together) (given.computes together))
+    (given.computes together) (given.spoken together)
 
-omit prime given in
+omit given in
 /-- A goal that allows no error has none at every budget. -/
 theorem free (position : Fin text.goals.length)
     (zero : text.goals[position].error = .ratio (.literal 0) (.literal 1)) (budget : Budget) :
@@ -139,10 +136,10 @@ include goal zero
 the record's prover gives of a claim and a witness that the author's relation relates. -/
 theorem complete :
     ((text.made sizes catalogue provers).get made).1.Complete catalogue
-      ((text.made sizes catalogue provers).get made).2 (Arithmetic.carrier (ZMod modulus)) claim
-      witness relation fun _ => 0 :=
+      ((text.made sizes catalogue provers).get made).2 unit.carrier claim witness relation
+      fun _ => 0 :=
   complete_of_record catalogue_line rfl position
-    (by rw [Bool.and_assoc, overLine_of_overField given.over, Bool.true_and]; exact goal)
+    (by rw [Bool.and_assoc, overLine_of_overUnit given.over, Bool.true_and]; exact goal)
     (Option.some_get made).symm given.takes
     (fun means => given.honest (Option.some_get made).symm means) (free position zero) given.related
     zero_lt_one
@@ -152,7 +149,7 @@ theorem published :
     GoalPublished catalogue ((text.made sizes catalogue provers).get made).1
       ((text.made sizes catalogue provers).get made).2 text.relation text.goals[position] :=
   published_complete catalogue_line rfl position
-    (by rw [Bool.and_assoc, overLine_of_overField given.over, Bool.true_and]; exact goal)
+    (by rw [Bool.and_assoc, overLine_of_overUnit given.over, Bool.true_and]; exact goal)
     (Option.some_get made).symm given.takes
     (fun means => given.honest (Option.some_get made).symm means) (free position zero) given.related
     zero_lt_one

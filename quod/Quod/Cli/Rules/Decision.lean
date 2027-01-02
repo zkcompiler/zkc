@@ -19,13 +19,25 @@ open Quod.Datum Quod.Printer
 
 public section
 
+variable [algebra : Algebra]
+
 /-- What a slot of a decision holds: a function, or the decision of a protocol that is called. -/
 inductive Filler where
-  | function (name : String)
-  | decision (name : String)
+  | function (one : Function)
+  | decision (one : Protocol)
+  /-- Neither of a function nor of a protocol of the text. -/
+  | other
   deriving Inhabited
 
 namespace Protocol
+
+/-- The letters that stand in the function of its decision and in no type of a claim or a wire. -/
+def hidden (one : Protocol) : List String :=
+  one.letters.filter (Algebra.hidden one.decision.signature.parameters).contains
+
+/-- That function with those types alone that Lean does not find from its arguments. -/
+def decisionApplied (one : Protocol) (elements : Elements) : String :=
+  s!"{one.name}.decision{elements.named one.hidden}"
 
 /-- The statements of the decision, and the position of what it gives. -/
 def statements (one : Protocol) : List Statement × Nat :=
@@ -41,9 +53,9 @@ def decisionCalls (text : Text) (one : Protocol) : List Filler :=
     let line := lineOf filler
     match text.called.find? (fun one => lineOf one.linked = line),
         text.protocols.find? (fun one => lineOf one.decision = line) with
-    | some found, _ => .function found.said
-    | none, some found => .decision found.name
-    | none, none => .function nothing.text
+    | some found, _ => .function found
+    | none, some found => .decision found
+    | none, none => .other
 
 /-! ## The decision -/
 
@@ -51,8 +63,9 @@ def decisionCalls (text : Text) (one : Protocol) : List Filler :=
 def judged (calls : List Filler) (one : Protocol) : Declaration :=
   let (inner, last) := one.statements
   let call (slot : Nat) : String := match calls.getD slot default with
-    | .function name => s!".call {name}.typed.body"
-    | .decision name => s!".ask {name}.judged.body"
+    | .function one => s!".call {one.said}.typed.body"
+    | .decision one => s!".ask {one.name}.judged.body"
+    | .other => nothing.text
   [doc s!"The decision of `{one.name}` as typed code.",
       s!"def {one.name}.judged : Judgement primitives where"] ++ typedHead one.decision.signature ++
     typedBlock call "    " inner last
@@ -69,13 +82,15 @@ def decided (calls : List Filler) (here : Here) (values : List Known) (finish : 
     let given := sizes.map here.size ++
       arguments.map fun position => (values.getD position .none).phrase
     match calls.getD slot default with
-    | .function name =>
-      decided calls here (.term (apply name given) :: values) finish rest last
-    | .decision name =>
+    | .function one =>
+      let value := apply (one.applied here.elements) given
+      decided calls here (.term value :: values) finish rest last
+    | .decision one =>
       let out ← fresh here ["out", "next", "last"]
       let after ← decided calls here (.term (word out) :: values) finish rest last
-      let asked := (apply s!"{name}.decision" given).text
+      let asked := (apply (one.decisionApplied here.elements) given).text
       return ⟨s!"({asked}).bind fun {orBlank after.text out} => {after.text}", .free⟩
+    | .other => return nothing
   | .branch _ .boolean position _ :: rest, last => do
     let after ← decided calls here (.tuple [] :: values) finish rest last
     let test := (values.getD position .none).phrase
@@ -101,10 +116,10 @@ def decided (calls : List Filler) (here : Here) (values : List Known) (finish : 
 
 namespace Protocol
 
-/-- The decision as a function, over any type `F` with the arithmetic. -/
+/-- The decision as a function, over any types with the operations. -/
 def decisionFunction (calls : List Filler) (one : Protocol) : Declaration :=
   let (inner, last) := one.statements
-  let here : Here := { elements := word "F", naturals := one.naturals.map word }
+  let here : Here := { elements := .letters, naturals := one.naturals.map word }
   let values := [Known.term (word "wire"), .term (word "claim")]
   let whole := ((decided calls here values
     (fun value => apply "some" [value.phrase]) inner last).run []).1.text
@@ -137,8 +152,8 @@ its check. -/
 def checkedBy (calls : List Filler) : List Statement → List String
   | .call _ slot _ _ :: .branch _ _ _ _ :: rest =>
     match calls.getD slot default with
-    | .function name => name :: checkedBy calls rest
-    | .decision _ => checkedBy calls rest
+    | .function one => one.said :: checkedBy calls rest
+    | _ => checkedBy calls rest
   | .loop _ _ _ _ _ _ (.mk inner _) :: rest => checkedBy calls inner ++ checkedBy calls rest
   | _ :: rest => checkedBy calls rest
   | [] => []
@@ -153,15 +168,15 @@ def agreement (calls : List Filler) : List Statement → String
   | .call _ slot sizes arguments :: .branch _ _ _ _ :: rest =>
     let after := agreement calls rest
     let same := match calls.getD slot default with
-      | .function name => s!"({name}_value I {found (sizes.length + arguments.length)})"
-      | .decision _ => nothing.text
+      | .function one => s!"({one.said}_value I {found (sizes.length + arguments.length)})"
+      | _ => nothing.text
     s!"demand_eq rfl rfl {same} {if after = "rfl" then after else s!"({after})"}"
   | .call _ slot sizes _ :: rest =>
     match calls.getD slot default with
-    | .decision name =>
-      let same := s!"({name}.judged_value I {found (sizes.length + 2)})"
+    | .decision one =>
+      let same := s!"({one.name}.judged_value I {found (sizes.length + 2)})"
       s!"ask_eq rfl rfl {same} fun _ => {agreement calls rest}"
-    | .function _ => agreement calls rest
+    | _ => agreement calls rest
   | .branch _ _ _ _ :: _ => nothing.text
   | .loop _ _ _ _ _ _ (.mk inner _) :: rest =>
     s!"loop_eq rfl rfl rfl rfl (fun _ _ => {agreement calls inner}) fun _ => {
@@ -184,13 +199,13 @@ def unfolded : String :=
 /-- That the value of a function as typed code is the function. -/
 def Function.valueTheorem (one : Function) : Declaration :=
   let typed := (one.parameters.zip one.linked.signature.parameters).map fun (name, type) =>
-    binder [name] (functionType elementsOfI type).text
+    binder [name] (functionType .meant type).text
   leavingOut [.declared, .lawful] ++
   [doc s!"The value of `{one.name}` as typed code is its function.",
     s!"theorem {one.name}_value{binder one.naturals "Nat"}{String.join typed} :",
-    s!"    {one.name}.typed.value (ring I.carrier) I.equal {listed one.naturals} {
-      (tuple one.parameters).text} = {one.name} {" ".intercalate (one.naturals ++
-        one.parameters)} :=",
+    s!"    {one.name}.typed.value ({algebra.operations} I.carrier) I.equal {listed one.naturals} {
+      (tuple one.parameters).text} = {one.name}{Elements.meant.named one.hidden} {
+      " ".intercalate (one.naturals ++ one.parameters)} :=",
     s!"  {unfolded}"]
 
 namespace Protocol
@@ -211,7 +226,7 @@ structure Deciding where
   known : String
 
 def deciding (one : Protocol) : Deciding :=
-  let here : Here := { elements := elementsOfI, naturals := one.naturals.map word }
+  let here : Here := { elements := .meant, naturals := one.naturals.map word }
   let signature := one.linked.source.signature
   let applied := arguments one.naturals
   { here, signature, applied
@@ -219,10 +234,19 @@ def deciding (one : Protocol) : Deciding :=
     naturals := binder one.naturals "Nat"
     given := binder ["claim"] (here.valueType signature.claim).text ++
       binder ["wire"] (here.valueType signature.transcript).text
-    value := (apply s!"{one.name}.decision (F := Element I)" <| here.naturals ++
+    value := (apply s!"{one.name}.decision{Elements.meant.named one.letters}" <| here.naturals ++
       [unsized (word "claim") signature.claim,
         unsized (word "wire") signature.transcript]).text
     known := s!"({one.name}.judged_value I{applied} _ _)" }
+
+/-- What the value of typed code is found from: that the vocabulary has the unit, that the functions
+of the unit are the operations, and what stands past the end of a sequence. -/
+def meaningFrom : String :=
+  s!"Declared.holds {algebra.lawful}.agree (past I)"
+
+/-- Where what a protocol decides is a function of the operations. -/
+def whereLawful : String :=
+  s!"wherever {algebra.words.unit} is {algebra.words.lawful}"
 
 /-- That the typed code has the value of the function, that it is the decision that projection
 gives, and so what the protocol decides. -/
@@ -240,23 +264,21 @@ def decisionTheorems (calls : List Filler) (one : Protocol) : List Declaration :
   [leavingOut [.declared, .lawful] ++
     [doc s!"The value of the decision of `{name}` as typed code is its function.",
       s!"theorem {name}.judged_value{naturals}{
-        binder ["claim"] (functionType elementsOfI signature.claim).text}{
-        binder ["wire"] (functionType elementsOfI signature.transcript).text} :",
-      s!"    {name}.judged.value (ring I.carrier) I.equal {sizes} (claim, wire, ()) = {
-        name}.decision{applied} claim wire :=",
+        binder ["claim"] (functionType .meant signature.claim).text}{
+        binder ["wire"] (functionType .meant signature.transcript).text} :",
+      s!"    {name}.judged.value ({algebra.operations} I.carrier) I.equal {sizes} (claim, wire, {
+        ""}()) = {one.decisionApplied .meant}{applied} claim wire :=",
       s!"  {if agrees = "rfl" then unfolded else agrees}"],
     [doc s!"The typed code is the decision that projection gives for `{name}`.",
-      s!"theorem {name}.judged_is : {name}.judged.{test} Arithmetic.vocabulary {
+      s!"theorem {name}.judged_is : {name}.judged.{test} {Algebra.named "vocabulary"} {
         name}.linked = true := by decide +kernel"],
-    [doc <| s!"**What `{name}` decides**, at every size and wherever the arithmetic is that of " ++
-        "a ring.",
+    [doc s!"**What `{name}` decides**, at every size and {whereLawful}.",
       s!"theorem {name}.decided (known : Known I){naturals}{given} :",
       s!"    judgedBy I known (linkedDecision I {name}.linked {sizes} ({claim}) ({wire})) =",
       s!"      OptionT.mk (some (({value}).map fun out => {
         here.encoded signature.output output})) :=",
-      s!"  Judgement.judged_eq Declared.holds OfRing.agree (past I) (judgement := {
-        name}.judged) (root := {name}.linked) {isDecision} known (sizes := {
-        sizes}) rfl claim wire {known}"]]
+      s!"  Judgement.judged_eq {meaningFrom} (judgement := {name}.judged) (root := {
+        name}.linked) {isDecision} known (sizes := {sizes}) rfl claim wire {known}"]]
 
 /-- What an author reads a round at: its types as an author writes them, and what it gives there. -/
 def roundTheorems (one : Protocol) (entries : List (Bool × Ty)) : List Declaration :=
@@ -282,14 +304,14 @@ def roundTheorems (one : Protocol) (entries : List (Bool × Ty)) : List Declarat
     [doc s!"The type of the output claim of `{name}`, as an author writes it.",
       s!"theorem {name}.outputType{naturals} : Source.Round.outputType {name}.linked {sizes} = {
         (ground signature.output).text} :=", tidy "output"],
-    [doc <| s!"**What the round `{name}` gives**, at every size and wherever the arithmetic is " ++
-        "that of a ring, at types as an author writes them.",
+    [doc <| s!"**What the round `{name}` gives**, at every size and {whereLawful}, at types as " ++
+        "an author writes them.",
       s!"theorem {name}.gives \{At : Demonstrandum.OracleLabel → Type} " ++
         s!"(behind : Source.Round.Behind I At){naturals}{given} :",
       s!"    givesAt behind {types} claim wire =",
       s!"      ({value}).map fun out => ({output} : {(here.valueType signature.output).text}) :=",
-      s!"  Judgement.gives_eq Declared.holds OfRing.agree (past I) (judgement := {
-        name}.judged) (root := {name}.linked) {name}.judged_is behind (sizes := {sizes}) rfl {
+      s!"  Judgement.gives_eq {meaningFrom} (judgement := {name}.judged) (root := {
+        name}.linked) {name}.judged_is behind (sizes := {sizes}) rfl {
         types} claim wire wire rfl {known} _ fun _ _ => rfl"]]
 
 end Protocol
@@ -298,12 +320,21 @@ end Protocol
 
 namespace Text
 
+/-- The text with what is read from the function of each decision, which letters stand in it. A
+protocol stands behind those that it calls. -/
+def lettered (text : Text) : Text :=
+  text.protocols.foldl (init := { text with protocols := [] }) fun before one =>
+    let whole := { before with protocols := before.protocols ++ [one] }
+    let function := (one.decisionFunction (one.decisionCalls whole)).drop 1
+    let letters := Algebra.lettersIn (" ".intercalate function)
+    { before with protocols := before.protocols ++ [{ one with letters }] }
+
 /-- The checks and the decisions, as typed code and as functions. -/
 def decisions (text : Text) : List Declaration :=
   text.protocols.flatMap fun one =>
     let calls := one.decisionCalls text
     one.checks.flatMap (fun (_, made) =>
-      [made.typed text.called, made.function text.called []]) ++
+      [made.typed text.called, made.function text.called false]) ++
       [one.judged calls, one.decisionFunction calls]
 
 /-- The functions by which the decisions check, each once. -/

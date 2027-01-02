@@ -25,6 +25,8 @@ open Quod.Datum
 
 public section
 
+variable [algebra : Algebra]
+
 /-! ## The laws at nodes -/
 
 /-- What a law leaves open: a name, what is asked, and its proof where every relation is true. -/
@@ -60,7 +62,7 @@ def listTerm : List Ruling → String
   | one :: rest =>
     if !rest.any (·.drawn) then s!".cons ({one.term}) ({listTerm rest})"
     else if one.free then s!".consFree (NodeSound{one.term}).owed ({listTerm rest})"
-    else nothing.text
+    else (wordless "a call or a loop stands in it before one that starts at a coin").text
 
 /-- A loop around nodes, by the names that a law gives there: the scope before the loop, the round,
 that it is below the count, and that in words. -/
@@ -152,9 +154,9 @@ def callRuling (protocol : Protocol) (around : Around) (place slot claimAt : Nat
 
 /-- The names of a law in the body of a loop. -/
 def Around.enter (around : Around) (count : Phrase) : Enclosing :=
-  let mark := if around.path.isEmpty then "" else toString (around.path.length + 1)
+  let depth := around.path.length
   let index := around.here.index.text
-  ⟨s!"outer{mark}", index, s!"below{mark}", s!"{index} < {count.text}"⟩
+  ⟨atDepth "outer" depth, index, atDepth "below" depth, s!"{index} < {count.text}"⟩
 
 /-- The laws at nodes in turn, and what they leave open. `within` are the paths of the loops whose
 invariants read what is around them, and the state is the names that are left for calls and
@@ -171,7 +173,7 @@ def rulingsOf (protocol : Protocol) (within : List (List Nat)) (site : String) (
         s!"beforeAll {site} {around.author} {around.path} {place + 1} ({around.nodes}.drop {
           place + 1}) {indices} (fun held => {around.after "held"}) {scope}"
     let free (law : String) : Ruling × List Asked := ({ term := s!"{law} rfl", free := true }, [])
-    let refused : Ruling × List Asked := ({ term := nothing.text }, [])
+    let refused (reason : String) : Ruling × List Asked := ({ term := (wordless reason).text }, [])
     let (ruling, asked) ← show StateM (List String) (Ruling × List Asked) from match step with
       | .shared _ => pure (free ".shared")
       | .own _ _ => pure (free ".own")
@@ -232,9 +234,13 @@ def rulingsOf (protocol : Protocol) (within : List (List Nat)) (site : String) (
             let rounds : Asked := ⟨roundsName, roundsWithin count, nothing.text⟩
             return ({ term := s!"NodeOwed.within (NodeOwed.loopAdded {author} {term}) {roundsName}"
                       drawn }, asked ++ [steps, leaves, rounds])
-          else return ({ term := nothing.text, drawn }, [])
-        | _ => pure refused
-      | _ => pure refused
+          else
+            let reason := wordless "a loop that starts at a coin stands in it in another loop"
+            return ({ term := reason.text, drawn }, [])
+        | _ => pure (refused "")
+      | .send _ _ _ | .coin _ _ =>
+        pure (refused "it says or draws something beside a call or a loop")
+      | _ => pure (refused "")
     let (rulings, others) ← rulingsOf protocol within site around (place + 1) rest
     return (ruling :: rulings, asked ++ others)
 
@@ -306,10 +312,6 @@ def unlinked (one : Protocol) : Option String :=
 /-- What stands in the place of a rule that is not printed. -/
 def withoutRule (one : Protocol) (rule reason : String) : Declaration :=
   [s!"-- `{one.name}` has no {rule} here: {reason}."]
-
-/-- Why something is not printed for which the printer has no word. -/
-def unworded : String :=
-  "a step of it has no word in this printer"
 
 /-! ## The printed module -/
 
@@ -408,7 +410,7 @@ def nodesModule (text : Text) (unruled : Option String) (one : Protocol) (result
       s!"theorem {name}.callees : Callees (decode I.carrier) answers {name}.calls := {taken}"],
     [s!"theorem {name}.accepted : acceptsLinked ({calls "v"}) {
       name}.linked = true := (acceptsLinked_congr (one := {calls "v"}) (other := {
-      calls "Arithmetic.vocabulary"}) rfl {name}.linked).trans (by decide +kernel)"],
+      calls (Algebra.named "vocabulary")}) rfl {name}.linked).trans (by decide +kernel)"],
     one.calledTheorem s!"Whole.callee_quiet (decode I.carrier) answers (exported := {
       name}.exported) long rfl ({links}) ({name}.callees answers) {name}.accepted claim",
     [doc s!"The root link of `{name}`: its interaction is inside the whole of its nodes.",
@@ -449,7 +451,7 @@ def unlinked (text : Text) : List (String × String) :=
 /-- The protocols that have no rule of soundness. -/
 def unruled (text : Text) : List (String × String) :=
   text.leftOut fun one => one.unlinked <|>
-    if !one.calls.isEmpty && (one.nodesSound text).any lacks then some Protocol.unworded else none
+    if one.calls.isEmpty then none else lacking (one.nodesSound text)
 
 /-- What each protocol of a text has as one that is called, and, where it calls others, the rule at
 its nodes. -/

@@ -179,11 +179,13 @@ written. This is open to every record whose one protocol is a round that commits
 ([`Argues.of_placed` and `Honest.of_placed`](../schemes/QuodSchemes/Record/Round.lean)): its author
 proves one statement of the round for soundness and one for completeness.
 
-Where the choices are the line and the arithmetic of one field, the units are said once for every
-such record, and the protocol may have any shape
-([`OverField`](../schemes/QuodSchemes/Record/OverLine/Soundness.lean)). The author names no unit and
-no model: evidence of the protocol at typed values, wherever the arithmetic is, publishes the goal
-of soundness, and that its speaking roles pass publishes that of completeness. Most of it is
+Where the choices are the line and one unit beside it that counts no query, the units are said once
+for every such record, and the protocol may have any shape
+([`OverUnit`](../schemes/QuodSchemes/Record/OverLine/Soundness.lean)). The arithmetic of a field is
+such a unit, and so is a group with its scalars
+([`UnitAt`](../library/QuodLibrary/Catalogue/UnitAt.lean)). The author names no model: evidence of
+the protocol at typed values, wherever the operations of the unit are, publishes the goal of
+soundness, and that its speaking roles pass publishes that of completeness. Most of it is
 [written from the text](language.md#the-rules-of-a-text), as it is for
 [sum-check, a tree of products and a circuit](../schemes/QuodSchemes/SumCheck/Published.lean).
 

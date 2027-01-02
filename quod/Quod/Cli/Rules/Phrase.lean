@@ -29,6 +29,8 @@ inductive Rank where
   | relation
   | sum
   | product
+  /-- A multiple of an element of a group. -/
+  | multiple
   | power
   | application
   /-- What stands alone: a name, a number, what is in brackets, and a part of one of these. -/
@@ -57,13 +59,24 @@ def word (text : String) : Phrase :=
 def number (value : Nat) : Phrase :=
   word (toString value)
 
-/-- What stands where the printer has no word for something. No module with it is written. -/
-def nothing : Phrase :=
-  word "‽"
+/-- What stands where the printer has no word for something, with the reason where it is known.
+Nothing with it is printed. -/
+def wordless (reason : String) : Phrase :=
+  word s!"‽{reason}‽"
 
-/-- Whether something in a text has no word. -/
-def lacks (text : String) : Bool :=
-  text.contains '‽'
+def nothing : Phrase :=
+  wordless ""
+
+/-- Why something is not printed for which the printer has no word. -/
+def unworded : String :=
+  "a step of it has no word in this printer"
+
+/-- Why something in some lines has no word, where something has none. -/
+def lacking (lines : List String) : Option String :=
+  let reasons := lines.flatMap fun line =>
+    (line.splitOn "‽").zipIdx.filterMap fun (piece, place) =>
+      if place % 2 = 1 then some piece else none
+  if reasons.isEmpty then none else some ((reasons.find? (· ≠ "")).getD unworded)
 
 /-- A term with its type said. -/
 def ofType (text type : String) : Phrase :=
@@ -100,6 +113,10 @@ def times (one other : Phrase) : Phrase :=
 
 def over (one other : Phrase) : Phrase :=
   ⟨s!"{one.at .product} / {other.at .power}", .product⟩
+
+/-- The multiple of the second by the first. -/
+def multiple (one other : Phrase) : Phrase :=
+  ⟨s!"{one.at .power} • {other.at .multiple}", .multiple⟩
 
 def power (base exponent : Phrase) : Phrase :=
   ⟨s!"{base.at .application} ^ {exponent.at .application}", .power⟩
@@ -147,26 +164,53 @@ def conjunction : List Phrase → Phrase
 /-! ## Marks
 
 What a word stands for is known where a term is written, and is asked of whole theorems. So a term
-has two marks in its text, and they are taken away where a module is written (`plainly`).
+has marks in its text, and they are taken away where a module is written (`plainly`).
 
-A theorem with a premise that it has no use of is refused by Lean, so the printer has to know which
-texts compute with elements of the field. An operation of the field has the mark `⋆` behind it, and
-so has the name of a function that has one.
+A theorem with a premise that it has no use of is refused by Lean, so the printer has to know by
+which classes a text computes: that the elements are a ring, or that they are a module over one. An
+operation has behind it a mark of each class that it is of, and so has the name of a function that
+has one in it. A class is known by its position among those of the unit, and its mark is a letter of
+the area of Unicode for private use. An operation has one more, by which it is told from a function
+(`operates`).
 
 The printer has words of its own for variables, and a function of the text may have the name of one.
 So the name of a function has the mark `⌂` before it. -/
 
-/-- A term that the field computes. -/
-def computed (one : Phrase) : Phrase :=
-  { one with text := one.text ++ "⋆" }
+/-- The mark of the first class. -/
+def firstMark : Nat :=
+  0xE000
 
-/-- Whether something in a text is computed by the field. -/
-def computes (text : String) : Bool :=
-  text.contains '⋆'
+/-- The mark of an operation. -/
+def operationMark : Char :=
+  .ofNat 0xF8FF
 
-/-- A text without the marks of what the field computes. -/
+/-- A term that is computed by some classes. -/
+def computed (classes : List Nat) (one : Phrase) : Phrase :=
+  { one with text := one.text ++ String.ofList (classes.map fun one => .ofNat (firstMark + one)) }
+
+/-- An operation that is of some classes. -/
+def operated (classes : List Nat) (one : Phrase) : Phrase :=
+  let one := computed classes one
+  { one with text := one.text.push operationMark }
+
+/-- Whether an operation between values stands in a text. -/
+def operates (text : String) : Bool :=
+  text.contains operationMark
+
+/-- The class of a mark. -/
+def classOf? (letter : Char) : Option Nat :=
+  if firstMark ≤ letter.toNat && letter.toNat < operationMark.toNat then
+    some (letter.toNat - firstMark)
+  else none
+
+/-- The classes by which something in a text is computed, each once. -/
+def computedBy (text : String) : List Nat :=
+  (text.toList.filterMap classOf?).eraseDups
+
+/-- A text without these marks. -/
 def unmarked (text : String) : String :=
-  text.replace "⋆" ""
+  String.ofList (text.toList.filter fun letter =>
+    (classOf? letter).isNone && letter != operationMark)
 
 /-- The name of a function of the text. -/
 def ofText (name : String) : String :=
@@ -259,26 +303,73 @@ def placeOf (at_ : Phrase → String) : String :=
 
 /-- The words that printed statements and proofs take as names of their own. -/
 def ownWords : List String :=
-  ["after", "answers", "argument", "author", "behind", "below", "budget", "call", "claim", "coin",
-    "count", "covered", "current", "each", "ended", "few", "fields", "gave", "gives", "held",
-    "holds", "kept", "known", "largest", "last", "later", "less", "long", "loop", "made", "member",
-    "message", "modulus", "outer", "output", "own", "packet", "passes", "prime", "prover",
-    "related", "relation", "result", "ring", "rounds", "said", "same", "scope", "starts", "state",
-    "step", "valid", "value", "values", "weaker", "wire", "within", "witness"]
+  ["At", "after", "answers", "argument", "author", "behind", "below", "budget", "call", "claim",
+    "coin", "count", "covered", "current", "each", "ended", "few", "fields", "gave", "gives",
+    "held", "holds", "kept", "known", "largest", "last", "later", "less", "long", "loop", "made",
+    "member", "message", "next", "out", "outer", "output", "own", "packet", "passed", "passes",
+    "prime", "prover", "related", "relation", "result", "rounds", "said", "same", "scope", "starts",
+    "state", "stated", "step", "together", "valid", "value", "values", "weaker", "wire", "within",
+    "witness"]
 
-/-- The words of Lean and the constants of printed terms that a text may have as names. -/
-def termWords : List String :=
-  ["at", "by", "class", "decide", "do", "else", "encode", "end", "example", "export", "false",
-    "for", "from", "fun", "have", "if", "in", "include", "instance", "let", "listed", "local",
-    "match", "none", "notation", "nth", "omit", "open", "passAt", "prefix", "private", "public",
-    "pure", "return", "rfl", "section", "show", "some", "stateAt", "structure", "then", "true",
-    "variable", "where", "with"]
+/-- The words of Lean where printed modules are read, but for those with an underscore. The last
+four are words in the type of a definition alone. -/
+def leanWords : List String :=
+  ["abbrev", "alias", "assertInstancesCommuteLiftImpl", "assumeInstancesCommuteDummy", "at",
+    "attribute", "axiom", "bif", "break", "by", "calc", "catch", "class", "coinductive", "continue",
+    "def", "deprecate", "deriving", "do", "dsimproc", "elab", "else", "end", "example", "exists",
+    "export", "extends", "finally", "for", "forall", "from", "fun", "generalizing", "have", "haveI",
+    "hiding", "idbg", "if", "import", "in", "include", "inductive", "inferInstanceAs", "infix",
+    "infixl", "infixr", "initialize", "instance", "kerodon", "lemma", "let", "letI", "local",
+    "logNamedError", "logNamedErrorAt", "logNamedWarning", "logNamedWarningAt", "macro", "match",
+    "matches", "meta", "mut", "mutual", "namespace", "nofun", "nomatch", "noncomputable", "nonrec",
+    "notation", "notation3", "omit", "opaque", "open", "partial", "postfix", "prefix", "private",
+    "protected", "public", "recall", "renaming", "repeat", "reprove", "return", "says", "scoped",
+    "seal", "section", "show", "simproc", "sorry", "stacks", "structure", "sudo", "suffices",
+    "syntax", "then", "theorem", "throwError", "throwErrorAt", "throwNamedError",
+    "throwNamedErrorAt", "to", "try", "universe", "unless", "unsafe", "unseal", "until", "using",
+    "variable", "variables", "whatsnew", "where", "while", "with", "GL", "PiType", "Prop", "Sort",
+    "StateRefT", "Type", "ensures", "given", "requires", "throws"]
 
-/-- Whether a variable of a printed term may have this name: it is a letter or a word of the
-printer's own, perhaps with a number behind it. -/
-def isOwn (name : String) : Bool :=
+/-- The constants of Lean and of the libraries that printed terms have, but for those of a unit. -/
+def constants : List String :=
+  ["Asks", "Author", "Bool", "Budget", "Callee", "Callees", "Children", "CoinOf", "DecidableEq",
+    "Demonstrandum", "ENNReal", "Export", "Exported", "Expr", "Fact", "Fin", "Finite", "Function",
+    "Given", "GoalPublished", "HeldAt", "Id", "Interpretation", "Judgement", "Known", "Law", "List",
+    "Nat", "NeZero", "NodeOwed", "NodeSound", "NodesOwed", "NodesSound", "Option", "OptionT",
+    "OverLine", "Primes", "QueryImpl", "Resolved", "Round", "SampleableType", "Scope", "Shape",
+    "Site", "Source", "True", "Ty", "Unit", "Val", "Vocabulary", "Whole", "acceptsLinked",
+    "acceptsLinked_congr", "actionMeaning", "around_at", "ask_eq", "beforeAll", "benchOf", "bodyAt",
+    "callMeaning", "calledScope", "calledScope_older", "calledScope_output", "calledScope_result",
+    "carried_at", "catalogue", "chance_of_count", "checked", "childrenOf", "computed_list",
+    "computed_part", "computed_tuple", "congrArg", "count_of_below", "decide", "decode",
+    "demand_eq", "encode", "exportHeldAt", "exportHeldAt_le", "exportOfAlways", "false",
+    "fixedAnswers", "givesAt", "hears_of_plain", "itemsOf", "itemsOf_length", "judgedBy", "le_rfl",
+    "linkedDecision", "listed", "loop_eq", "loosened", "meaningAll", "none", "nth", "of_carried",
+    "of_demand", "of_finish", "of_invoke", "of_loop", "of_output", "of_own", "of_perform",
+    "of_shared", "opensHeard", "outputOf", "passAt", "provers", "pure", "reads_at", "reads_of",
+    "rfl", "siteOf", "sized_tidy", "sizes_tidy", "some", "stateAt", "trivial", "true", "valuesAt",
+    "valuesAt_again", "valuesAt_more", "wire_written"]
+
+/-- What stands behind the name of a protocol or of a record in the names of what is printed of
+it. -/
+def declaredParts : List String :=
+  ["Completeness", "Evidence", "Passes", "Says", "Soundness", "Spoken", "accepted", "bound",
+    "called", "callees", "calls", "check", "check_value", "children", "claimType", "complete",
+    "complete_goal", "decided", "decision", "exported", "given", "heard", "hears", "inside",
+    "judged", "judged_is", "judged_value", "nodes", "nodes_given", "nodes_sound", "outputType",
+    "overUnit", "plain", "quiet", "relates", "site", "sound", "sound_few", "sound_goal", "spoken",
+    "start", "viewed", "wireType"]
+
+/-- The first parts of names from the libraries that a protocol would hide: the modules open them,
+or one of `declaredParts` stands behind them. -/
+def openedSpaces : List String :=
+  ["Demonstrandum", "Law", "OracleComp", "OracleSpec", "Quod", "QuodLibrary", "QuodSchemes"]
+
+/-- Whether a variable of a printed term may have this name: it is a letter or one of some words,
+perhaps with a number behind it. -/
+def isOwn (words : List String) (name : String) : Bool :=
   let word := (name.dropEndWhile Char.isDigit).toString
-  word.length ≤ 1 || ownWords.contains word
+  word.length ≤ 1 || words.contains word
 
 /-- Names of a text as printed terms have them. One that is a word of theirs, or that is in use, has
 a number behind it. -/

@@ -35,10 +35,37 @@ def fields : Vocabulary where
 def arithmetic : UnitData :=
   ⟨⟨key% "arithmetic", 1⟩, fields, fields⟩
 
-def records : List UnitRecord :=
+def arithmeticRecord : UnitRecord :=
   { Units.record arithmetic [(.plus, key% "field.add"), (.minus, key% "field.sub"),
-      (.times, key% "field.mul")] with settings := [key% "modulus", key% "bytes"] } ::
-    Schemes.records
+      (.times, key% "field.mul")] with settings := [key% "modulus", key% "bytes"] }
+
+/-- What the printer is told of the arithmetic: a ring `F`, and a field where an author proves. -/
+local instance : Algebra where
+  unit := arithmetic
+  record := arithmeticRecord
+  space := `QuodLibrary.Arithmetic
+  types := [{
+    key := key% "field", letter := "F", name := "Element"
+    atNumbers := fun number => apply "ZMod" [number key% "modulus"] }]
+  classes := [{ name := "Ring", given := "Field", letters := ["F"] }]
+  operations := "ring"
+  lawful := "OfRing"
+  ofNatural := some key% "field.of"
+  numbers := [(key% "modulus", .prime)]
+  counted := key% "modulus"
+  carried number := [apply "ZMod" [number key% "modulus"]]
+  instances := []
+  primesModule := `QuodLibrary.Arithmetic.Primes
+  primes := [(2 ^ 31 - 1, "Primes.mersenne")]
+  words := {
+    unit := "the arithmetic"
+    lawful := "that of a ring"
+    any := "any ring"
+    given := "any field `F`"
+    atNumbers := "the residues of a prime" }
+
+def records : List UnitRecord :=
+  arithmeticRecord :: Schemes.records
 
 def place : Quod.Cli.Rules.Place where
   title := "small"
@@ -147,7 +174,8 @@ def linesOf (name : String) (modules : List Printed := small) : List String :=
 /-! ## Each line has the width, and the marks of the printer are gone -/
 
 #guard small.all fun one => (linesOf one.name).all (·.length ≤ width)
-#guard small.all fun one => !one.source.toList.any "‽⋆␣⏎".toList.contains
+#guard small.all fun one => !one.source.toList.any "‽⌂␣⏎".toList.contains
+#guard small.all fun one => computedBy one.source = []
 
 /-! ## What is left out -/
 
@@ -165,9 +193,72 @@ def linesOf (name : String) (modules : List Printed := small) : List String :=
     "`Each` has no speaking rule here: it has a loop over an array that the verifiers hold.",
     "`All` has no speaking rule here: it calls `Each`."]),
   ("SpokenRecords", ["The goal of completeness of `Alone` has no statement here: the record is " ++
-    "not over the line and one field."]),
+    "not over the line and one unit that code is over."]),
   ("Published", ["The goal of completeness of `Alone` has no statement here: the record is not " ++
-    "over the line and one field."])]
+    "over the line and one unit that code is over."])]
+
+/-- Protocols that have a speaking rule and no rule of soundness, each for a reason of its own. -/
+def unsound : List Nat := characters% "
+protocol Coin roles(P, public V)(claim: field @all) -> (out: field @all):
+    r <- draw field from V to P
+    return claim + r
+
+protocol Sends<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    first <- Rounds<n>(claim, xs)
+    x <- send first + claim from P to V
+    guard @V x == claim
+
+protocol Late<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    first <- Rounds<n>(claim, xs)
+    second <- Coin(first)
+
+protocol Coins<n: nat> roles(P, public V)(claim: field @all):
+    mut state = claim
+    for i in 0..n:
+        for j in 0..n:
+            next <- Coin(state)
+            state := next
+
+protocol Behind<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    mut state = claim
+    for i in 0..n:
+        next <- Round<n>(state, xs[i])
+        state := next + claim
+
+protocol After<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    mut state = claim
+    for i in 0..n:
+        for j in 0..n:
+            next <- Round<n>(state, xs[i])
+            state := next
+        state := state + claim
+
+protocol Within<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    mut state = claim
+    for i in 0..n:
+        for j in 0..n:
+            next <- Round<n>(state + claim, xs[i])
+            state := next
+
+protocol Around<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    mut state = claim
+    for i in 0..n:
+        for j in 0..n:
+            next <- Round<n>(state, xs[i])
+            state := next
+    guard @V state == claim
+"
+
+#guard ((printed (head ++ unsound)).filter (·.name = "Rules")).flatMap (·.missing) = [
+  "`Sends` has no rule here: it says or draws something beside a call or a loop.",
+  "`Late` has no rule here: a call or a loop stands in it before one that starts at a coin.",
+  "`Coins` has no rule here: a loop that starts at a coin stands in it in another loop.",
+  "`Behind` has no rule here: behind a call in a loop it reads a value from before the loop.",
+  "`After` has no rule here: behind a loop in a loop it reads a value from before the loop.",
+  "`Within` has no rule here: in a loop in a loop it reads a value from before the loop.",
+  "`Around` has no rule here: the invariant of a loop with a loop in it reads a value from " ++
+    "before it."]
+#guard ((printed (head ++ unsound)).filter (·.name = "SpokenRules")).flatMap (·.missing) = []
 -- The loop has a rule where its rounds read one claim, and so has what calls it.
 #guard (printed (head ++ characters% "
 protocol Each<n: nat> roles(P, public V)(claim: field @all, x: field @P):
@@ -181,8 +272,8 @@ protocol All<n: nat> roles(P, public V)(claim: field @all, x: field @P):
 /-! ## Some declarations -/
 
 /-- A declaration of a module, from the line that starts so up to the next empty line. -/
-def declared (name start : String) : List String :=
-  ((linesOf name).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
+def declared (name start : String) (modules : List Printed := small) : List String :=
+  ((linesOf name modules).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
 
 /-- The statement of a declaration whose proof begins with a law. -/
 def stated (name start : String) : List String :=
@@ -225,9 +316,32 @@ def stated (name start : String) : List String :=
   "        (fun output => Whole.check (F := Element I) n claim output = true) largest)",
   "    : Whole.Evidence answers n (fun claim => valid claim claim) (fun _ => True) largest :="]
 
+/-- A loop in a loop. -/
+def nested : List Printed :=
+  printed <| head ++ characters% "
+protocol Nested<n: nat, m: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P) -> (
+        out: field @all):
+    mut state = claim
+    for i in 0..n:
+        for j in 0..m:
+            next <- Round<m>(state, xs[i])
+            state := next
+    return state
+"
+
+-- The invariant of the inner loop has the round of the outer one before its own.
+#guard (declared "Rules" "noncomputable def Nested.sound " nested).take 7 = [
+  "noncomputable def Nested.sound (n m : Nat) {largest : ENNReal}",
+  "    {keptLoop1 : (i : Nat) → Element I → Prop}",
+  "    {keptLoop2 : (i : Nat) → (j : Nat) → Element I → Prop}",
+  "    (round : ∀ i, i < n → ∀ j, j < m → Round.Evidence answers m (keptLoop2 i j)",
+  "        (keptLoop2 i (j + 1)) largest)",
+  "    (loop2_gives : ∀ i, i < n → ∀ last, keptLoop1 (i + 1) last → keptLoop2 i m last)",
+  "    (loop1_step : ∀ i, i < n → ∀ state, keptLoop2 i 0 state → keptLoop1 i state)"]
+
 /-- The line in which a theorem of the rules leaves out what it has no use of. -/
-def leftOut (modules : List Printed) (title : String) : List String :=
-  ((modules.filter (·.name = "Rules")).flatMap (·.source.splitOn "\n\n")).flatMap fun one =>
+def leftOut (modules : List Printed) (title : String) (name : String := "Rules") : List String :=
+  ((modules.filter (·.name = name)).flatMap (·.source.splitOn "\n\n")).flatMap fun one =>
     let lines := one.splitOn "\n"
     if lines.any (·.startsWith s!"theorem {title} ") then lines.filter (·.startsWith "omit ")
     else []
@@ -261,24 +375,40 @@ protocol Squared<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P
 
 /-! ## Names that the printer has for variables -/
 
-/-- A function and a protocol with the names of variables, a function whose name is a word of Lean,
-and a loop whose last value nothing reads. -/
+/-- A function and a protocol with the names of variables, two with words of Lean for names, two
+with names that the printed terms have of the unit, one of each with a name that they have of the
+library, a protocol whose name stands behind that of every other, and a loop whose last value
+nothing reads, over a natural with the name of a variable. -/
 def taken : List Printed :=
   printed <| head ++ characters% "
 def known(x: field, y: field) -> bool: x == y
 def open(x: field) -> field: x
+def ring(x: field) -> field: x
+def listed(x: field) -> field: x
 
 protocol Named<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
     first <- Rounds<n>(claim, xs)
     guard @V known(first, claim)
 
-protocol Left<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+protocol Left<path: nat> roles(P, public V)(claim: field @all, xs: [field; path] @P):
     mut state = claim
-    for i in 0..n:
-        next <- Round<n>(state, xs[i])
+    for i in 0..path:
+        next <- Round<path>(state, xs[i])
         state := next
 
 protocol held<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
+
+protocol section<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
+
+protocol past<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
+
+protocol Nat<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
+
+protocol Evidence<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
     () <- Named<n>(claim, xs)
 "
 
@@ -290,8 +420,59 @@ protocol held<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
   "`high` has no typed code: it has no body.",
   "`agree` has no typed code: an equality of sequences.",
   "`open` has no typed code: its name is a word of the printed terms.",
-  "`held` has no typed code: its name is a word of the printed terms."]
+  "`ring` has no typed code: its name is a word of the printed terms.",
+  "`listed` has no typed code: its name is a word of the printed terms.",
+  "`held` has no typed code: its name is a word of the printed terms.",
+  "`section` has no typed code: its name is a word of the printed terms.",
+  "`Evidence` has no typed code: its name is a word of the printed terms."]
+-- Nothing printed has the name of a protocol alone.
+#guard ["past", "Nat"].all fun name =>
+  !(declared "SpokenRules" s!"theorem {name}.spoken " taken).isEmpty
+#guard (declared "Rules" "noncomputable def Left.sound " taken).any
+  (·.startsWith "noncomputable def Left.sound (path2 : Nat) ")
 #guard (linesOf "SpokenRules" taken).contains "        fun _ _ _ =>"
+
+/-! ## Names that the printer keeps
+
+The printed terms have names from Lean, from the libraries and from the unit. They are in lists of
+the printer, so that nothing of a text is printed that has one of them. -/
+
+/-- The words in the declarations of a printed module, but for its comments and strings. -/
+def terms (one : Printed) : List String :=
+  let lines := (one.source.splitOn "\n").filter (!·.startsWith "--")
+  let bare := String.join (("\n".intercalate lines).splitOn "/-" |>.map fun piece =>
+    (piece.splitOn "-/").getLastD "")
+  let outside := (bare.splitOn "\"").zipIdx.filter (·.2 % 2 = 0)
+  (wordsOf (fun letter => isLetter letter || letter = '.') (String.join (outside.map (·.1)))).filter
+    (· ≠ "")
+
+/-- The names at the head of these words that are no words of the text and that the printer does not
+keep. What stands before a colon is bound there or names an argument. -/
+def unkept [algebra : Algebra] (text : List Nat) (modules : List Printed) : List String :=
+  let said := words (String.ofList (text.map Char.ofNat))
+  let kept := algebra.termNames ++ openedSpaces ++ said
+  let heads := modules.flatMap fun one =>
+    ((terms one).zip ((terms one).drop 2)).filterMap fun (head, after) =>
+      if after = ":" then none else some ((head.splitOn ".").headD "")
+  heads.eraseDups.filter fun head =>
+    head ≠ "" && head.front.isAlpha && !isOwn algebra.ownNames head && !kept.contains head
+
+-- Variables of proofs, fields of records, and what names of the text are made into are left.
+#guard unkept (head ++ unruled ++ schemes) small = ["One", "expose", "key", "meaning", "kernel",
+  "sizes", "type", "steps", "round", "round_le", "round_gives", "loop_step", "loop_gives",
+  "rounds2_le", "rounds2_gives", "path", "indices", "at_output", "here_state", "at_state",
+  "here_last", "at_last", "at_claim", "here_claim", "Same_value", "computes", "proof", "spoken"]
+
+/-- What stands right behind the first name in the names of the declarations of a module, without
+the numbers of steps and of checks. -/
+def behind (one : Printed) : List String :=
+  let said := terms one
+  (said.zip (said.drop 2)).flatMap fun (before, name) =>
+    if !["theorem", "def", "abbrev", "structure"].contains before then [] else
+      ((name.splitOn ".").drop 1).take 1 |>.map fun part => (part.takeWhile (!·.isDigit)).toString
+
+-- No protocol and no record has one of these names, and no function the last.
+#guard small.all fun one => (behind one).all (ownWords ++ declaredParts ++ ["typed"]).contains
 
 end
 

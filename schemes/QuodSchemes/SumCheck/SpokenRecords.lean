@@ -40,10 +40,9 @@ structure Table.Completeness (modulus : Nat) [Fact modulus.Prime] (d n : Nat)
 noncomputable def Table.Completeness.given {modulus : Nat} [prime : Fact modulus.Prime] {d n : Nat}
     {relation : (Fin (2 ^ n) → Fin d → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     (author : Table.Completeness modulus d n relation) :
-    OverLine.Completeness Table.scheme 64 modulus 32 [d, n] (claim := Table.claim d n)
-        (witness := Table.witness) relation where
-  toOverField := Table.overField author.toSays
-  quiet := by decide +kernel
+    OverLine.Completeness Table.scheme 64 (Arithmetic.unitAt modulus 32) [d, n]
+        (claim := Table.claim d n) (witness := Table.witness) relation where
+  toOverUnit := Table.overUnit author.toSays
   silent := by decide +kernel
   spoken together _ _ stated known related :=
       have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)
@@ -70,10 +69,9 @@ structure Tree.Completeness (modulus : Nat) [Fact modulus.Prime] (n : Nat)
 noncomputable def Tree.Completeness.given {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
     {relation : (Fin (2 ^ n) → ZMod modulus) × ZMod modulus × Unit → Unit → Prop}
     (author : Tree.Completeness modulus n relation) :
-    OverLine.Completeness Tree.scheme 64 modulus 32 [n] (claim := Tree.claim n)
+    OverLine.Completeness Tree.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Tree.claim n)
         (witness := Tree.witness) relation where
-  toOverField := Tree.overField author.toSays
-  quiet := by decide +kernel
+  toOverUnit := Tree.overUnit author.toSays
   silent := by decide +kernel
   spoken together _ _ stated known related :=
       have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)
@@ -108,10 +106,9 @@ noncomputable def CircuitAt.Completeness.given {modulus : Nat} [prime : Fact mod
         (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin w → ZMod modulus) ×
         ZMod modulus × Unit → Unit → Prop}
     (author : CircuitAt.Completeness modulus w n relation) :
-    OverLine.Completeness CircuitAt.scheme 64 modulus 32 [w, n] (claim := CircuitAt.claim w n)
-        (witness := CircuitAt.witness) relation where
-  toOverField := CircuitAt.overField author.toSays
-  quiet := by decide +kernel
+    OverLine.Completeness CircuitAt.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := CircuitAt.claim w n) (witness := CircuitAt.witness) relation where
+  toOverUnit := CircuitAt.overUnit author.toSays
   silent := by decide +kernel
   spoken together _ _ stated known related :=
       have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)
@@ -146,10 +143,9 @@ noncomputable def Circuit.Completeness.given {modulus : Nat} [prime : Fact modul
         (Fin w → ZMod modulus) × Unit) × (Fin (2 ^ w) → ZMod modulus) × (Fin (2 ^ w) → ZMod modulus)
         × Unit → Unit → Prop}
     (author : Circuit.Completeness modulus w n relation) :
-    OverLine.Completeness Circuit.scheme 64 modulus 32 [w, n] (claim := Circuit.claim w n)
-        (witness := Circuit.witness) relation where
-  toOverField := Circuit.overField author.toSays
-  quiet := by decide +kernel
+    OverLine.Completeness Circuit.scheme 64 (Arithmetic.unitAt modulus 32) [w, n]
+        (claim := Circuit.claim w n) (witness := Circuit.witness) relation where
+  toOverUnit := Circuit.overUnit author.toSays
   silent := by decide +kernel
   spoken together _ _ stated known related :=
       have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)

@@ -45,19 +45,38 @@ end
 
 public section
 
-/-- What stands at a place among values that are read stands at the position that the place
-reads. -/
+/-- Each place among values that are read has what stands at the position that it reads. -/
 theorem found_at {α : Type} {held found : List α} : {positions : List Nat} →
-    valuesAt held positions = some found → ∀ {place position : Nat},
-      positions[place]? = some position → found[place]? = held[position]?
-  | [], _, _, _, at_place => by simp at at_place
-  | first :: rest, values, place, position, at_place => by
+    valuesAt held positions = some found → ∀ place : Nat,
+      match positions[place]? with
+      | some position => ∃ one, held[position]? = some one ∧ found[place]? = some one
+      | none => found[place]? = none
+  | [], values, place => by
+    cases values
+    rfl
+  | first :: rest, values, place => by
     obtain ⟨one, others, here, there, rfl⟩ := of_valuesAt_cons values
     cases place with
-    | zero =>
-      obtain rfl := Option.some.inj at_place
-      exact here.symm
-    | succ place => exact found_at there at_place
+    | zero => exact ⟨one, here, rfl⟩
+    | succ place => exact found_at there place
+
+/-- Values that are found stand also at the positions of some places among theirs, in any order and
+each as often as its place is there. -/
+theorem valuesAt_again {α : Type} {held found : List α} {positions : List Nat}
+    (values : valuesAt held positions = some found) : (places : List Nat) →
+      valuesAt held (places.filterMap (positions[·]?)) = some (places.filterMap (found[·]?))
+  | [] => rfl
+  | place :: rest => by
+    have later := valuesAt_again values rest
+    have here := found_at values place
+    cases at_place : positions[place]? with
+    | none =>
+      rw [at_place] at here
+      simpa only [List.filterMap_cons, at_place, here] using later
+    | some position =>
+      rw [at_place] at here
+      obtain ⟨one, stands, found⟩ := here
+      simpa only [List.filterMap_cons, at_place, found] using valuesAt_more stands later
 
 variable {vocabulary : Vocabulary} {I : Interpretation vocabulary} {table : List Primitive}
   {functions : Primitive.Values I.carrier table} {missing : (key : Key) → I.carrier key}
@@ -109,7 +128,10 @@ theorem evalExpression_among (environment : Environment I) (naturals indices : L
   · rename_i place at_place
     cases first
     obtain ⟨below, here, _⟩ := List.idxOf?_eq_some_iff.mp at_place
-    exact found_at values (List.getElem?_eq_some_iff.mpr ⟨below, here⟩)
+    have stands := found_at values mine
+    rw [List.getElem?_eq_some_iff.mpr ⟨below, here⟩] at stands
+    obtain ⟨one, held, found⟩ := stands
+    exact found.trans held.symm
   · cases first
 
 /-- What a bench with no family owes the place of an expression alone. -/
