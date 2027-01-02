@@ -233,11 +233,31 @@ among them. -/
 def ownNames : List String :=
   numberNames ++ ownWords
 
-/-- The words of Lean and the constants of printed terms, those of the unit among them, which have
-their names there without its namespace. -/
+/-- The constants of the unit in printed terms, which have their names there without its
+namespace. -/
+def unitNames : List String :=
+  let atNumbers := algebra.types.map (·.atNumbers) ++ [fun number => tuple
+    ((algebra.carried number).map (·.text))]
+  [short, "Declared", "past", "primitives", algebra.operations, algebra.lawful] ++
+    algebra.types.map (·.name) ++ algebra.classes.flatMap (fun one => [one.name, one.given]) ++
+    atNumbers.flatMap fun made => Rules.words (made fun _ => number 0).text
+
+/-- The words of Lean and the constants of printed terms. -/
 def termNames : List String :=
-  ["Declared", "past", "primitives", algebra.operations, algebra.lawful] ++
-    algebra.types.map (·.name) ++ termWords
+  unitNames ++ leanWords ++ constants
+
+/-- The names that no static natural of a protocol has where the rules are printed: beside those of
+their terms, of variables and of types three that are bound where the relations of an author are
+put. -/
+def taken : List String :=
+  ["round", "path", "indices", "I", "v"] ++ letters ++ ownNames ++ termNames
+
+/-- Whether nothing is printed of a protocol or of a record with this name: it is that of a
+variable, a word of Lean or a part of a name that is printed. Mathlib refuses a name that has one
+part twice. A protocol may have the name of a constant of the terms, since nothing that is printed
+of it has that name alone. -/
+def isTaken (name : String) : Bool :=
+  isOwn (ownNames ++ declaredParts) name || (leanWords ++ openedSpaces).contains name
 
 /-- The numbers over which an author proves before a statement, with what is asked of them. A prime
 may have a name there. -/

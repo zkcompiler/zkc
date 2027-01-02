@@ -85,7 +85,7 @@ public meta def primeGroupAlgebra : Algebra where
     lawful := "a module over its scalars"
     any := "any module"
     given := "any field `F` and any vector space `G` over it"
-    atNumbers := "a group whose order is a prime" }
+    atNumbers := "the residues modulo a number whose power by a prime order is one" }
 
 public meta def algebras : List Algebra := [arithmeticAlgebra, primeGroupAlgebra]
 

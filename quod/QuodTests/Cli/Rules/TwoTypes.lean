@@ -18,7 +18,7 @@ argument is of it, and each value that is drawn has its type.
 namespace QuodTests.Cli.Rules.TwoTypes
 
 open Quod.Datum Quod.Frontend QuodTests.Frontend Quod.Cli.Rules
-open QuodTests.Cli.Rules.Modules (place linesOf declared leftOut)
+open QuodTests.Cli.Rules.Modules (place linesOf declared leftOut unkept)
 
 public meta section
 
@@ -197,6 +197,7 @@ def spaces : List Printed :=
 -- `Alone` passes by the law of the unit, which is over both types, and so does `Twice`.
 #guard leftOut spaces "Twice.spoken" "SpokenRules" = ["omit [Ring (Number I)] " ++
   "[AddCommGroup (Vector I)] [Module (Number I) (Vector I)] [OfModule I] in"]
+#guard !(declared "SpokenRules" "theorem Twice.Passes.spoken " spaces).isEmpty
 #guard leftOut spaces "Twice.Passes.spoken" "SpokenRules" = []
 #guard declared "SpokenRules" "abbrev Twice.Passes " spaces = [
   "abbrev Twice.Passes {K : Type} [Ring K] [DecidableEq K] (claim : Unit) (witness : Unit) : " ++
@@ -230,6 +231,14 @@ def spaces : List Printed :=
   [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
 #guard (printed (text ++ scheme (characters% "11"))).getLast?.map (·.missing.eraseDups) =
   some ["The library names no prime for the `size` of `Line`."]
+
+-- The printer keeps the names of this unit too. What is left is of no library.
+#guard unkept (text ++ scheme (characters% "7")) spaces = ["Library", "One", "expose", "key",
+  "meaning", "kernel", "sizes", "type", "steps", "blind", "blind_le", "blind_gives", "loop_step",
+  "loop_gives", "alone1", "alone2", "alone1_le", "alone1_gives", "alone2_le", "alone2_gives",
+  "path", "indices", "round", "here_claim", "at_output", "here_state", "at_state", "here_last",
+  "at_claim", "at_last", "validAlone1", "validAlone2", "alone", "Same_value", "computes", "proof",
+  "spoken"]
 
 end
 

@@ -134,6 +134,16 @@ structure Loop where
   same : Bool
   ended : Bool
 
+/-- An invariant at a round and at values. Before these it takes the rounds of the loops around its
+own and the variables that it reads. -/
+def invariantAt (title : String) (rounds : Rounds) (reads : List Variable) (round : Phrase)
+    (values : List String) : Phrase :=
+  apply title (rounds.map (word ·.1) ++ reads.map (word ·.name) ++ round :: values.map word)
+
+/-- The invariant of a loop at a round and at values. -/
+def Loop.keptAt (one : Loop) (round : Phrase) (values : List String) : Phrase :=
+  invariantAt one.kept one.rounds one.reads round values
+
 /-- A call or a loop, and in a loop those of its body. -/
 inductive Stop where
   | call (one : Call)
@@ -174,11 +184,12 @@ def variablesOf (here : Here) (scope : List Stands) : List Variable :=
     else one.name.map fun name => ⟨name, one.type, here, "scope", position⟩).reverse
 
 /-- What stands behind values that come before a scope: its variables, each by the name of its
-fact. Of a variable around a loop no law says that it stands there. -/
-def olderOf (scope : List Stands) : List Stands :=
+fact. Of a variable around a loop no law says that it stands there, where `place` is, in words. -/
+def olderOf (place : String) (scope : List Stands) : List Stands :=
+  let unread := (wordless s!"{place} it reads a value from before the loop").text
   scope.map fun one =>
     match one.name with
-    | some name => { one with proof := if one.outer then nothing.text else s!"at_{name}" }
+    | some name => { one with proof := if one.outer then unread else s!"at_{name}" }
     | none => { one with value := none, proof := nothing.text }
 
 /-- Variables, each with where it stands, as arguments. -/
@@ -240,10 +251,9 @@ def applied (rule : Ruled) (here : Here) (scope : List Stands) (slot : Nat)
 /-- What a shared action gives, as a value of an author. -/
 def gives (rule : Ruled) (here : Here) (scope : List Stands) : Action → Known
   | .compute type value =>
-    match value with
-    | .project _ _ | .tuple _ | .sequence [_] =>
-      expression here (scope.map (·.value.getD .none)) value
-    | _ =>
+    if (structureProof value).isSome then
+      structured here (scope.map (·.value.getD .none)) type value
+    else
       let read := (List.range scope.length).map fun position =>
         .term (unsizedAt here scope position)
       .term (ofType ((expression here read value).sized type).text (here.valueType type).text)
@@ -349,7 +359,10 @@ def Ruled.run (rule : Ruled) (spot : Spot) (invariant : Option (String × Phrase
     let refused : Owes × List Stop := ({ parts := [(nothing, nothing.text)] }, [])
     match step with
     | .own _ _ | .perform _ _ _ _ _ =>
-      rule.run spot invariant names (place + 1) s!"(of_own {related})"
+      let law := match step with
+        | .own _ _ => "of_own"
+        | _ => "of_perform"
+      rule.run spot invariant names (place + 1) s!"({law} {related})"
         ({ type := bound 0, proof := "rfl" } :: scope) rest
     | .shared action =>
       let positions := match action with
@@ -376,7 +389,8 @@ def Ruled.run (rule : Ruled) (spot : Spot) (invariant : Option (String × Phrase
       let output := unused (scope.filterMap (·.name)) "output"
       let after := (results.map fun position =>
           ({ type := bound position, proof := s!"at_result{position}" } : Stands)) ++
-        entered [(1, output)] [.bool, bound results.length] ++ olderOf scope
+        entered [(1, output)] [.bool, bound results.length] ++
+        olderOf "behind a call in a loop" scope
       let (owes, stops) := rule.run spot none names.tail (place + 1) "related" after rest
       -- A relation of the claim reads every variable in scope, and the claim itself where what is
       -- owed of the output reads it.
@@ -414,7 +428,11 @@ def Ruled.run (rule : Ruled) (spot : Spot) (invariant : Option (String × Phrase
     | .loop size carried over _ =>
       match blocks with
       | [.mk nodes results] =>
-        rule.loop spot names place related scope binds (spot.here.size size) carried over nodes
+        -- No law says in an inner loop where a value from before the outer one stands.
+        if !spot.around.isEmpty then
+          let reason := "the invariant of a loop with a loop in it reads a value from before it"
+          ({ parts := [(wordless reason, nothing.text)] }, [])
+        else rule.loop spot names place related scope binds (spot.here.size size) carried over nodes
           results rest
       | _ => refused
     | _ => refused
@@ -440,9 +458,9 @@ def Ruled.loop (rule : Ruled) (spot : Spot) (names : List String) (place : Nat) 
   let inside := (rule.protocol.stopNames nodes).length
   let (after, others) := rule.run spot none (names.drop (inside + 1)) (place + 1) "related"
     ({ type := .bool, proof := "rfl" } ::
-      entered lasts ((binds.drop 1).reverse.map (·.type)) ++ olderOf scope) rest
-  let kept (reads : List Variable) (round : Phrase) (values : List String) : Phrase :=
-    apply title (reads.map (word ·.name) ++ round :: values.map word)
+      entered lasts ((binds.drop 1).reverse.map (·.type)) ++
+        olderOf "behind a loop in a loop" scope) rest
+  let kept := invariantAt title spot.rounds
   -- Between the carried values and the scope around the loop stand the items of what it reads, the
   -- last nearest. No law says of them what they are.
   let items := (over.map fun position =>
@@ -466,7 +484,7 @@ def Ruled.loop (rule : Ruled) (spot : Spot) (names : List String) (place : Nat) 
       rounds := spot.rounds ++ [(index.text, count)] }
     rule.run inner invariant (names.tail.take inside) 0 "related"
       (entered states (carried.map (·.type.atCarried)) ++ items ++
-        (olderOf scope).map fun one =>
+        (olderOf "in a loop in a loop" scope).map fun one =>
           { one with outer := true, type := one.type.lift 2 0 }) nodes
   -- An invariant reads the variables around the loop that what is in it or after it reads.
   let variables := variablesOf spot.here scope

@@ -157,13 +157,13 @@ theorem Moved.heard : opensHeard (Demonstrandum.Source.Round.publicView Moved.li
     true := by decide +kernel
 
 /-- What a caller takes of `Moved`. -/
-theorem Moved.called (sizes : List Nat) (long : sizes.length = 0) (claim : Val I.carrier × Unit) :
+theorem Moved.called (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
     Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Moved.exported sizes claim :=
   .of_callableAt (Round.callableAt_of_plain Moved.exported long Moved.plain (decode I.carrier) _
       claim)
 
 /-- `Moved` starts at no coin. -/
-theorem Moved.hears (sizes : List Nat) (long : sizes.length = 0) (claim : Val I.carrier × Unit) :
+theorem Moved.hears (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
     ((Moved.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
         sizes).hearing claim).atCoin = false :=
   hears_of_plain (exported := Moved.exported) Moved.plain Moved.heard long claim
@@ -180,8 +180,8 @@ def Repeated.calls : List (Exported v × List Nat) := [(Scalars.exported, []), (
 abbrev Repeated.children : Children I (Val I.carrier) Unit := childrenOf (decode I.carrier)
     (fixedAnswers (Val I.carrier) answers) Repeated.calls
 
-abbrev Repeated.site (n : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf I
-    (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Repeated.linked [n]
+abbrev Repeated.site (n rounds2 times : Nat) : Site I (Val I.carrier) (Val I.carrier) Unit := siteOf
+    I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Repeated.linked [n, rounds2, times]
 
 /-- What `Repeated` takes of what it calls. -/
 theorem Repeated.callees : Callees (decode I.carrier) answers Repeated.calls := .cons
@@ -193,7 +193,7 @@ theorem Repeated.accepted : acceptsLinked (Repeated.calls (v := v)) Repeated.lin
     (by decide +kernel)
 
 /-- What a caller takes of `Repeated`. -/
-theorem Repeated.called (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit)
+theorem Repeated.called (sizes : List Nat) (long : sizes.length = 3) (claim : Val I.carrier × Unit)
     :
     Callee (decode I.carrier) (fixedAnswers (Val I.carrier) answers) Repeated.exported sizes claim
         :=
@@ -201,13 +201,13 @@ theorem Repeated.called (sizes : List Nat) (long : sizes.length = 1) (claim : Va
       (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Repeated.callees answers) Repeated.accepted claim
 
 /-- The root link of `Repeated`: its interaction is inside the whole of its nodes. -/
-theorem Repeated.inside (n : Nat) :
-    (Repeated.exported.interaction I (decode I.carrier) answers [n]).Inside
-        (Whole.plain (meaningAll (Repeated.site answers n) (Repeated.children answers)
-        Repeated.nodes []) 2 2) :=
-  Whole.inside_accepted (decode I.carrier) answers (exported := Repeated.exported) (given := [n])
-      rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Repeated.callees answers)
-      Repeated.accepted
+theorem Repeated.inside (n rounds2 times : Nat) :
+    (Repeated.exported.interaction I (decode I.carrier) answers [n, rounds2, times]).Inside
+        (Whole.plain (meaningAll (Repeated.site answers n rounds2 times) (Repeated.children answers)
+        Repeated.nodes []) 2 1) :=
+  Whole.inside_accepted (decode I.carrier) answers (exported := Repeated.exported)
+      (given := [n, rounds2, times]) rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil))
+      (Repeated.callees answers) Repeated.accepted
 
 section
 
@@ -215,65 +215,89 @@ variable [∀ type, SampleableType (CoinOf I type)]
 
 /-- **`Repeated` from the rules at its nodes**: what is left to the author are the evidence of what
 is called and the steps from one relation to the one before it. -/
-theorem Repeated.nodes_sound (n : Nat) {author : Given I Unit} {largest : ENNReal}
+theorem Repeated.nodes_sound (n rounds2 times : Nat) {author : Given I Unit} {largest : ENNReal}
     {after : Scope I Unit → Prop}
-    (scalars : ∀ (i : Nat), i < n → ∀ scope : Scope I Unit, Export
+    (scalars : ∀ (i : Nat), i < rounds2 → ∀ scope : Scope I Unit, Export
         (Scalars.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [])
-        (fun claim (_ : Unit) => author.valid [1, 0] [i, n - i - 1] scope claim)
-        (fun output (_ : Unit) => author.holds [1, 0] [i, n - i - 1] scope output))
-    (scalars_le : ∀ (i : Nat) (below : i < n), ∀ (scope : Scope I Unit) claim steps,
+        (fun claim (_ : Unit) => author.valid [1, 3] [i, rounds2 - i - 1] scope claim)
+        (fun output (_ : Unit) => author.holds [1, 3] [i, rounds2 - i - 1] scope output))
+    (scalars_le : ∀ (i : Nat) (below : i < rounds2), ∀ (scope : Scope I Unit) claim steps,
         (scalars i below scope).error claim steps ≤ largest)
-    (scalars_gives : ∀ (outer : Scope I Unit) (i : Nat), i < n → ∀ (scope : Scope I Unit)
+    (scalars_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope : Scope I Unit)
         (claim : Val I.carrier) (packet : Val I.carrier × Unit), scope.1[0]? = some claim →
-        beforeAll (Repeated.site answers n) author [0] 2 ((bodyAt Repeated.nodes 0).drop 2)
-        [i, n - i - 1] (fun held => author.kept [0] [] outer (i + 1)
-        ((valuesAt held.1 [2]).getD [], held.2)) (calledScope [false, true] scope packet) →
-        author.holds [1, 0] [i, n - i - 1] scope (outputOf packet.1, packet.2))
-    (moved : ∀ (i : Nat), i < n → ∀ scope : Scope I Unit, Export
-        (Moved.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [])
-        (fun claim (_ : Unit) => author.valid [2, 0] [i, n - i - 1] scope claim)
-        (fun output (_ : Unit) => author.holds [2, 0] [i, n - i - 1] scope output))
-    (moved_le : ∀ (i : Nat) (below : i < n), ∀ (scope : Scope I Unit) claim steps,
-        (moved i below scope).error claim steps ≤ largest)
-    (moved_gives : ∀ (outer : Scope I Unit) (i : Nat), i < n → ∀ (scope : Scope I Unit)
-        (claim : Val I.carrier) (packet : Val I.carrier × Unit), scope.1[5]? = some claim →
-        author.kept [0] [] outer (i + 1)
-        ((valuesAt (calledScope [false, true] scope packet).1 [2]).getD [],
-        (calledScope [false, true] scope packet).2) → author.holds [2, 0] [i, n - i - 1] scope
+        beforeAll (Repeated.site answers n rounds2 times) author [3] 2
+        ((bodyAt Repeated.nodes 3).drop 2) [i, rounds2 - i - 1]
+        (fun held => author.kept [3] [] outer (i + 1) ((valuesAt held.1 [2, 1]).getD [], held.2))
+        (calledScope [false, true] scope packet) → author.holds [1, 3] [i, rounds2 - i - 1] scope
         (outputOf packet.1, packet.2))
-    (loop_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < n → beforeAll
-        (Repeated.site answers n) author [0] 0 (bodyAt Repeated.nodes 0) [i, n - i - 1]
-        (fun held => author.kept [0] [] scope (i + 1) ((valuesAt held.1 [2]).getD [], held.2))
-        (state.1.reverse ++ scope.1, state.2) → author.kept [0] [] scope i state)
-    (loop_gives : ∀ (scope last : Scope I Unit) (fields : List (Val I.carrier)), beforeAll
-        (Repeated.site answers n) author [] 1 (Repeated.nodes.drop 1) [] (fun held => after held)
-        (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2) → author.kept [0] [] scope n
-        last)
+    (moved : ∀ (i : Nat), i < rounds2 → ∀ (j : Nat), j < times → ∀ scope : Scope I Unit, Export
+        (Moved.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers) [n])
+        (fun claim (_ : Unit) => author.valid [1, 2, 3] [j, times - j - 1, i, rounds2 - i - 1] scope
+        claim) (fun output (_ : Unit) => author.holds [1, 2, 3]
+        [j, times - j - 1, i, rounds2 - i - 1] scope output))
+    (moved_le : ∀ (i : Nat) (below : i < rounds2), ∀ (j : Nat) (below2 : j < times),
+        ∀ (scope : Scope I Unit) claim steps, (moved i below j below2 scope).error claim steps ≤
+        largest)
+    (moved_gives : ∀ (_ : Scope I Unit) (i : Nat), i < rounds2 → ∀ (outer2 : Scope I Unit)
+        (j : Nat), j < times → ∀ (scope : Scope I Unit) (claim : Val I.carrier)
+        (packet : Val I.carrier × Unit), scope.1[0]? = some claim → beforeAll
+        (Repeated.site answers n rounds2 times) author [2, 3] 2
+        ((bodyAt (bodyAt Repeated.nodes 3) 2).drop 2) [j, times - j - 1, i, rounds2 - i - 1]
+        (fun held => author.kept [2, 3] [i, rounds2 - i - 1] outer2 (j + 1)
+        ((valuesAt held.1 [1, 0]).getD [], held.2)) (calledScope [false, true] scope packet) →
+        author.holds [1, 2, 3] [j, times - j - 1, i, rounds2 - i - 1] scope
+        (outputOf packet.1, packet.2))
+    (loop2_step : ∀ (_ : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope : Scope I Unit) (j : Nat)
+        (state : Scope I Unit), j < times → beforeAll (Repeated.site answers n rounds2 times) author
+        [2, 3] 0 (bodyAt (bodyAt Repeated.nodes 3) 2) [j, times - j - 1, i, rounds2 - i - 1]
+        (fun held => author.kept [2, 3] [i, rounds2 - i - 1] scope (j + 1)
+        ((valuesAt held.1 [1, 0]).getD [], held.2)) (state.1.reverse ++ scope.1, state.2) →
+        author.kept [2, 3] [i, rounds2 - i - 1] scope j state)
+    (loop2_gives : ∀ (outer : Scope I Unit) (i : Nat), i < rounds2 → ∀ (scope last : Scope I Unit)
+        (fields : List (Val I.carrier)), author.kept [3] [] outer (i + 1)
+        ((valuesAt (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2).1 [2, 1]).getD
+        [], (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2).2) → author.kept [2, 3]
+        [i, rounds2 - i - 1] scope times last)
+    (loop1_step : ∀ (scope : Scope I Unit) (i : Nat) (state : Scope I Unit), i < rounds2 → beforeAll
+        (Repeated.site answers n rounds2 times) author [3] 0 (bodyAt Repeated.nodes 3)
+        [i, rounds2 - i - 1] (fun held => author.kept [3] [] scope (i + 1)
+        ((valuesAt held.1 [2, 1]).getD [], held.2)) (state.1.reverse ++ scope.1, state.2) →
+        author.kept [3] [] scope i state)
+    (loop1_gives : ∀ (scope last : Scope I Unit) (fields : List (Val I.carrier)), beforeAll
+        (Repeated.site answers n rounds2 times) author [] 4 (Repeated.nodes.drop 4) []
+        (fun held => after held) (.sequence fields.toArray :: last.1.reverse ++ scope.1, last.2) →
+        author.kept [3] [] scope rounds2 last)
     :
-    NodesSound (Repeated.site answers n) (Repeated.children answers) author largest [] 0
-        Repeated.nodes [] after :=
-  .cons (.loop rfl (sized_tidy rfl)
+    NodesSound (Repeated.site answers n rounds2 times) (Repeated.children answers) author largest []
+        0 Repeated.nodes [] after :=
+  .cons (.perform rfl) (.cons (.shared rfl)
+      (.cons (.shared rfl) (.cons (.loop rfl (sized_tidy rfl)
       (fun outer i below => .cons (.shared rfl)
       (.cons (.invoke rfl (sizes := []) (sizes_tidy rfl) rfl (scalars i below) (scalars_le i below)
       (fun claim => (Scalars.called answers _ rfl claim).selects) (Scalars.hears answers _ rfl)
       (scalars_gives outer i below)) (.cons
-      (.invoke rfl (sizes := []) (sizes_tidy rfl) rfl (moved i below) (moved_le i below)
-      (fun claim => (Moved.called answers _ rfl claim).selects) (Moved.hears answers _ rfl)
-      (moved_gives outer i below)) (.nil)))) loop_step loop_gives) (.cons (.shared rfl) (.nil))
+      (.loop rfl (sized_tidy rfl) (fun outer2 j below2 => .cons (.shared rfl)
+      (.cons (.invoke rfl (sizes := [n]) (sizes_tidy rfl) rfl (moved i below j below2)
+      (moved_le i below j below2) (fun claim => (Moved.called answers _ rfl claim).selects)
+      (Moved.hears answers _ rfl) (moved_gives outer i below outer2 j below2))
+      (.cons (.shared rfl) (.cons (.shared rfl) (.nil))))) (loop2_step outer i below)
+      (loop2_gives outer i below)) (.nil)))) loop1_step loop1_gives)
+      (.cons (.shared rfl) (.cons (.shared rfl) (.nil))))))
 
 /-- `Repeated` starts at no coin. -/
-theorem Repeated.hears (sizes : List Nat) (long : sizes.length = 1) (claim : Val I.carrier × Unit) :
+theorem Repeated.hears (sizes : List Nat) (long : sizes.length = 3) (claim : Val I.carrier × Unit) :
     ((Repeated.exported.detailedAt I (decode I.carrier) (fixedAnswers (Val I.carrier) answers)
         sizes).hearing claim).atCoin = false :=
   match sizes, long with
-  | [n], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers Repeated.exported [n]
-      (Repeated.inside answers n) claim.1).trans
-    ((Repeated.nodes_sound answers n
+  | [n, rounds2, times], _ => (Exported.detailedAt_atCoin (decode I.carrier) answers
+      Repeated.exported [n, rounds2, times] (Repeated.inside answers n rounds2 times) claim.1).trans
+    ((Repeated.nodes_sound answers n rounds2 times
         (author := ⟨fun _ _ _ _ _ => True, fun _ _ _ _ => True, fun _ _ _ _ => True⟩) (largest := 0)
         (after := fun _ => True) (fun _ _ _ => exportOfAlways _ _ fun _ => trivial)
         (fun _ _ _ _ _ => le_rfl) (fun _ _ _ _ _ _ _ _ => trivial)
-        (fun _ _ _ => exportOfAlways _ _ fun _ => trivial) (fun _ _ _ _ _ => le_rfl)
-        (fun _ _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ => trivial)).2 _)
+        (fun _ _ _ _ _ => exportOfAlways _ _ fun _ => trivial) (fun _ _ _ _ _ _ _ => le_rfl)
+        (fun _ _ _ _ _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ => trivial)
+        (fun _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ => trivial) (fun _ _ _ _ => trivial)).2 _)
 
 end
 

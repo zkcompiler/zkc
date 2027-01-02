@@ -48,22 +48,25 @@ def relationsOf : Stop → List Typed
         (one.reads.filter (!·.isOuter)) [one.here.beforeArrow one.claim])]
   | .loop one inside =>
     let inner := one.here.between one.count (word one.index)
-    (one.kept, relationType one.reads [one.index] []
-      (one.held.map fun (_, type) => inner.beforeArrow type)) :: inside.flatMap relationsOf
+    (one.kept, relationType [] (one.rounds.map (·.1)) one.reads
+      (s!"({one.index} : Nat)" :: one.held.map fun (_, type) => inner.beforeArrow type)) ::
+        inside.flatMap relationsOf
 
-/-- A name in a binder, with its type where it stands for one number: Lean computes with a number
-only where the type says that it is one. -/
-def binderOf (name : String) (type : Ty) : String :=
+/-- A name in a binder before some text. It has its type, which is `said` in words of Lean, where it
+stands for one number and where the text computes with values of the unit: Lean does so only where a
+type says that they are some. -/
+def binderOf (name said : String) (type : Ty) (text : String) : String :=
   match type with
-  | .primitive _ | .nat => (ofType name (functionType .meant type).text).text
-  | _ => name
+  | .primitive _ | .nat => (ofType name said).text
+  | _ => if operates text then (ofType name said).text else name
 
 /-- A relation as a function of a name. -/
-def functionAt (name : String) (type : Ty) (relation : Phrase) : Phrase :=
+def functionAt (name : String) (type : Ty) (here : Here) (relation : Phrase) : Phrase :=
   let taken := under [name] relation
   let head := s!"fun {name} =>"
   if taken.text.startsWith head then
-    { taken with text := s!"fun {binderOf name type} =>{taken.text.drop head.length}" }
+    let binder := binderOf name (here.valueType type).text type relation.text
+    { taken with text := s!"fun {binder} =>{taken.text.drop head.length}" }
   else taken
 
 /-- A relation at the value that stands at a position of a scope, whose name it has. -/
@@ -73,7 +76,8 @@ def heldAt (scope : String) (position : Nat) (type : Phrase) (relation : Phrase)
 /-- A relation at the values of variables that stand in scopes. -/
 def whereHeld (reads : List Variable) (relation : Phrase) : Phrase :=
   reads.foldr (init := relation) fun one rest =>
-    let name := if uses rest.text one.name then binderOf one.name one.type else "_"
+    let name := if !uses rest.text one.name then "_" else
+      binderOf one.name (one.here.valueType one.type).text one.type rest.text
     heldAt one.scope one.position (one.here.ground one.type)
       ⟨s!"fun {name} => {rest.text}", .free⟩
 
@@ -98,10 +102,10 @@ def casesOf : Stop → Cases
       caseAt one.path one.here (whereHeld one.reads ⟨s!"Round.reads I {
         (one.here.ground type).argument} {relation.argument} value.1 ()", .application⟩).text
     { valid := [read one.claim one.valid]
-      holds := [read one.output (functionAt one.made one.output one.after.relation)] }
+      holds := [read one.output (functionAt one.made one.output one.here one.after.relation)] }
   | .loop one inside =>
     let inner := one.here.between one.count (word "round")
-    let last := apply one.kept ((one.reads.map (·.name) ++ "round" :: one.states).map word)
+    let last := one.keptAt (word "round") one.states
     let body := (one.held.zip one.states).foldr (init := last) fun ((place, type), name) rest =>
       heldAt "held" place (inner.ground type) (word (under [name] rest).argument)
     let whole := s!"held.1.length = {one.carried} → {(whereHeld one.reads body).text}"
@@ -134,13 +138,11 @@ def premisesOf (largest : String) : Stop → List Typed
     let around := forRounds one.rounds
     let reads := one.reads.map (·.name)
     let from_ (owes : Owes) := if owes.parts.isEmpty then "" else s!"{owes.relation.text} → "
-    let kept (round : String) (values : List String) : String :=
-      " ".intercalate (one.kept :: reads ++ round :: values)
     let step := (s!"{one.name}_step", s!"{around}{forAll reads}∀ {one.index}, {
       one.index} < {one.count.text} → {forAll one.states}{from_ one.before}{
-      kept one.index one.states}")
+      (one.keptAt (word one.index) one.states).text}")
     let gives := (s!"{one.name}_gives", s!"{around}{forAll (reads ++ one.lasts)}{
-      from_ one.after}{kept one.count.argument one.lasts}")
+      from_ one.after}{(one.keptAt one.count one.lasts).text}")
     inside.flatMap (premisesOf largest) ++ (if one.same then [] else [step]) ++
       (if one.ended then [] else [gives])
 
@@ -153,8 +155,7 @@ def withHere (names : List String) : List String :=
 /-- The names that a law gives for the loops around. -/
 def enclosing (rounds : Rounds) : List Enclosing :=
   rounds.zipIdx.map fun ((index, _), depth) =>
-    let mark := if depth = 0 then "" else toString (depth + 1)
-    ⟨s!"outer{mark}", index, s!"below{mark}", ""⟩
+    ⟨atDepth "outer" depth, index, atDepth "below" depth, ""⟩
 
 /-- The terms for what the laws leave open at a stop, in their order. `within` are the paths of the
 loops whose invariants read what is around them: in these a law gives the scopes around too. -/
@@ -182,15 +183,16 @@ def termsOf (within : List (List Nat)) : Stop → List String
     let marks := around.flatMap fun one => [one.outer, one.index, one.below]
     let rounds := around.flatMap fun one => [one.index, one.below]
     let reads := one.reads.map (·.name)
+    let below := atDepth "below" around.length
     let given (premise : String) (names : List String) (owes : Owes) : String :=
       " ".intercalate (s!"{one.name}_{premise}" :: rounds ++ names ++
         if owes.parts.isEmpty then [] else [owes.proof.argument])
     let step := if one.same then one.before.proof.text else
-      given "step" (reads ++ [one.index, "below"] ++ one.states) one.before
+      given "step" (reads ++ [one.index, below] ++ one.states) one.before
     let leave := if one.ended then one.after.proof.text else
       given "gives" (reads ++ one.lasts) one.after
     inside.flatMap (termsOf within) ++
-      [functionOf (marks ++ ["_", one.index, "_", "below", "related", "long"] ++
+      [functionOf (marks ++ ["_", one.index, "_", below, "related", "long"] ++
           withHere (reads ++ one.states)) (one.first ++ one.before.lines) step,
         functionOf (marks ++ ["_", "_", "_", "related", "long"] ++ withHere (reads ++ one.lasts))
           (one.second ++ one.after.lines) leave]
@@ -423,7 +425,9 @@ def soundness (text : Text) (one : Protocol) : List Declaration :=
     | none => [[nothing.text]]
     | some rule =>
       let declarations := one.soundFromCalls rule
-      if declarations.any (·.any lacks) then [one.withoutRule "rule" unworded] else declarations
+      match lacking declarations.flatten with
+      | some reason => [one.withoutRule "rule" reason]
+      | none => declarations
 
 end Protocol
 

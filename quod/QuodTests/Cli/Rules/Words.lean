@@ -94,6 +94,14 @@ A term has the classes of Lean by which it is computed, each by its number. -/
 -- A letter or a word of the printer may have a number behind it.
 #guard ["i", "x2", "known", "known2"].all (isOwn ownWords)
 #guard !["Round", "total", "knowns"].any (isOwn ownWords)
+-- A term with an operation of the unit in it is known by a mark, which goes with the others.
+#guard operates (operated [0] (a.plus b)).text && !operates (computed [0] (a.plus b)).text
+#guard computedBy (operated [2] (a.plus b)).text = [2]
+#guard unmarked ((operated [2] (a.plus b)).times c).text = "(a + b) * c"
+-- Where something has no word, the first reason that is said is the one that is given.
+#guard lacking [a.text, (a.plus b).text] = none
+#guard lacking [nothing.text] = some unworded
+#guard lacking [(a.plus nothing).text, ((wordless "one").plus (wordless "two")).text] = some "one"
 
 /-! ## Lines -/
 

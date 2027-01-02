@@ -368,8 +368,9 @@ theorem speakingRoles_length (root : ResolvedDescription) :
   exact congrArg List.length (List.filter_congr fun role _ => by simp)
 
 /-- **From the nodes to the protocol**: where the speaking roles pass the nodes of the layout from
-the claim and their witnesses, wherever their addresses are, they pass the interaction of the export.
-Asked of the description beside what its hearing asks: that the speaking roles have a view. -/
+the claim and their witnesses, wherever their addresses are, they pass the interaction of the
+export. Asked of the description beside what its hearing asks: that the speaking roles have a
+view. -/
 theorem Speaking.of_nodes (answers : QueryImpl (Asks I) Id)
     (counted : sizes.length = naturalsOf exported.description)
     (root : exported.description = .mk source own families bindings slots packages protocols)

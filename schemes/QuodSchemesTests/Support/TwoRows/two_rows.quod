@@ -39,26 +39,33 @@ pub protocol Sums<n: nat> roles(P, public V)(
     (sum, point) <- Folded<n>(total, xs, ys)
     guard @V added<n>(folded<n>(xs, ys, point)) == sum
 
-// Scalars of both sides that nothing reads.
+// The three protocols that follow belong to no scheme. Nothing reads the scalars of this one.
 pub protocol Scalars roles(P, public V)():
     own @P <- sample field
     said <- send own to V
     r <- draw field from V to P
 
-// Scalars of both sides that only a multiple reads.
-pub protocol Moved roles(P, public V)(x: group @all) -> (next: group @all):
-    own @P <- sample field
-    said <- send own * x to V
+// The prover says a scalar and the row that it makes with it.
+pub protocol Moved<n: nat> roles(P, public V)(
+        xs: Row<n> @all, point: field @all, own: field @P) -> (
+        next: Row<n> @all, sum: field @all):
+    said <- send (own, folded<n>(xs, xs, own)) to V
     r <- draw field from V to P
-    return said + r * x
+    return (folded<n>(said.1, xs, r), point + said.0 * r)
 
-pub protocol Repeated<n: nat> roles(P, public V)(x: group @all) -> (last: group @all):
-    mut state = x
-    for i in 0..n:
+// The prover samples a scalar before both loops. A row and a scalar go through them.
+pub protocol Repeated<n: nat, rounds: nat, times: nat> roles(P, public V)(
+        xs: Row<n> @all, point: field @all) -> (both: (Row<n>, Row<n>) @all):
+    own @P <- sample field
+    mut state = xs
+    mut weight = point
+    for i in 0..rounds:
         () <- Scalars()
-        next <- Moved(state)
-        state := next
-    return state
+        for j in 0..times:
+            (next, sum) <- Moved<n>(state, weight, own)
+            state := next
+            weight := sum
+    return (state, state)
 
 relation Totals of Sums: added<n>(xs) + added<n>(ys) == total
 

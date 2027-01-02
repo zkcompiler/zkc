@@ -201,129 +201,231 @@ noncomputable def Scalars.sound_few {count : Nat} {valid : Unit → Prop} {holds
 /-! ## `Moved` -/
 
 /-- Evidence of `Moved` at sizes, at types as an author writes them. -/
-abbrev Moved.Evidence (valid : GroupElement I → Prop) (holds : GroupElement I → Prop)
+abbrev Moved.Evidence (n : Nat)
+    (valid : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop)
+    (holds : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop)
     (largest : ENNReal) :=
-  Law.Evidence (I := I) answers Moved.exported [] (.primitive key% "group")
-      (.primitive key% "group") valid holds largest
+  Law.Evidence (I := I) answers Moved.exported [n]
+      (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+      .primitive key% "field"]) (.tuple
+      [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+      .primitive key% "field"]) valid holds largest
 
 /-- **`Moved` from an author's part of a round**: it calls nothing. -/
-noncomputable def Moved.sound {valid : GroupElement I → Prop} {holds : GroupElement I → Prop}
+noncomputable def Moved.sound (n : Nat)
+    {valid : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    {holds : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
     {largest : ENNReal}
-    (argument : Round.Argument (.fixed answers) Moved.linked []
-        (Round.along (Moved.claimType) valid) (Round.along (Moved.outputType) holds))
-    (within : Law.Within argument largest) : Moved.Evidence answers valid holds largest :=
-  .ofArgument Moved.plain rfl (Moved.claimType) (Moved.outputType) argument within
+    (argument : Round.Argument (.fixed answers) Moved.linked [n]
+        (Round.along (Moved.claimType n) valid) (Round.along (Moved.outputType n) holds))
+    (within : Law.Within argument largest) : Moved.Evidence answers n valid holds largest :=
+  .ofArgument Moved.plain rfl (Moved.claimType n) (Moved.outputType n) argument within
 
 /-- **`Moved` from a count of its coins**: where the claim is not valid, whatever is said, no more
 than `count` coins pass its checks and give an output claim that holds. -/
-noncomputable def Moved.sound_few {count : Nat} {valid : GroupElement I → Prop}
-    {holds : GroupElement I → Prop}
-    (few : ∀ (claim : GroupElement I) (message : GroupElement I), ¬ valid claim →
-        {coin : Scalar I | holds (message + coin • claim)}.ncard ≤ count) :
-    Moved.Evidence answers valid holds ((count : ENNReal) / (Nat.card (Scalar I) : ENNReal)) :=
-  .ofFew Moved.plain rfl (Moved.claimType) (Moved.wireType) (Moved.outputType) rfl
+noncomputable def Moved.sound_few (n : Nat) {count : Nat}
+    {valid : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    {holds : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    (few : ∀ (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+        (message : Scalar I × (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit), ¬ valid
+        claim → {coin : Scalar I | holds
+        (((folded (F := Scalar I) (G := GroupElement I) n (message.2.1.1, nth message.2.1.2.1, ())
+        (claim.1.1, nth claim.1.2.1, ()) coin).1, fun j =>
+        (folded (F := Scalar I) (G := GroupElement I) n (message.2.1.1, nth message.2.1.2.1, ())
+        (claim.1.1, nth claim.1.2.1, ()) coin).2.1 j, ()), claim.2.1 + message.1 * coin, ())}.ncard
+        ≤ count) :
+    Moved.Evidence answers n valid holds ((count : ENNReal) / (Nat.card (Scalar I) : ENNReal)) :=
+  .ofFew Moved.plain rfl (Moved.claimType n) (Moved.wireType n) (Moved.outputType n) rfl
     fun claim message => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>
-        (of_finish (Moved.gives I _ claim (message, coin, ())) gave held :)) (few claim message),
+        (of_finish (Moved.gives I _ n claim (message, coin, ())) gave held :)) (few claim message),
             fun _ => trivial⟩
 
 /-! ## `Repeated` -/
 
 /-- Evidence of `Repeated` at sizes, at types as an author writes them. -/
-abbrev Repeated.Evidence (n : Nat) (valid : GroupElement I → Prop) (holds : GroupElement I → Prop)
-    (largest : ENNReal) :=
-  Law.Evidence (I := I) answers Repeated.exported [n] (.primitive key% "group")
-      (.primitive key% "group") valid holds largest
+abbrev Repeated.Evidence (n rounds2 times : Nat)
+    (valid : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop)
+    (holds : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
+    (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Prop) (largest : ENNReal) :=
+  Law.Evidence (I := I) answers Repeated.exported [n, rounds2, times]
+      (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+      .primitive key% "field"]) (.tuple
+      [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"], .tuple
+      [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]]) valid holds largest
 
 /-- What an author gives at the nodes of `Repeated`. -/
-def Repeated.given (kept : (i : Nat) → GroupElement I → Prop)
-    (validScalars : (i : Nat) → GroupElement I → Unit → Prop)
-    (validMoved : (i : Nat) → Unit → GroupElement I → Prop) : Given I Unit where
+def Repeated.given (n : Nat) (keptLoop1 : (i : Nat) → GroupElement I × (Fin n → GroupElement I) ×
+    Unit → Scalar I → Prop) (validScalars : (i : Nat) → GroupElement I × (Fin n → GroupElement I) ×
+    Unit → Scalar I → Unit → Prop) (keptLoop2 : (i : Nat) → (j : Nat) → GroupElement I ×
+    (Fin n → GroupElement I) × Unit → Scalar I → Prop)
+    (validMoved : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit →
+    Scalar I → (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop) : Given
+    I Unit where
   kept path indices _ round held := match path, indices with
-    | [0], [] => held.1.length = 1 → HeldAt held.1 0 (.primitive key% "group") (kept round)
+    | [3], [] => held.1.length = 2 → HeldAt held.1 0
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"])
+        (fun state => HeldAt held.1 1 (.primitive key% "field") (keptLoop1 round state))
+    | [2, 3], [i, _] => held.1.length = 2 → HeldAt held.1 0
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"])
+        (fun state3 => HeldAt held.1 1 (.primitive key% "field") (keptLoop2 i round state3))
     | _, _ => True
   valid path indices scope value := match path, indices with
-    | [1, 0], [i, _] => HeldAt scope.1 1 (.primitive key% "group") fun (state : GroupElement I) =>
-        Round.reads I (.tuple []) (validScalars i state) value.1 ()
-    | [2, 0], [i, _] => HeldAt scope.1 2 (.tuple []) fun output => Round.reads I
-        (.primitive key% "group") (validMoved i output) value.1 ()
+    | [1, 3], [i, _] => HeldAt scope.1 2
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]) fun state
+        => HeldAt scope.1 1 (.primitive key% "field") fun (state2 : Scalar I) => Round.reads I
+        (.tuple []) (validScalars i state state2) value.1 ()
+    | [1, 2, 3], [j, _, i, _] => HeldAt scope.1 2
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]) fun state3
+        => HeldAt scope.1 1 (.primitive key% "field") fun (state22 : Scalar I) => Round.reads I
+        (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) (validMoved i j state3 state22) value.1 ()
     | _, _ => True
   holds path indices scope value := match path, indices with
-    | [1, 0], [i, _] => HeldAt scope.1 1 (.primitive key% "group") fun (state : GroupElement I) =>
-        Round.reads I (.tuple []) (fun output => validMoved i output state) value.1 ()
-    | [2, 0], [i, _] => HeldAt scope.1 2 (.tuple []) fun _ => Round.reads I
-        (.primitive key% "group") (kept (i + 1)) value.1 ()
+    | [1, 3], [i, _] => HeldAt scope.1 2
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]) fun state
+        => HeldAt scope.1 1 (.primitive key% "field") fun (state2 : Scalar I) => Round.reads I
+        (.tuple []) (fun _ => keptLoop2 i 0 state state2) value.1 ()
+    | [1, 2, 3], [j, _, i, _] => HeldAt scope.1 2
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]) fun _ =>
+        HeldAt scope.1 1 (.primitive key% "field") fun _ => Round.reads I
+        (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) (fun output2 => keptLoop2 i (j + 1) output2.1 output2.2.1) value.1
+        ()
     | _, _ => True
 
 omit [Ring (Scalar I)] [AddCommGroup (GroupElement I)] [Module (Scalar I) (GroupElement I)]
     [OfModule I] in
 /-- The nodes of `Repeated` at the relations of an author, from the evidence of what is called. -/
-theorem Repeated.nodes_given (n : Nat) {largest : ENNReal}
-    {kept : (i : Nat) → GroupElement I → Prop}
-    {validScalars : (i : Nat) → GroupElement I → Unit → Prop}
-    {validMoved : (i : Nat) → Unit → GroupElement I → Prop}
-    (scalars : ∀ i, i < n → ∀ state, Scalars.Evidence answers (validScalars i state)
-        (fun output => validMoved i output state) largest)
-    (moved : ∀ i, i < n → ∀ output, Moved.Evidence answers (validMoved i output) (kept (i + 1))
+theorem Repeated.nodes_given (n rounds2 times : Nat) {largest : ENNReal}
+    {keptLoop1 : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Prop}
+    {validScalars : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Unit →
+    Prop} {keptLoop2 : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit →
+    Scalar I → Prop} {validMoved : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I)
+    × Unit → Scalar I → (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    {ended : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
+    (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Prop}
+    (scalars : ∀ i, i < rounds2 → ∀ state state2, Scalars.Evidence answers
+        (validScalars i state state2) (fun _ => keptLoop2 i 0 state state2) largest)
+    (moved : ∀ i, i < rounds2 → ∀ j, j < times → ∀ state3 state22, Moved.Evidence answers n
+        (validMoved i j state3 state22) (fun output2 => keptLoop2 i (j + 1) output2.1 output2.2.1)
         largest)
-    (loop_step : ∀ i, i < n → ∀ state, validScalars i state () → kept i state)
-    : NodesSound (Repeated.site answers n) (Repeated.children answers)
-        (Repeated.given kept validScalars validMoved) largest [] 0 Repeated.nodes []
-        (fun scope => ∃ output, scope.1[2]? = some output ∧ Round.reads I (.primitive key% "group")
-        (kept n) output ()) :=
-  Repeated.nodes_sound answers n (author := Repeated.given kept validScalars validMoved)
-      (largest := largest)
-    (fun i below scope => exportHeldAt scope.1 1 fun state => (scalars i below state).called)
-    (fun i below scope value steps => exportHeldAt_le scope.1 1 _ value steps fun state =>
-        (scalars i below state).called_le value steps)
-    (fun _ _ _ scope _ packet _ related _ here_state => reads_of fun output same =>
-        have at_state := (calledScope_older (played := [false, true]) (position := 5) rfl scope
+    (loop2_step : ∀ i, i < rounds2 → ∀ j, j < times → ∀ state3 state22, validMoved i j state3
+        state22 (state3, state22, ()) → keptLoop2 i j state3 state22)
+    (loop2_gives : ∀ i, i < rounds2 → ∀ last last2, keptLoop1 (i + 1) last last2 → keptLoop2 i times
+        last last2)
+    (loop1_step : ∀ i, i < rounds2 → ∀ state state2, validScalars i state state2 () → keptLoop1 i
+        state state2)
+    (loop1_gives : ∀ last last2, ended (last, last, ()) → keptLoop1 rounds2 last last2)
+    : NodesSound (Repeated.site answers n rounds2 times) (Repeated.children answers)
+        (Repeated.given n keptLoop1 validScalars keptLoop2 validMoved) largest [] 0 Repeated.nodes
+        [] (fun scope => ∃ output, scope.1[1]? = some output ∧ Round.reads I
+        (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]]) ended
+        output ()) :=
+  Repeated.nodes_sound answers n rounds2 times
+      (author := Repeated.given n keptLoop1 validScalars keptLoop2 validMoved) (largest := largest)
+    (fun i below scope => exportHeldAt scope.1 2 fun state => exportHeldAt scope.1 1 fun state2 =>
+        (scalars i below state state2).called)
+    (fun i below scope value steps => exportHeldAt_le scope.1 2 _ value steps fun state =>
+        exportHeldAt_le scope.1 1 _ value steps fun state2 =>
+        (scalars i below state state2).called_le value steps)
+    (fun _ _ _ scope _ packet _ related state here_state state2 here_state2 => reads_of fun _ _ =>
+        have at_state := (calledScope_older (played := [false, true]) (position := 6) rfl scope
             packet).trans here_state
-        have at_output := (calledScope_output (played := [false, true]) rfl scope packet).trans
-            (congrArg some same)
-        reads_at (of_invoke related at_state output at_output))
-    (fun i below scope => exportHeldAt scope.1 2 fun output => (moved i below output).called)
-    (fun i below scope value steps => exportHeldAt_le scope.1 2 _ value steps fun output =>
-        (moved i below output).called_le value steps)
-    (fun _ _ _ scope _ packet _ related _ _ => reads_of fun output2 same =>
+        have at_state2 := (calledScope_older (played := [false, true]) (position := 5) rfl scope
+            packet).trans here_state2
+        have related := of_loop related (valuesAt_more at_state (valuesAt_more at_state2 rfl))
+        related rfl state rfl state2 rfl)
+    (fun i below j below2 scope => exportHeldAt scope.1 2 fun state3 => exportHeldAt scope.1 1
+        fun state22 => (moved i below j below2 state3 state22).called)
+    (fun i below j below2 scope value steps => exportHeldAt_le scope.1 2 _ value steps fun state3 =>
+        exportHeldAt_le scope.1 1 _ value steps fun state22 =>
+        (moved i below j below2 state3 state22).called_le value steps)
+    (fun _ i _ _ j _ scope _ packet _ related _ _ _ _ => reads_of fun output2 same =>
         have at_output2 := (calledScope_output (played := [false, true]) rfl scope packet).trans
             (congrArg some same)
-        of_carried related (valuesAt_more at_output2 rfl) rfl output2 rfl)
-    (fun _ i _ below related long state here_state =>
-        have at_state := (carried_at (position := 0) (place := 0) long rfl).trans here_state
-        have related := of_shared related (Repeated.step0_0 I n i)
-        loop_step i below state (reads_at (of_invoke related rfl state at_state)))
-    (fun _ _ _ related long _ here_last =>
-        have at_last := (carried_at (position := 0) (place := 0) long rfl).trans here_last
-        have related := of_shared related (Repeated.step1 I n)
-        of_output related at_last)
+        have related := of_shared related
+            (Repeated.step3_2_2 I n rounds2 times i j output2 (valuesAt_more at_output2 rfl))
+        have related := of_shared related
+            (Repeated.step3_2_3 I n rounds2 times i j output2 (valuesAt_more at_output2 rfl))
+        of_carried related (valuesAt_more rfl (valuesAt_more rfl rfl)) rfl _ rfl _ rfl)
+    (fun _ i below _ j _ below2 related long state3 here_state3 state22 here_state22 =>
+        have at_state3 := (carried_at (position := 1) (place := 0) long rfl).trans here_state3
+        have at_state22 := (carried_at (position := 0) (place := 1) long rfl).trans here_state22
+        have related := of_shared related
+            (Repeated.step3_2_0 I n rounds2 times i j state3 state22
+            (valuesAt_more at_state3 (valuesAt_more at_state22 rfl)))
+        loop2_step i below j below2 state3 state22
+            (reads_at (of_invoke related rfl state3 at_state3 state22 at_state22)))
+    (fun _ i below _ _ _ related long last here_last last2 here_last2 =>
+        have at_last := (carried_at (position := 1) (place := 0) long rfl).trans here_last
+        have at_last2 := (carried_at (position := 0) (place := 1) long rfl).trans here_last2
+        loop2_gives i below last last2 (of_carried related
+            (valuesAt_more at_last (valuesAt_more at_last2 rfl)) rfl last rfl last2 rfl))
+    (fun _ i _ below related long state here_state state2 here_state2 =>
+        have at_state := (carried_at (position := 1) (place := 0) long rfl).trans here_state
+        have at_state2 := (carried_at (position := 0) (place := 1) long rfl).trans here_state2
+        have related := of_shared related (Repeated.step3_0 I n rounds2 times i)
+        loop1_step i below state state2
+            (reads_at (of_invoke related rfl state at_state state2 at_state2)))
+    (fun _ _ _ related long last here_last last2 _ =>
+        have at_last := (carried_at (position := 1) (place := 0) long rfl).trans here_last
+        have related := of_shared related
+            (Repeated.step4 I n rounds2 times last (valuesAt_more at_last rfl))
+        have related := of_shared related (Repeated.step5 I n rounds2 times)
+        loop1_gives last last2 (of_output related rfl))
 
 omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
     [Module (Scalar I) (GroupElement I)] [OfModule I] [∀ type, SampleableType (CoinOf I type)] in
 /-- What stands before the first node of `Repeated`, of its claim. -/
-theorem Repeated.start (n : Nat) {kept : (i : Nat) → GroupElement I → Prop}
-    {validScalars : (i : Nat) → GroupElement I → Unit → Prop}
-    {validMoved : (i : Nat) → Unit → GroupElement I → Prop} {after : Scope I Unit → Prop}
-    {scope : Scope I Unit} {claim : GroupElement I}
-    (related : beforeAll (Repeated.site answers n) (Repeated.given kept validScalars validMoved) []
-        0 Repeated.nodes [] after scope)
-    (at_claim : scope.1[2]? = some (encode I.carrier (.primitive key% "group") claim)) :
-    kept 0 claim :=
-  have related := of_loop related (valuesAt_more at_claim rfl)
-  related rfl claim rfl
+theorem Repeated.start (n rounds2 times : Nat)
+    {keptLoop1 : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Prop}
+    {validScalars : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Unit →
+    Prop} {keptLoop2 : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit →
+    Scalar I → Prop} {validMoved : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I)
+    × Unit → Scalar I → (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    {after : Scope I Unit → Prop} {scope : Scope I Unit}
+    {claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit}
+    (related : beforeAll (Repeated.site answers n rounds2 times)
+        (Repeated.given n keptLoop1 validScalars keptLoop2 validMoved) [] 0 Repeated.nodes [] after
+        scope)
+    (at_claim : scope.1[2]? = some (encode I.carrier
+        (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim)) :
+    keptLoop1 0 claim.1 claim.2.1 :=
+  have related := of_shared (of_perform related)
+      (Repeated.step1 I n rounds2 times claim (valuesAt_more at_claim rfl))
+  have related := of_shared related
+      (Repeated.step2 I n rounds2 times claim (valuesAt_more at_claim rfl))
+  have related := of_loop related (valuesAt_more rfl (valuesAt_more rfl rfl))
+  related rfl _ rfl _ rfl
 
 /-- **`Repeated` from the evidence of what it calls.** -/
-noncomputable def Repeated.sound (n : Nat) {largest : ENNReal}
-    {kept : (i : Nat) → GroupElement I → Prop}
-    {validScalars : (i : Nat) → GroupElement I → Unit → Prop}
-    {validMoved : (i : Nat) → Unit → GroupElement I → Prop}
-    (scalars : ∀ i, i < n → ∀ state, Scalars.Evidence answers (validScalars i state)
-        (fun output => validMoved i output state) largest)
-    (moved : ∀ i, i < n → ∀ output, Moved.Evidence answers (validMoved i output) (kept (i + 1))
+noncomputable def Repeated.sound (n rounds2 times : Nat) {largest : ENNReal}
+    {keptLoop1 : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Prop}
+    {validScalars : (i : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit → Scalar I → Unit →
+    Prop} {keptLoop2 : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I) × Unit →
+    Scalar I → Prop} {validMoved : (i : Nat) → (j : Nat) → GroupElement I × (Fin n → GroupElement I)
+    × Unit → Scalar I → (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit → Prop}
+    {ended : (GroupElement I × (Fin n → GroupElement I) × Unit) ×
+    (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit → Prop}
+    (scalars : ∀ i, i < rounds2 → ∀ state state2, Scalars.Evidence answers
+        (validScalars i state state2) (fun _ => keptLoop2 i 0 state state2) largest)
+    (moved : ∀ i, i < rounds2 → ∀ j, j < times → ∀ state3 state22, Moved.Evidence answers n
+        (validMoved i j state3 state22) (fun output2 => keptLoop2 i (j + 1) output2.1 output2.2.1)
         largest)
-    (loop_step : ∀ i, i < n → ∀ state, validScalars i state () → kept i state)
-    : Repeated.Evidence answers n (kept 0) (kept n) largest :=
-  .ofNodes (Repeated.inside answers n) (Repeated.nodes_given answers n scalars moved loop_step).1
-      fun _ related => Repeated.start answers n related rfl
+    (loop2_step : ∀ i, i < rounds2 → ∀ j, j < times → ∀ state3 state22, validMoved i j state3
+        state22 (state3, state22, ()) → keptLoop2 i j state3 state22)
+    (loop2_gives : ∀ i, i < rounds2 → ∀ last last2, keptLoop1 (i + 1) last last2 → keptLoop2 i times
+        last last2)
+    (loop1_step : ∀ i, i < rounds2 → ∀ state state2, validScalars i state state2 () → keptLoop1 i
+        state state2)
+    (loop1_gives : ∀ last last2, ended (last, last, ()) → keptLoop1 rounds2 last last2)
+    : Repeated.Evidence answers n rounds2 times (fun claim => keptLoop1 0 claim.1 claim.2.1) ended
+        largest :=
+  .ofNodes (Repeated.inside answers n rounds2 times)
+      (Repeated.nodes_given answers n rounds2 times scalars moved loop2_step loop2_gives loop1_step
+      loop1_gives).1 fun _ related => Repeated.start answers n rounds2 times related rfl
 
 end
 

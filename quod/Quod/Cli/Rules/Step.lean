@@ -159,7 +159,7 @@ def saidBy (naturals : List String) (here : Here) (gathers : Bool) : Said :=
       { here := { here with indices := round :: { left with toPhrase := later } :: others }
         binders := binder (names ++ [later.text]) "Nat" ++
           binder ["count"] (whole.equals count).text
-        given := names ++ ["_", "(count_of_below below)"]
+        given := names ++ ["_", s!"(count_of_below {atDepth "below" (here.depth - 1)})"]
         inside := { here with
           naturals := naturals.map fun name => if name = whole.text then count else word name
           indices := round :: (later : Index) :: others }
@@ -279,16 +279,25 @@ def waysOf (free : List Bool) : String :=
   free.foldr (init := ".nil") fun one rest => s!"({if one then ".loose rfl" else ".typed"} {rest})"
 
 /-- The law for an expression that puts values together or takes one apart, and nothing for any
-other. An expression that puts one value twice has no word here. -/
+other. A fact reads a value once that the expression has twice. -/
 def structureProof : Expression → Option String
   | .tuple [] => some "computed_tuple rfl"
-  | .tuple items => some (once items "computed_tuple values")
+  | .tuple items => some s!"computed_tuple {found items}"
   | .project _ _ => some "computed_part values rfl"
-  | .sequence items => some (once items "computed_list values")
+  | .sequence items => some s!"computed_list {found items}"
   | _ => none
 where
-  once (items : List Nat) (proof : String) : String :=
-    if items.eraseDups = items then proof else nothing.text
+  found (items : List Nat) : String :=
+    let once := items.eraseDups
+    if once = items then "values" else s!"(valuesAt_again values {items.map once.idxOf})"
+
+/-- What such an expression gives, from values at the lengths of their types. A list has its type
+said: from a function of places alone Lean does not find how many there are. -/
+def structured (here : Here) (values : List Known) (type : Ty) (value : Expression) : Known :=
+  let made := expression here values value
+  match value with
+  | .sequence (_ :: _ :: _) => .term (ofType (made.sized type).text (here.valueType type).text)
+  | _ => made
 
 namespace Said
 
@@ -369,12 +378,12 @@ namespace Taken
 def computedValue (one : Taken) (said : Said) (type : Ty) (value : Expression) : Phrase :=
   let positions := positionsOf value
   let read := one.read positions
-  let given (known : String × Ty → Phrase) : Known :=
-    expression said.here (read.map (.term <| known ·)) (alone positions value)
-  match value with
-  | .project _ _ | .tuple _ | .sequence [_] => (given fun (name, _) => word name).phrase
-  | _ =>
-    let made := given fun (name, type) => unsized (word name) type
+  let moved := alone positions value
+  if (structureProof value).isSome then
+    (structured said.here (read.map fun (name, _) => .term (word name)) type moved).phrase
+  else
+    let made := expression said.here
+      (read.map fun (name, type) => .term (unsized (word name) type)) moved
     ofType (made.sized type).text (said.here.valueType type).text
 
 /-- The function that a step calls, at the values that it reads. -/
@@ -397,12 +406,13 @@ def fact (text : Text) (protocol : Protocol) (one : Taken) : List Declaration :=
     let positions := positionsOf value
     let read := one.read positions
     let names := read.map (·.1)
+    let result := one.computedValue said type value
     let (unread, proof) := match structureProof value with
-      | some proof => (leavingOut Assumption.ofMeaning, proof)
+      | some proof => (leavingOut (Assumption.ofMeaning result.text), proof)
       | none => ([], said.codeGives protocol (read.map (·.2)) type value (given positions read))
     [unread ++ [doc s!"{spot} everyone computes a value.", s!"theorem {title}{said.typed read}"] ++
       readingPremise said.here positions read ++
-      said.actionMeans protocol action type (one.computedValue said type value).argument ++
+      said.actionMeans protocol action type result.argument ++
       said.provedOf positions names proof]
   | .shared action@(.call type slot static positions) =>
     match protocol.function text slot with

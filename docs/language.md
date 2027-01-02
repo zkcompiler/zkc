@@ -682,10 +682,10 @@ Its [published statements](../schemes/QuodSchemesTests/Support/RandomMultiple/Pu
 one over the size of the field for each round and each query of the hash, and
 [a test](../schemes/QuodSchemesTests/Record/OverLine.lean) has them at three rounds.
 
-A role that speaks may sample a value of its own, in a protocol that is called and in a loop too. What is asked where
-its roles pass is then asked for every value of the sample, as it is for every coin. In `two_rows` the prover says the
-sum of each row and a scalar of its own, and the verifier adds its coin to that scalar. At this point a multiple of the
-second row goes into the first one. That the sum goes the same way is what
+A role that speaks may sample a value of its own, in a protocol that is called, before a call and in a loop too. What is
+asked where its roles pass is then asked for every value of the sample, as it is for every coin. In `two_rows` the
+prover says the sum of each row and a scalar of its own, and the verifier adds its coin to that scalar. At this point a
+multiple of the second row goes into the first one. That the sum goes the same way is what
 [its author](../schemes/QuodSchemesTests/Support/TwoRows/Author/Given.lean) gives for completeness, at each scalar `own`
 of the prover and at each coin:
 
@@ -704,16 +704,30 @@ lets a false claim pass. A circuit takes it at each layer of gates in the same w
 `OutputAt` at the point that the verifier draws, to which its author adds that each coin of the point hides a wrong
 output at one element at the most.
 
+Where one loop stands in another, an author gives an invariant of each, and that of the inner one may speak of the round
+of the outer one. `Repeated` of `two_rows` samples a scalar and has such loops, and
+[a test](../schemes/QuodSchemesTests/Support/TwoRows/Loops.lean) proves with its two rules what becomes of a row whose
+sum is zero and of one whose sum is another.
+
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
 Among these are a definition that is `= given`, an equality of sequences, a function of the unit that its module in the
-library does not have, a loop over an array that the verifiers hold, the soundness of a protocol that says or draws
-something itself and has a call or a loop too, and a scheme that is not over the line and the unit.
+library does not have, a loop over an array that the verifiers hold, and a scheme that is not over the line and the
+unit. Some protocols have a speaking rule and none of soundness:
 
-The printed theorems have variables of their own. A static natural of a protocol with the name of one has a number
-behind it there, `count2` for `count`, and a function with such a name has its namespace before it where the variable
-stands beside it. Nothing is printed of a protocol with such a name, nor of a function whose name is a word of Lean or
-one that these theorems have from the library, as `listed` is.
+- one that says or draws something itself and has a call or a loop too;
+- one in which a call or a loop stands before one that starts at a coin;
+- one in which a loop that starts at a coin stands in another loop;
+- one that reads a value from before a loop in a round of it, behind a call or a loop there;
+- one with a loop in a loop where the inner one, or the invariant of the outer one, reads a value from before both.
+
+The printed theorems have names of their own: of variables, of constants of the library, and words of Lean. A static
+natural of a protocol with such a name has a number behind it there, `count2` for `count`. A function with the name of a
+variable has its namespace before it where the variable stands beside it. Nothing is printed of a function with another
+of these names, as `listed` is one. Nor is anything printed of a protocol or a record with the name of a variable or of
+a namespace of the libraries, with a word of Lean, or with a part of a printed name, as `Evidence` is one. The printer
+does not look for a word of Lean with an underscore in it, as `set_option`: Lean refuses the printed module of a text
+that has one for a name.
 
 ## What a text says
 

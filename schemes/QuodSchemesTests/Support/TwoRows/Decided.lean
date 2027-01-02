@@ -196,8 +196,11 @@ theorem Scalars.gives {At : Demonstrandum.OracleLabel → Type} (behind : Source
 
 omit [Declared v] [OfModule I] in
 /-- The value of the decision of `Moved` as typed code is its function. -/
-theorem Moved.judged_value (claim : GroupElement I) (wire : GroupElement I × Scalar I × Unit) :
-    Moved.judged.value (operations I.carrier) I.equal [] (claim, wire, ()) = Moved.decision claim
+theorem Moved.judged_value (n : Nat)
+    (claim : (GroupElement I × (Nat → GroupElement I) × Unit) × Scalar I × Unit)
+    (wire : (Scalar I × (GroupElement I × (Nat → GroupElement I) × Unit) × Unit) × Scalar I × Unit)
+    :
+    Moved.judged.value (operations I.carrier) I.equal [n] (claim, wire, ()) = Moved.decision n claim
         wire :=
   (rfl)
 
@@ -206,53 +209,79 @@ theorem Moved.judged_is : Moved.judged.decidesRound PrimeGroup.vocabulary Moved.
     by decide +kernel
 
 /-- **What `Moved` decides**, at every size and wherever the group is a module over its scalars. -/
-theorem Moved.decided (known : Known I) (claim : GroupElement I)
-    (wire : GroupElement I × Scalar I × Unit) :
-    judgedBy I known (linkedDecision I Moved.linked []
-        (encode I.carrier (.primitive key% "group") claim)
-        (encode I.carrier (.tuple [.primitive key% "group", .primitive key% "field"]) wire)) =
-      OptionT.mk (some ((Moved.decision (F := Scalar I) (G := GroupElement I) claim
-          (wire.1, wire.2.1, ())).map fun out => encode I.carrier (.primitive key% "group") out)) :=
+theorem Moved.decided (known : Known I) (n : Nat)
+    (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    (wire : (Scalar I × (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit) × Scalar I ×
+    Unit) :
+    judgedBy I known (linkedDecision I Moved.linked [n]
+        (encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim)
+        (encode I.carrier (.tuple [.tuple
+        [.primitive key% "field", .tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]],
+        .primitive key% "field"]) wire)) =
+      OptionT.mk (some ((Moved.decision (F := Scalar I) (G := GroupElement I) n
+          ((claim.1.1, nth claim.1.2.1, ()), claim.2.1, ())
+          ((wire.1.1, (wire.1.2.1.1, nth wire.1.2.1.2.1, ()), ()), wire.2.1, ())).map fun out =>
+          encode I.carrier (.tuple [.tuple
+          [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+          .primitive key% "field"]) ((out.1.1, fun j => out.1.2.1 j, ()), out.2.1, ()))) :=
   Judgement.judged_eq Declared.holds OfModule.agree (past I) (judgement := Moved.judged)
-      (root := Moved.linked) (Bool.and_eq_true_iff.mp Moved.judged_is).2 known (sizes := []) rfl
-      claim wire (Moved.judged_value I _ _)
+      (root := Moved.linked) (Bool.and_eq_true_iff.mp Moved.judged_is).2 known (sizes := [n]) rfl
+      claim wire (Moved.judged_value I n _ _)
 
 /-- The type of the claim of `Moved`, as an author writes it. -/
-theorem Moved.claimType : Source.Round.claimType Moved.linked [] = .primitive key% "group" :=
-  (Ty.tidy_eq [] [] Moved.linked.source.signature.claim []).symm
+theorem Moved.claimType (n : Nat) : Source.Round.claimType Moved.linked [n] = .tuple
+    [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+    .primitive key% "field"] :=
+  (Ty.tidy_eq [n] [] Moved.linked.source.signature.claim []).symm
 
 /-- The wire of `Moved`, with its types as an author writes them. -/
-theorem Moved.wireType : Source.Round.wire Moved.linked [] =
-    [.said (.primitive key% "group"), .drawn (.primitive key% "field")] :=
+theorem Moved.wireType (n : Nat) : Source.Round.wire Moved.linked [n] =
+    [.said (.tuple [.primitive key% "field", .tuple
+    [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]]), .drawn
+    (.primitive key% "field")] :=
   wire_written (root := Moved.linked)
-      (entries := [(true, .primitive key% "group"), (false, .primitive key% "field")])
-      (by decide +kernel) []
+      (entries := [(true, .tuple [.primitive key% "field", .tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]]),
+      (false, .primitive key% "field")]) (by decide +kernel) [n]
 
 /-- The type of the output claim of `Moved`, as an author writes it. -/
-theorem Moved.outputType : Source.Round.outputType Moved.linked [] = .primitive key% "group" :=
-  (Ty.tidy_eq [] [] Moved.linked.source.signature.output []).symm
+theorem Moved.outputType (n : Nat) : Source.Round.outputType Moved.linked [n] = .tuple
+    [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+    .primitive key% "field"] :=
+  (Ty.tidy_eq [n] [] Moved.linked.source.signature.output []).symm
 
 /-- **What the round `Moved` gives**, at every size and wherever the group is a module over its
 scalars, at types as an author writes them. -/
 theorem Moved.gives {At : Demonstrandum.OracleLabel → Type} (behind : Source.Round.Behind I At)
-    (claim : GroupElement I) (wire : GroupElement I × Scalar I × Unit) :
-    givesAt behind (Moved.claimType) (Moved.wireType) (Moved.outputType) claim wire =
-      (Moved.decision (F := Scalar I) (G := GroupElement I) claim (wire.1, wire.2.1, ())).map
-          fun out => (out : GroupElement I) :=
+    (n : Nat) (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    (wire : (Scalar I × (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit) × Scalar I ×
+    Unit) :
+    givesAt behind (Moved.claimType n) (Moved.wireType n) (Moved.outputType n) claim wire =
+      (Moved.decision (F := Scalar I) (G := GroupElement I) n
+          ((claim.1.1, nth claim.1.2.1, ()), claim.2.1, ())
+          ((wire.1.1, (wire.1.2.1.1, nth wire.1.2.1.2.1, ()), ()), wire.2.1, ())).map fun out =>
+          (((out.1.1, fun j => out.1.2.1 j, ()), out.2.1, ()) :
+          (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit) :=
   Judgement.gives_eq Declared.holds OfModule.agree (past I) (judgement := Moved.judged)
-      (root := Moved.linked) Moved.judged_is behind (sizes := []) rfl (Moved.claimType)
-      (Moved.wireType) (Moved.outputType) claim wire wire rfl (Moved.judged_value I _ _) _ fun _ _
-      => rfl
+      (root := Moved.linked) Moved.judged_is behind (sizes := [n]) rfl (Moved.claimType n)
+      (Moved.wireType n) (Moved.outputType n) claim wire wire rfl (Moved.judged_value I n _ _) _
+      fun _ _ => rfl
 
 omit [Declared v] [OfModule I] in
 /-- The value of the decision of `Repeated` as typed code is its function. -/
-theorem Repeated.judged_value (n : Nat) (claim : GroupElement I)
-    (wire : (Nat → (Scalar I × Scalar I × Unit) × (GroupElement I × Scalar I × Unit) × Unit) × Unit)
-    :
-    Repeated.judged.value (operations I.carrier) I.equal [n] (claim, wire, ()) = Repeated.decision n
-        claim wire :=
-  loop_eq rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Scalars.judged_value I _ _) fun _ => ask_eq
-      rfl rfl (Moved.judged_value I _ _) fun _ => rfl) fun _ => rfl
+theorem Repeated.judged_value (n rounds2 times : Nat)
+    (claim : (GroupElement I × (Nat → GroupElement I) × Unit) × Scalar I × Unit)
+    (wire : (Nat → (Scalar I × Scalar I × Unit) ×
+    (Nat → ((Scalar I × (GroupElement I × (Nat → GroupElement I) × Unit) × Unit) × Scalar I × Unit)
+    × Unit) × Unit) × Unit) :
+    Repeated.judged.value (operations I.carrier) I.equal [n, rounds2, times] (claim, wire, ()) =
+        Repeated.decision n rounds2 times claim wire :=
+  loop_eq rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Scalars.judged_value I _ _) fun _ => loop_eq
+      rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Moved.judged_value I _ _ _) fun _ => rfl) fun _ =>
+      rfl) fun _ => rfl
 
 /-- The typed code is the decision that projection gives for `Repeated`. -/
 theorem Repeated.judged_is : Repeated.judged.decides PrimeGroup.vocabulary Repeated.linked = true :=
@@ -260,21 +289,32 @@ theorem Repeated.judged_is : Repeated.judged.decides PrimeGroup.vocabulary Repea
 
 /-- **What `Repeated` decides**, at every size and wherever the group is a module over its scalars.
 -/
-theorem Repeated.decided (known : Known I) (n : Nat) (claim : GroupElement I)
-    (wire : (Fin n → (Scalar I × Scalar I × Unit) × (GroupElement I × Scalar I × Unit) × Unit) ×
-    Unit) :
-    judgedBy I known (linkedDecision I Repeated.linked [n]
-        (encode I.carrier (.primitive key% "group") claim)
-        (encode I.carrier (.tuple [.sequence n fun _ => .tuple
-        [.tuple [.primitive key% "field", .primitive key% "field"], .tuple
-        [.primitive key% "group", .primitive key% "field"]]]) wire)) =
-      OptionT.mk (some ((Repeated.decision (F := Scalar I) (G := GroupElement I) n claim
-          (nth fun j => (((wire.1 j).1.1, (wire.1 j).1.2.1, ()),
-          ((wire.1 j).2.1.1, (wire.1 j).2.1.2.1, ()), ()), ())).map fun out => encode I.carrier
-          (.primitive key% "group") out)) :=
+theorem Repeated.decided (known : Known I) (n rounds2 times : Nat)
+    (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    (wire : (Fin rounds2 → (Scalar I × Scalar I × Unit) ×
+    (Fin times → ((Scalar I × (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit) × Scalar I
+    × Unit) × Unit) × Unit) × Unit) :
+    judgedBy I known (linkedDecision I Repeated.linked [n, rounds2, times]
+        (encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim)
+        (encode I.carrier (.tuple [.sequence rounds2 fun _ => .tuple
+        [.tuple [.primitive key% "field", .primitive key% "field"], .sequence times fun _ => .tuple
+        [.tuple [.tuple [.primitive key% "field", .tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]],
+        .primitive key% "field"]]]]) wire)) =
+      OptionT.mk (some ((Repeated.decision (F := Scalar I) (G := GroupElement I) n rounds2 times
+          ((claim.1.1, nth claim.1.2.1, ()), claim.2.1, ())
+          (nth fun j => (((wire.1 j).1.1, (wire.1 j).1.2.1, ()), nth fun k =>
+          (((((wire.1 j).2.1 k).1.1.1, (((wire.1 j).2.1 k).1.1.2.1.1, nth
+          ((wire.1 j).2.1 k).1.1.2.1.2.1, ()), ()), ((wire.1 j).2.1 k).1.2.1, ()), ()), ()),
+          ())).map fun out => encode I.carrier
+          (.tuple [.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+          .tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]])
+          ((out.1.1, fun j => out.1.2.1 j, ()), (out.2.1.1, fun j => out.2.1.2.1 j, ()), ()))) :=
   Judgement.judged_eq Declared.holds OfModule.agree (past I) (judgement := Repeated.judged)
-      (root := Repeated.linked) Repeated.judged_is known (sizes := [n]) rfl claim wire
-      (Repeated.judged_value I n _ _)
+      (root := Repeated.linked) Repeated.judged_is known (sizes := [n, rounds2, times]) rfl claim
+      wire (Repeated.judged_value I n rounds2 times _ _)
 
 end
 

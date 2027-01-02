@@ -48,8 +48,8 @@ theorem Rows.relates (n : Nat) (claim : GroupElement I ×
       (program := Totals.linked) (by decide +kernel) [n] rfl (claim, known, ())
       (.typed (.typed .nil))) (Totals_value I n _ _)
 
-/-- **What an author says of the record `Rows`** at sizes, over a group whose order is a prime: that
-a relation in a reader's words is what the text says. -/
+/-- **What an author says of the record `Rows`** at sizes, over the residues modulo a number whose
+power by a prime order is one: that a relation in a reader's words is what the text says. -/
 structure Rows.Says (modulus order : Nat) [NeZero modulus] [Fact order.Prime] (n : Nat)
     (relation : PrimeGroup.Element modulus order ×
         (PrimeGroup.Element modulus order × (Fin n → PrimeGroup.Element modulus order) × Unit) ×

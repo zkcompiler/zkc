@@ -26,7 +26,7 @@ variable [algebra : Algebra]
 
 /-- A name of a unit's catalogue or of the language. -/
 def keyOf (key : Key) : String :=
-  s!"key% \"{key.name?.getD "‽"}\""
+  s!"key% \"{key.name?.getD nothing.text}\""
 
 /-! ## Types -/
 
@@ -94,9 +94,10 @@ def text : Assumption → String
 def classedBut (used : List Nat) : List Assumption :=
   ((List.range algebra.classes.length).filter (!used.contains ·)).map .classed
 
-/-- All that is assumed of an interpretation but for its coins. -/
-def ofMeaning : List Assumption :=
-  .declared :: classedBut [] ++ [.lawful]
+/-- What is assumed of an interpretation but for its coins, without the classes by which something
+in a text is computed. -/
+def ofMeaning (text : String := "") : List Assumption :=
+  .declared :: classedBut (computedBy text) ++ [.lawful]
 
 end Assumption
 

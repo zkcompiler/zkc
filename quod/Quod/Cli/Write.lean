@@ -50,8 +50,9 @@ def dataSource (made : Module) (space : Lean.Name) (file : String) (bytes : Byte
 text whose data has one of the namespaces `ruled` the modules of its rules, over the unit of
 `algebras` that it uses. The folder is that of the modules below `root`, so the place of a text says
 the namespace of its data. Refused are a folder with two texts, since both have one module, a
-namespace of `ruled` that no text has, and a text of `ruled` that uses no such unit. Where a module
-of the rules leaves something out, what it says of this is said here too. -/
+namespace of `ruled` that no text has, a text of `ruled` that uses no such unit, and a module of the
+rules that has something for which the printer has no word. Where a module of the rules leaves
+something out, what it says of this is said here too. -/
 def writeAll (units : List UnitData) (records : List UnitRecord) (root : Lean.Name)
     (folder : System.FilePath) (ruled : List Lean.Name := [])
     (algebras : List Rules.Algebra := []) : IO Unit := do
@@ -77,6 +78,8 @@ def writeAll (units : List UnitData) (records : List UnitRecord) (root : Lean.Na
       let some _ := algebras.find? fun one => made.uses.contains one.unit.name
         | throw (IO.userError s!"{path}: the text uses no unit that the rules of a text are over")
       for one in Rules.modulesOf made { title := shown made.name, file, space } do
+        if let some reason := Rules.lacking [one.source] then
+          throw (IO.userError s!"{path}: something in `{one.name}` has no word: {reason}")
         write one.name one.source
         for sentence in one.missing do
           IO.println s!"  {sentence}"

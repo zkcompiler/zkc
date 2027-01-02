@@ -28,6 +28,13 @@ variable [algebra : Algebra]
 
 /-! ## What is owed -/
 
+/-- A value that a call or a loop gives to what stands in it or after it: its name and its type, in
+the text and in words of Lean there. -/
+structure Gained where
+  name : String
+  type : Ty
+  said : String
+
 /-- A call of a protocol in which roles speak. -/
 structure SpokenCall where
   /-- The name of what is asked of it. -/
@@ -44,6 +51,8 @@ structure SpokenLoop where
   /-- The name of what is asked of a round. -/
   name : String
   index : String
+  /-- The name for that a round is below the count. -/
+  below : String
   count : Phrase
   /-- What the law of loops takes of each carried value and of each sequence that the loop reads. -/
   ways : List String
@@ -52,8 +61,8 @@ structure SpokenLoop where
   starts : List String
   initial : List String
   /-- The carried values in a round and after the last one. -/
-  states : List (String × Ty)
-  lasts : List (String × Ty)
+  states : List Gained
+  lasts : List Gained
 
 /-- What roles that speak owe before some nodes, in the words of an author, with what the proof
 that walks over the nodes says at each. -/
@@ -70,7 +79,7 @@ inductive Due where
   | drawn (isOwn : Bool) (one : Typed) (taking : String → String) (rest : Due)
   /-- A call that gives nothing, and the relation that is said of it, where one is. -/
   | quiet (one : SpokenCall) (relation : Option Phrase) (rest : Due)
-  | call (one : SpokenCall) (output : String × Ty) (results : List (String × Ty)) (rest : Due)
+  | call (one : SpokenCall) (output : Gained) (results : List Gained) (rest : Due)
   | loop (one : SpokenLoop) (body rest : Due)
 
 /-- For all values that are drawn. Each has its type there: Lean does not find it where a value is
@@ -117,13 +126,13 @@ def keptAt (one : SpokenLoop) (round : String) (values : List String) : String :
 
 /-- That a round keeps the invariant, from what is owed in it. -/
 def owedInRound (one : SpokenLoop) (body : Phrase) : String :=
-  let states := one.states.map (·.1)
+  let states := one.states.map (·.name)
   s!"∀ {one.index}, {one.index} < {one.count.text} → {forAll states}{
     one.keptAt one.index states} → {body.text}"
 
 /-- What is owed after the last round, from the invariant there. -/
 def owedAfter (one : SpokenLoop) (rest : Phrase) : String :=
-  let lasts := one.lasts.map (·.1)
+  let lasts := one.lasts.map (·.name)
   s!"{forAll lasts}{one.keptAt one.count.argument lasts} → {rest.text}"
 
 def owed (one : SpokenLoop) (body rest : Option Phrase) : Phrase :=
@@ -134,25 +143,25 @@ def owed (one : SpokenLoop) (body rest : Option Phrase) : Phrase :=
 /-- Whether the relation `holds` at the values after the last round is what is owed there. Then the
 invariant is that relation. -/
 def isLeft (one : SpokenLoop) (rest : Option Phrase) : Bool :=
-  rest.map (·.text) = some (" ".intercalate ("holds" :: one.lasts.map (·.1)))
+  rest.map (·.text) = some (" ".intercalate ("holds" :: one.lasts.map (·.name)))
 
 /-- A proof of what is owed after the last round, or of a round, at the names there. -/
 def endedAt (one : SpokenLoop) (known : String) : Phrase :=
-  (word "ended").atNames (one.lasts.map (·.1) ++ [known])
+  (word "ended").atNames (one.lasts.map (·.name) ++ [known])
 
 /-- That what is left at the end is so, from the invariant after the last round. -/
 def leftFrom (one : SpokenLoop) (invariant : String) : String :=
-  let lasts := one.lasts.map (·.1)
+  let lasts := one.lasts.map (·.name)
   s!"({invariant}).mono fun {lasts.headD "_"} ⟨{", ".intercalate (lasts.tail ++ ["_"])}⟩ => {
     ((word "ended").atNames lasts).text}"
 
 /-- The names in a round. -/
 def roundNames (one : SpokenLoop) (known : String) : List String :=
-  [one.index, "below"] ++ one.states.map (·.1) ++ [known]
+  [one.index, one.below] ++ one.states.map (·.name) ++ [known]
 
 /-- The line that takes a proof of what a loop owes apart. -/
-def opened (one : SpokenLoop) (kept : String) (rest : Option Phrase) (proof : String) : String :=
-  s!"have ⟨{kept}, starts, {one.name}{if rest.isSome then ", ended" else ""}⟩ := {proof}"
+def opened (one : SpokenLoop) (kept : String) (rest : Option Phrase) (proof : Phrase) : String :=
+  s!"have ⟨{kept}, starts, {one.name}{if rest.isSome then ", ended" else ""}⟩ := {proof.argument}"
 
 end SpokenLoop
 
@@ -166,7 +175,7 @@ def owed : Due → Option Phrase
   | .drawn _ one _ rest => rest.owed.map (forDrawn [one])
   | .quiet one relation rest => some (one.owed relation rest.owed)
   | .call one output results rest =>
-    let relation := under (output.1 :: results.map (·.1)) (rest.owed.getD (word "True"))
+    let relation := under (output.name :: results.map (·.name)) (rest.owed.getD (word "True"))
     some (one.passes.atLast relation)
   | .loop one body rest => some (one.owed body.owed rest.owed)
 
@@ -227,8 +236,9 @@ def knownAt (depth : Nat) : String :=
   if depth = 0 then "known" else s!"known{depth + 1}"
 
 /-- The names of values in a pattern, a blank for one that some lines have no use of. -/
-def patternIn (lines : List String) (one : String × Ty) : String :=
-  if lines.any (uses · one.1) then binderOf one.1 one.2 else "_"
+def patternIn (lines : List String) (one : Gained) : String :=
+  let reading := lines.filter (uses · one.name)
+  if reading.isEmpty then "_" else binderOf one.name one.said one.type (" ".intercalate reading)
 
 /-- The pattern of a tuple of the library. -/
 def tuplePattern (items : List String) : String :=
@@ -261,20 +271,20 @@ def Due.walk (depth : Nat) (hand : Hand) : Due → List String
     let inside := closed (body.walk (depth + 1)
       (.term ((word one.name).atNames (one.roundNames known))))
     let parts := (List.range one.states.length).map fun place => ((word "current").part place).text
-    let pattern (values : List (String × Ty)) (lines : List String) : String :=
+    let pattern (values : List Gained) (lines : List String) : String :=
       tuplePattern (values.map (patternIn lines))
     -- The premises of the rule have names, and one term is taken apart.
     let (opened, left) := match hand with
       | .premises _ [] =>
         ([], if one.isLeft rest.owed then word known else one.endedAt known)
-      | _ => ([one.opened one.kept rest.owed hand.whole.argument], one.endedAt known)
+      | _ => ([one.opened one.kept rest.owed hand.whole], one.endedAt known)
     let after := rest.walk (depth + 1) (.term left)
     opened ++
       [s!".rounds (count := {one.count.text}) rfl rfl rfl rfl rfl {listed one.ways} {
           listed one.readings} rfl",
         s!"  (fun {one.index} {if parts.isEmpty then "_" else "current"} => {
           one.keptAt one.index parts}) {(tuple one.initial).text} rfl starts",
-        s!"  (fun {one.index} {if inside.any (uses · "below") then "below" else "_"} {
+        s!"  (fun {one.index} {if inside.any (uses · one.below) then one.below else "_"} {
           pattern one.states inside} {known} =>"] ++
       inside.map ("    " ++ ·) ++
       [s!"  fun _ {pattern one.lasts after} {if rest.owed.isSome then known else "_"} =>"] ++ after
@@ -301,16 +311,16 @@ def Due.passed (proof : Phrase) : Due → Phrase
   | .call one output results rest =>
     if rest.calls then
       let inner := (rest.passed (word "known")).text
-      let results := results.map fun (name, _) => orBlank inner name
-      ⟨s!"({(one.passed proof).text}).mono fun {orBlank inner output.1} {
+      let results := results.map fun one => orBlank inner one.name
+      ⟨s!"({(one.passed proof).text}).mono fun {orBlank inner output.name} {
         tuplePattern results} known => {inner}", .free⟩
     else one.passed proof
   | .loop one body rest =>
     let round := body.passed ((word one.name).atNames (one.roundNames "known"))
     let after := if rest.owed.isNone then "" else
-      let names := one.lasts.map (·.1) ++ ["known"]
+      let names := one.lasts.map (·.name) ++ ["known"]
       s!", {(under names (rest.passed (one.endedAt "known"))).text}"
-    ⟨s!"{one.opened "kept" rest.owed proof.text}; ⟨kept, starts, {
+    ⟨s!"{one.opened "kept" rest.owed proof}; ⟨kept, starts, {
       (under (one.roundNames "known") round).text}{after}⟩", .free⟩
 
 /-- A premise of a rule: its name, what it says, and the proof of it where the steps pass. -/
@@ -356,7 +366,7 @@ def Due.premises (proof : Phrase) (drawn : List Typed) : Due → Premises
     if !drawn.isEmpty then
       { all := [premiseAt drawn "rounds" (due.owed.getD nothing) (due.passed proof)] }
     else
-      let names := one.lasts.map (·.1) ++ ["known"]
+      let names := one.lasts.map (·.name) ++ ["known"]
       let round (body' : Phrase) : Premise :=
         { name := one.name, says := one.owedInRound body'
           proof := under (one.roundNames "known")
@@ -368,7 +378,7 @@ def Due.premises (proof : Phrase) (drawn : List Typed) : Due → Premises
           (body.owed.map round).toList ++
           if one.isLeft rest.owed then [] else (rest.owed.map ended).toList
         loop := some one, isLeft := one.isLeft rest.owed
-        opening := s!"{one.opened "_" rest.owed proof.text};⏎" }
+        opening := s!"{one.opened "_" rest.owed proof};⏎" }
 
 /-- **That the steps pass with a relation that says less**, by `weaker` at `count` values, from a
 proof that they pass. -/
@@ -383,8 +393,8 @@ def Due.weakened (count : Nat) (proof : Phrase) : Due → Phrase
     ⟨s!"{one.callee}.Passes.mono {proof.argument} fun _ {blanks}known => {
       (rest.weakened count (word "known")).text}", .free⟩
   | .loop one _ rest =>
-    ⟨s!"{one.opened "kept" rest.owed proof.text}; ⟨kept, starts, {one.name}, fun {
-      " ".intercalate (one.lasts.map (·.1))} known => {
+    ⟨s!"{one.opened "kept" rest.owed proof}; ⟨kept, starts, {one.name}, fun {
+      " ".intercalate (one.lasts.map (·.name))} known => {
       (rest.weakened count (one.endedAt "known")).text}⟩", .free⟩
 
 /-! ## The roles that speak -/
@@ -483,13 +493,14 @@ def enter (here : Here) (scope : List Voiced) (taken : List String) (name : Stri
   let index := here.index
   let inner := here.inRound count index
   let kept := unused taken "kept"
-  let named (title : String) (types : List Ty) : List (String × Ty) :=
-    (unusedNames taken title carried.length).zip types
-  let states := named "state" (carried.map (·.type.atCarried))
-  let last := named "last" lasts
   let known := carried.map fun one => isKnown one.holders
-  let values (title : String) (named : List (String × Ty)) : List Voiced :=
-    ((known.zip named).map fun (isKnown, name, type) =>
+  let named (here : Here) (title : String) (types : List Ty) : List Gained :=
+    ((unusedNames taken title carried.length).zip (known.zip types)).map
+      fun (name, isKnown, type) => ⟨name, type, (here.givenType isKnown type).text⟩
+  let states := named inner "state" (carried.map (·.type.atCarried))
+  let last := named here "last" lasts
+  let values (title : String) (named : List Gained) : List Voiced :=
+    ((known.zip named).map fun (isKnown, { name, type, .. }) =>
       { type, known := .term (word name), free := !isKnown, title, name := some name }).reverse
   -- A type at each round.
   let byRound (here : Here) (type : Ty) : String :=
@@ -509,7 +520,8 @@ def enter (here : Here) (scope : List Voiced) (taken : List String) (name : Stri
     value.item isKnown (here.between count done) type
   let next := index.plus (number 1)
   let loop : SpokenLoop := {
-    kept, name, index := index.text, count, states, lasts := last
+    kept, name, index := index.text, below := atDepth "below" here.depth, count, states
+    lasts := last
     type := s!"({index.text} : Nat) → {" → ".intercalate (kinds ++ ["Prop"])}"
     ways := (known.zip carried).map fun (isKnown, one) =>
       if isKnown then s!".typed {byRound (here.between count index) one.type}"
@@ -594,7 +606,9 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
           { type := .tuple [], known := .tuple [], free := true, title := "value" }
         .quiet call (if one.byLetters then none else some (nothingSaid mine.length))
           (next (after ((List.range players.length).map empty) (empty 0)) (name :: taken))
-      else .call call (outputName, output) (resultNames.zip types)
+      else .call call ⟨outputName, output, (here.valueType output).text⟩
+        ((resultNames.zip types).map fun (name, type) =>
+          ⟨name, type, (functionType here.elements type).text⟩)
         (next (after ((List.range players.length).reverse.map given)
           (gives "output" false outputName output)) (outputName :: resultNames ++ taken))
     | .loop size carried over _ =>
@@ -606,8 +620,9 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
           ((binds.drop 1).reverse.map (·.type))
         .loop body.loop
           (one.due (path ++ [place]) body.here
-            (body.loop.kept :: body.loop.states.map (·.1) ++ taken) body.finish 0 body.scope nodes)
-          (next body.after (body.loop.lasts.map (·.1) ++ taken))
+            (body.loop.kept :: body.loop.states.map (·.name) ++ taken) body.finish 0 body.scope
+            nodes)
+          (next body.after (body.loop.lasts.map (·.name) ++ taken))
       | _ => refused
     | _ => refused
 
@@ -838,7 +853,7 @@ def unvoiced (text : Text) : List (String × String) :=
   text.leftOut fun one =>
     (if one.calls.isEmpty && one.takesLoops then none else unlinked.lookup one.name) <|>
       let (steps, rule) := one.spokenRule text
-      if (rule ++ steps.map (·.fact)).any (·.any lacks) then some Protocol.unworded else none
+      lacking (rule ++ steps.map (·.fact)).flatten
 
 /-- The facts of the steps of roles that speak. -/
 def spokenSteps (text : Text) : List Declaration :=

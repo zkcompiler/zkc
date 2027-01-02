@@ -176,7 +176,7 @@ def operation (here : Here) (called : Key) (size : Nat → Phrase) (argument : N
     | some (_, operator, row) =>
       let classes := Algebra.classesOver (Algebra.lettersOfAll (row.result :: row.parameters))
       let result := functionType here.elements row.result
-      .term (computed classes (operator.term result one other))
+      .term (operated classes (operator.term result one other))
     | none => .none
 
 /-- What an expression gives, from what is known of the values in scope. -/

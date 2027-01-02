@@ -13,8 +13,8 @@ import Demonstrandum.Source.Law.Whole.Called
 An author states a relation of typed values, and a rule at a node asks for one of values in scope.
 Here a relation is read at the typed values that stand at positions (`HeldAt`), evidence at every
 typed value is evidence at those relations (`exportHeldAt`), and the relation before a node gives
-the one after it where a fact says what the node computes (`of_shared`, `of_own`, `of_invoke`,
-`of_loop`).
+the one after it where a fact says what the node computes (`of_shared`, `of_own`, `of_perform`,
+`of_invoke`, `of_loop`).
 
 `Evidence` is evidence of a protocol at sizes, from a relation of its typed claim to one of its
 typed output. It comes from an author's part of a round that calls nothing (`Evidence.ofArgument`,
@@ -178,6 +178,14 @@ theorem of_shared {action : Action} {scope : Scope I Kept} {value : Val I.carrie
 theorem of_own {role : Nat} {action : Action} {scope : Scope I Kept}
     (related : beforeAll site author path place (.node (.own role action) binds wire blocks :: rest)
       indices after scope) :
+    beforeAll site author path (place + 1) rest indices after (.tuple [] :: scope.1, scope.2) :=
+  related
+
+/-- So it does after an operation of a role, as a sample is one. -/
+theorem of_perform {role : Nat} {type : Ty} {key : OperationKey} {statics : StaticArgs}
+    {arguments : List Nat} {scope : Scope I Kept}
+    (related : beforeAll site author path place (.node (.perform role type key statics arguments)
+      binds wire blocks :: rest) indices after scope) :
     beforeAll site author path (place + 1) rest indices after (.tuple [] :: scope.1, scope.2) :=
   related
 

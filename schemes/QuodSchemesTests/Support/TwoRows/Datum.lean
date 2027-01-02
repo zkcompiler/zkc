@@ -16,7 +16,7 @@ open Quod.Datum
 @[expose] public section
 
 /-- The SHA-256 of the file `two_rows.quod`. -/
-def fileDigest : Nat := 0x6d0d4cc9ddab9d491a7f2c1fb0810a97efeae13eb581c306587b387111740776
+def fileDigest : Nat := 0x0f3af5b6a3de6dc1e7c2b878c28662db864a28d10b45ea1bd1acbc341447b08f
 
 /-- What the units in use declare. -/
 def two_rows.vocabulary : Vocabulary where
@@ -299,46 +299,75 @@ def Scalars.description : Description where
 /-- `Scalars` with everything that it calls. -/
 def Scalars.linked : ResolvedDescription := .mk Scalars.description 0 [] [] [] [] []
 
-/-- The protocol `Moved(x)` of the roles `P`, `V`. -/
+/-- The protocol `Moved<n>(xs, point, own)` of the roles `P`, `V`. -/
 def Moved.description : Description where
   vocabulary := {
     types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
     functions := [
-      ⟨key% "group.add", ⟨0, []⟩, [.primitive key% "group", .primitive key% "group"],
-        .primitive key% "group", false, false⟩,
-      ⟨key% "group.scale", ⟨0, []⟩, [.primitive key% "field", .primitive key% "group"],
-        .primitive key% "group", false, false⟩],
+      ⟨key% "field.add", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩,
+      ⟨key% "field.mul", ⟨0, []⟩, [.primitive key% "field", .primitive key% "field"],
+        .primitive key% "field", false, false⟩],
     operations := [],
     kinds := [] }
   families := []
   interfaces := []
-  slots := []
+  slots := [folded.code.signature]
   packages := []
   protocols := []
   signature := {
-    naturals := 0,
+    naturals := 1,
     roles := [
-      ⟨false, .tuple [], .tuple [], ⟨[.declared key% "sample"], []⟩,
-        [.fixed (.declared key% "send")], []⟩,
+      ⟨false, .primitive key% "field", .tuple [], ⟨[], []⟩, [.fixed (.declared key% "send")], []⟩,
       ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
-    claim := .primitive key% "group",
-    output := .primitive key% "group",
-    transcript := .tuple [.primitive key% "group", .primitive key% "field"],
+    claim := .tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .primitive key% "field"],
+    output := .tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .primitive key% "field"],
+    transcript := .tuple [.tuple [.primitive key% "field",
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]],
+      .primitive key% "field"],
     decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .perform 0 (.primitive key% "field") (.declared key% "sample") ⟨[], [.primitive key% "field"]⟩
-      [],
-    .own 0 (.compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [0, 3])),
-    .send 0 (.primitive key% "group") 0,
+    .own 0 (.compute
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+      (.project 2 0)),
+    .own 0 (.compute
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+      (.project 3 0)),
+    .own 0 (.call
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]) 0
+      [.parameter 0] [1, 0, 3]),
+    .own 0 (.compute (.tuple [.primitive key% "field",
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]])
+      (.tuple [4, 0])),
+    .send 0 (.tuple [.primitive key% "field",
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]]) 0,
     .coin 1 (.primitive key% "field"),
-    .shared (.compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [0, 6])),
-    .shared (.compute (.primitive key% "group") (.function key% "group.add" ⟨[], []⟩ [2, 0])),
+    .shared (.compute
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+      (.project 1 1)),
+    .shared (.compute
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+      (.project 9 0)),
+    .shared (.call
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]) 0
+      [.parameter 0] [1, 0, 2]),
+    .shared (.compute (.primitive key% "field") (.project 11 1)),
+    .shared (.compute (.primitive key% "field") (.project 5 0)),
+    .shared (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [0, 5])),
+    .shared (.compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [2, 0])),
+    .shared (.compute (.tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .primitive key% "field"]) (.tuple [4, 0])),
     .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0]
 
 /-- `Moved` with everything that it calls. -/
-def Moved.linked : ResolvedDescription := .mk Moved.description 0 [] [] [] [] []
+def Moved.linked : ResolvedDescription := .mk Moved.description 0 [] [] [(folded.linked, [])] [] []
 
-/-- The protocol `Repeated<n>(x)` of the roles `P`, `V`. -/
+/-- The protocol `Repeated<n, rounds, times>(xs, point)` of the roles `P`, `V`. -/
 def Repeated.description : Description where
   vocabulary := {
     types := [⟨key% "field", true⟩, ⟨key% "group", false⟩],
@@ -351,25 +380,57 @@ def Repeated.description : Description where
   packages := []
   protocols := [Scalars.description.signature, Moved.description.signature]
   signature := {
-    naturals := 1,
+    naturals := 3,
     roles := [
       ⟨false, .tuple [], .tuple [], ⟨[.declared key% "sample"], []⟩,
         [.fixed (.declared key% "send")], []⟩,
       ⟨true, .tuple [], .tuple [], ⟨[], []⟩, [.fixed (.declared key% "coin")], []⟩],
-    claim := .primitive key% "group",
-    output := .primitive key% "group",
+    claim := .tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .primitive key% "field"],
+    output := .tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]],
     transcript := .tuple [.sequence (.tuple [.tuple
-      [.primitive key% "field", .primitive key% "field"],
-      .tuple [.primitive key% "group", .primitive key% "field"]]) (.parameter 0)],
+      [.primitive key% "field", .primitive key% "field"], .sequence (.tuple [.tuple [.tuple
+        [.primitive key% "field",
+          .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]],
+        .primitive key% "field"]]) (.parameter 2)]) (.parameter 1)],
     decisionInterface := ⟨[], []⟩ }
   body := .mk [
-    .loop (.parameter 0) [⟨.everyone, .primitive key% "group", 2⟩] [] (.mk [
-      .shared (.compute (.tuple []) (.tuple [])),
-      .invoke 0 [] [0, 1] 0 [3, 2] (.tuple []) [.tuple [], .tuple []]
-        (.tuple [.primitive key% "field", .primitive key% "field"]),
-      .invoke 1 [] [0, 1] 5 [7, 6] (.primitive key% "group") [.tuple [], .tuple []]
-        (.tuple [.primitive key% "group", .primitive key% "field"])] [2]),
-    .shared (.compute (.tuple []) (.tuple []))] [2, 0, 0]
+    .perform 0 (.primitive key% "field") (.declared key% "sample") ⟨[], [.primitive key% "field"]⟩
+      [],
+    .shared (.compute
+      (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+      (.project 3 0)),
+    .shared (.compute (.primitive key% "field") (.project 4 1)),
+    .loop (.parameter 1) [⟨.everyone,
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)], 1⟩,
+      ⟨.everyone, .primitive key% "field", 0⟩] [] (.mk [
+        .shared (.compute (.tuple []) (.tuple [])),
+        .invoke 0 [] [0, 1] 0 [7, 6] (.tuple []) [.tuple [], .tuple []]
+          (.tuple [.primitive key% "field", .primitive key% "field"]),
+        .loop (.parameter 2) [⟨.everyone,
+          .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)], 6⟩,
+          ⟨.everyone, .primitive key% "field", 5⟩] [] (.mk [
+            .shared (.compute (.tuple [.tuple
+              [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+              .primitive key% "field"]) (.tuple [1, 0])),
+            .invoke 1 [.parameter 0] [0, 1] 0 [12, 13] (.tuple [.tuple
+              [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+              .primitive key% "field"]) [.tuple [], .tuple []] (.tuple [.tuple [.primitive
+                key% "field", .tuple
+                  [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]],
+                .primitive key% "field"]),
+            .shared (.compute
+              (.tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)])
+              (.project 2 0)),
+            .shared (.compute (.primitive key% "field") (.project 3 1))] [1, 0])] [2, 1]),
+    .shared (.compute (.tuple [.tuple
+      [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)],
+      .tuple [.primitive key% "group", .sequence (.primitive key% "group") (.parameter 0)]])
+      (.tuple [2, 2])),
+    .shared (.compute (.tuple []) (.tuple []))] [1, 0, 0]
 
 /-- `Repeated` with everything that it calls. -/
 def Repeated.linked : ResolvedDescription :=

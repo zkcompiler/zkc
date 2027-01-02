@@ -14,10 +14,11 @@ meta import QuodSchemesTests.Support.Units
 
 `two_rows.quod` is a scheme of these tests and of no release. It is over a group with its scalars
 and says elements of both, one of them a scalar that the prover samples, and the modules of its
-rules stand beside it. Three of its protocols belong to no scheme: both sides draw a scalar that
-nothing reads, or one that a multiple alone reads, and a loop calls the two. The kernel finds that
-the text gives the values of `QuodSchemesTests.Support.TwoRows.Datum`, and that the code means what
-the text says.
+rules stand beside it. Three of its protocols belong to no scheme. In one both sides draw a scalar
+that nothing reads, and in another the prover says a scalar with a whole row. The third samples a
+scalar and then calls the first in a loop, and the second in a loop of its body. The kernel finds
+that the text gives the values of `QuodSchemesTests.Support.TwoRows.Datum`, and that the code means
+what the text says.
 -/
 
 namespace QuodSchemesTests.Support.TwoRows.Text

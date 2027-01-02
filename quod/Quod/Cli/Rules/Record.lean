@@ -156,7 +156,7 @@ structure Recorded where
   completeness : Refused (Option (OverUnit × Nat))
 
 def Text.record (text : Text) (one : SchemeDefinition) : Refused Recorded := do
-  if isOwn algebra.ownNames (shown one.name) then throw Text.wordTaken
+  if algebra.isTaken (shown one.name) then throw Text.wordTaken
   if isOwn algebra.ownNames (shown one.related) then
     throw "the name of its relation is a word of the printed terms"
   let some relation := text.functions.find? (·.name = shown one.related)
@@ -166,7 +166,7 @@ def Text.record (text : Text) (one : SchemeDefinition) : Refused Recorded := do
   let types := relation.linked.signature.parameters
   return {
     name := shown one.name, relation, protocol
-    sizes := renamed ("round" :: algebra.ownNames ++ algebra.termNames) (one.naturals.map shown)
+    sizes := renamed algebra.taken (one.naturals.map shown)
     claim := types.getD 0 .bool, witness := types.getD 1 .bool
     soundness := goalOf one Property.soundness fun over goal position =>
       return (over, ← soundGoal one over goal position)

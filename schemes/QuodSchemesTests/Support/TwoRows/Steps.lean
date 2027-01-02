@@ -281,71 +281,276 @@ theorem Scalars.step3
       pure (encode I.carrier (.tuple []) ()) :=
   computed_tuple rfl
 
-/-- At place 4 of `Moved` everyone computes a value. -/
-theorem Moved.step4 (coin : Scalar I) (claim : GroupElement I)
-    {held : List (Val I.carrier)}
-    (values : valuesAt held [0, 6] = some
-        [encode I.carrier (.primitive key% "field") coin, encode I.carrier (.primitive key% "group")
-        claim]) :
-    actionMeaning (benchOf I Moved.linked []) [] held
-        (.compute (.primitive key% "group") (.function key% "group.scale" ⟨[], []⟩ [0, 6])) =
-      pure (encode I.carrier (.primitive key% "group") (coin • claim : GroupElement I)) :=
-  Expr.computed_eq Declared.holds OfModule.agree (missing := past I)
-      (expression := (.function (one :=
-      ⟨key% "group.scale", [.primitive key% "field", .primitive key% "group"],
-      .primitive key% "group"⟩) (.at 3 rfl) [] (.at [0, 1] rfl) : Expr primitives
-      [.primitive key% "field", .primitive key% "group"] (.primitive key% "group")))
-      (naturals := []) (indices := [])
-      (show Expr.computes _ PrimeGroup.vocabulary 0 0 [0, 6]
-      [.primitive key% "field", .primitive key% "group"] (.primitive key% "group")
-      (.function key% "group.scale" ⟨[], []⟩ [0, 6]) = true by decide +kernel) rfl rfl
-      (coin, claim, ()) values (.typed (.typed .nil))
-
-/-- At place 5 of `Moved` everyone computes a value. -/
-theorem Moved.step5 (message : GroupElement I) (value : GroupElement I)
-    {held : List (Val I.carrier)}
-    (values : valuesAt held [2, 0] = some
-        [encode I.carrier (.primitive key% "group") message, encode I.carrier
-        (.primitive key% "group") value]) :
-    actionMeaning (benchOf I Moved.linked []) [] held
-        (.compute (.primitive key% "group") (.function key% "group.add" ⟨[], []⟩ [2, 0])) =
-      pure (encode I.carrier (.primitive key% "group") (message + value : GroupElement I)) :=
-  Expr.computed_eq Declared.holds OfModule.agree (missing := past I)
-      (expression := (.function (one :=
-      ⟨key% "group.add", [.primitive key% "group", .primitive key% "group"],
-      .primitive key% "group"⟩) (.at 2 rfl) [] (.at [0, 1] rfl) : Expr primitives
-      [.primitive key% "group", .primitive key% "group"] (.primitive key% "group")))
-      (naturals := []) (indices := [])
-      (show Expr.computes _ PrimeGroup.vocabulary 0 0 [2, 0]
-      [.primitive key% "group", .primitive key% "group"] (.primitive key% "group")
-      (.function key% "group.add" ⟨[], []⟩ [2, 0]) = true by decide +kernel) rfl rfl
-      (message, value, ()) values (.typed (.typed .nil))
-
 omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
     [Module (Scalar I) (GroupElement I)] [OfModule I] in
 /-- At place 6 of `Moved` everyone computes a value. -/
-theorem Moved.step6
-    {held : List (Val I.carrier)} :
-    actionMeaning (benchOf I Moved.linked []) [] held (.compute (.tuple []) (.tuple [])) =
-      pure (encode I.carrier (.tuple []) ()) :=
-  computed_tuple rfl
+theorem Moved.step6 (n : Nat) (message : Scalar I ×
+    (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [1] = some
+        [encode I.carrier (.tuple [.primitive key% "field", .tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]]) message]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]) (.project 1 1)) =
+      pure (encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+          .primitive key% "group"]) message.2.1) :=
+  computed_part values rfl
 
 omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
     [Module (Scalar I) (GroupElement I)] [OfModule I] in
-/-- At place 0.0 of `Repeated` everyone computes a value. -/
-theorem Repeated.step0_0 (n i : Nat)
+/-- At place 7 of `Moved` everyone computes a value. -/
+theorem Moved.step7 (n : Nat) (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I
+    × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [9] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]) (.project 9 0)) =
+      pure (encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+          .primitive key% "group"]) claim.1) :=
+  computed_part values rfl
+
+/-- At place 8 of `Moved` everyone calls `folded`. -/
+theorem Moved.step8 (n : Nat) (value1 : GroupElement I × (Fin n → GroupElement I) × Unit)
+    (value2 : GroupElement I × (Fin n → GroupElement I) × Unit) (coin : Scalar I)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [1, 0, 2] = some
+        [encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+        .primitive key% "group"]) value1, encode I.carrier
+        (.tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]) value2,
+        encode I.carrier (.primitive key% "field") coin]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.call (.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]) 0 [.parameter 0] [1, 0, 2]) =
+      pure (encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+          .primitive key% "group"]) ((folded (F := Scalar I) (G := GroupElement I) n
+          (value1.1, nth value1.2.1, ()) (value2.1, nth value2.2.1, ()) coin).1, fun j =>
+          (folded (F := Scalar I) (G := GroupElement I) n (value1.1, nth value1.2.1, ())
+          (value2.1, nth value2.2.1, ()) coin).2.1 j, ())) :=
+  Function.called_eq Declared.holds OfModule.agree (missing := past I)
+      (show folded.typed.fills PrimeGroup.vocabulary Moved.linked 0 = true by decide +kernel)
+      (sizes := [n]) (sizes_tidy rfl) rfl (value1, value2, coin, ()) values
+      (.typed (.typed (.typed .nil)))
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 9 of `Moved` everyone computes a value. -/
+theorem Moved.step9 (n : Nat) (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I
+    × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [11] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.primitive key% "field") (.project 11 1)) =
+      pure (encode I.carrier (.primitive key% "field") claim.2.1) :=
+  computed_part values rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 10 of `Moved` everyone computes a value. -/
+theorem Moved.step10 (n : Nat) (message : Scalar I ×
+    (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [5] = some
+        [encode I.carrier (.tuple [.primitive key% "field", .tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]]) message]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.primitive key% "field") (.project 5 0)) =
+      pure (encode I.carrier (.primitive key% "field") message.1) :=
+  computed_part values rfl
+
+/-- At place 11 of `Moved` everyone computes a value. -/
+theorem Moved.step11 (n : Nat) (value : Scalar I) (coin : Scalar I)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [0, 5] = some
+        [encode I.carrier (.primitive key% "field") value, encode I.carrier
+        (.primitive key% "field") coin]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.primitive key% "field") (.function key% "field.mul" ⟨[], []⟩ [0, 5])) =
+      pure (encode I.carrier (.primitive key% "field") (value * coin : Scalar I)) :=
+  Expr.computed_eq Declared.holds OfModule.agree (missing := past I)
+      (expression := (.function (one :=
+      ⟨key% "field.mul", [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field"⟩) (.at 1 rfl) [] (.at [0, 1] rfl) : Expr primitives
+      [.primitive key% "field", .primitive key% "field"] (.primitive key% "field")))
+      (naturals := [n]) (indices := [])
+      (show Expr.computes _ PrimeGroup.vocabulary 1 0 [0, 5]
+      [.primitive key% "field", .primitive key% "field"] (.primitive key% "field")
+      (.function key% "field.mul" ⟨[], []⟩ [0, 5]) = true by decide +kernel) rfl rfl
+      (value, coin, ()) values (.typed (.typed .nil))
+
+/-- At place 12 of `Moved` everyone computes a value. -/
+theorem Moved.step12 (n : Nat) (value1 : Scalar I) (value2 : Scalar I)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [2, 0] = some
+        [encode I.carrier (.primitive key% "field") value1, encode I.carrier
+        (.primitive key% "field") value2]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.primitive key% "field") (.function key% "field.add" ⟨[], []⟩ [2, 0])) =
+      pure (encode I.carrier (.primitive key% "field") (value1 + value2 : Scalar I)) :=
+  Expr.computed_eq Declared.holds OfModule.agree (missing := past I)
+      (expression := (.function (one :=
+      ⟨key% "field.add", [.primitive key% "field", .primitive key% "field"],
+      .primitive key% "field"⟩) (.at 0 rfl) [] (.at [0, 1] rfl) : Expr primitives
+      [.primitive key% "field", .primitive key% "field"] (.primitive key% "field")))
+      (naturals := [n]) (indices := [])
+      (show Expr.computes _ PrimeGroup.vocabulary 1 0 [2, 0]
+      [.primitive key% "field", .primitive key% "field"] (.primitive key% "field")
+      (.function key% "field.add" ⟨[], []⟩ [2, 0]) = true by decide +kernel) rfl rfl
+      (value1, value2, ()) values (.typed (.typed .nil))
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 13 of `Moved` everyone computes a value. -/
+theorem Moved.step13 (n : Nat) (value1 : GroupElement I × (Fin n → GroupElement I) × Unit)
+    (value2 : Scalar I)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [4, 0] = some
+        [encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+        .primitive key% "group"]) value1, encode I.carrier (.primitive key% "field") value2]) :
+    actionMeaning (benchOf I Moved.linked [n]) [] held
+        (.compute (.tuple [.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)], .primitive key% "field"]) (.tuple [4, 0])) =
+      pure (encode I.carrier (.tuple [.tuple
+          [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+          .primitive key% "field"]) (value1, value2, ())) :=
+  computed_tuple values
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 14 of `Moved` everyone computes a value. -/
+theorem Moved.step14 (n : Nat)
     {held : List (Val I.carrier)} :
-    actionMeaning (benchOf I Repeated.linked [n]) [i, n - i - 1] held
-        (.compute (.tuple []) (.tuple [])) =
+    actionMeaning (benchOf I Moved.linked [n]) [] held (.compute (.tuple []) (.tuple [])) =
       pure (encode I.carrier (.tuple []) ()) :=
   computed_tuple rfl
 
 omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
     [Module (Scalar I) (GroupElement I)] [OfModule I] in
 /-- At place 1 of `Repeated` everyone computes a value. -/
-theorem Repeated.step1 (n : Nat)
+theorem Repeated.step1 (n rounds2 times : Nat)
+    (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [3] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times]) [] held
+        (.compute (.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]) (.project 3 0)) =
+      pure (encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+          .primitive key% "group"]) claim.1) :=
+  computed_part values rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 2 of `Repeated` everyone computes a value. -/
+theorem Repeated.step2 (n rounds2 times : Nat)
+    (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [4] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) claim]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times]) [] held
+        (.compute (.primitive key% "field") (.project 4 1)) =
+      pure (encode I.carrier (.primitive key% "field") claim.2.1) :=
+  computed_part values rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 3.0 of `Repeated` everyone computes a value. -/
+theorem Repeated.step3_0 (n rounds2 times i : Nat)
     {held : List (Val I.carrier)} :
-    actionMeaning (benchOf I Repeated.linked [n]) [] held (.compute (.tuple []) (.tuple [])) =
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times]) [i, rounds2 - i - 1] held
+        (.compute (.tuple []) (.tuple [])) =
+      pure (encode I.carrier (.tuple []) ()) :=
+  computed_tuple rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 3.2.0 of `Repeated` everyone computes a value. -/
+theorem Repeated.step3_2_0 (n rounds2 times i j : Nat)
+    (state1 : GroupElement I × (Fin n → GroupElement I) × Unit) (state2 : Scalar I)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [1, 0] = some
+        [encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+        .primitive key% "group"]) state1, encode I.carrier (.primitive key% "field") state2]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times])
+        [j, times - j - 1, i, rounds2 - i - 1] held
+        (.compute (.tuple [.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)], .primitive key% "field"]) (.tuple [1, 0])) =
+      pure (encode I.carrier (.tuple [.tuple
+          [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+          .primitive key% "field"]) (state1, state2, ())) :=
+  computed_tuple values
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 3.2.2 of `Repeated` everyone computes a value. -/
+theorem Repeated.step3_2_2 (n rounds2 times i j : Nat)
+    (output : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [2] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) output]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times])
+        [j, times - j - 1, i, rounds2 - i - 1] held
+        (.compute (.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]) (.project 2 0)) =
+      pure (encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+          .primitive key% "group"]) output.1) :=
+  computed_part values rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 3.2.3 of `Repeated` everyone computes a value. -/
+theorem Repeated.step3_2_3 (n rounds2 times i j : Nat)
+    (output : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [3] = some
+        [encode I.carrier (.tuple [.tuple
+        [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
+        .primitive key% "field"]) output]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times])
+        [j, times - j - 1, i, rounds2 - i - 1] held
+        (.compute (.primitive key% "field") (.project 3 1)) =
+      pure (encode I.carrier (.primitive key% "field") output.2.1) :=
+  computed_part values rfl
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 4 of `Repeated` everyone computes a value. -/
+theorem Repeated.step4 (n rounds2 times : Nat)
+    (last : GroupElement I × (Fin n → GroupElement I) × Unit)
+    {held : List (Val I.carrier)}
+    (values : valuesAt held [2] = some
+        [encode I.carrier (.tuple [.primitive key% "group", .sequence n fun _ =>
+        .primitive key% "group"]) last]) :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times]) [] held
+        (.compute (.tuple [.tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)], .tuple [.primitive key% "group", .sequence (.primitive key% "group")
+        (.parameter 0)]]) (.tuple [2, 2])) =
+      pure (encode I.carrier (.tuple [.tuple
+          [.primitive key% "group", .sequence n fun _ => .primitive key% "group"], .tuple
+          [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]])
+          (last, last, ())) :=
+  computed_tuple (valuesAt_again values [0, 0])
+
+omit [Declared v] [Ring (Scalar I)] [AddCommGroup (GroupElement I)]
+    [Module (Scalar I) (GroupElement I)] [OfModule I] in
+/-- At place 5 of `Repeated` everyone computes a value. -/
+theorem Repeated.step5 (n rounds2 times : Nat)
+    {held : List (Val I.carrier)} :
+    actionMeaning (benchOf I Repeated.linked [n, rounds2, times]) [] held
+        (.compute (.tuple []) (.tuple [])) =
       pure (encode I.carrier (.tuple []) ()) :=
   computed_tuple rfl
 

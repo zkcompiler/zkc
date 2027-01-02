@@ -145,7 +145,8 @@ def withDefinition (text : Text) (made : Definition) : Text :=
   match made.linked with
   | none => text.refuse name "it has no body"
   | some linked =>
-    let named := if algebra.termNames.contains name then some wordTaken else none
+    -- Its code is `name.typed`, and Mathlib refuses a name that has one part twice.
+    let named := if ("typed" :: algebra.termNames).contains name then some wordTaken else none
     match named <|> codeOutside false linked <|> text.without made.calls with
     | some reason => text.refuse name reason
     | none =>
@@ -168,8 +169,7 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
       let named := made.slots.filterMap fun
         | .named name => some name
         | .made _ _ => none
-      let inUse := "round" :: algebra.ownNames ++ algebra.termNames
-      let naturals := renamed inUse (made.naturals.map shown)
+      let naturals := renamed algebra.taken (made.naturals.map shown)
       let written := (made.slots.zip (fillers linked)).zipIdx.filterMap fun
         | ((.named _, _), _) => none
         | ((.made _ _, filler, _), slot) => some (slot, filler)
@@ -190,9 +190,7 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
       let opening := match linked.source.layout with
         | .ok ⟨_, .mk nodes _⟩ => openingOf (fun slot => (calls.getD slot default).opening) nodes
         | .error _ => {}
-      -- No constant has the name of a protocol alone, so a constant of the unit may have it.
-      let own := if isOwn algebra.ownNames name || termWords.contains name then some wordTaken
-        else none
+      let own := if algebra.isTaken name then some wordTaken else none
       match own <|> codeOutside true decision <|> text.without named <|> text.without made.calls <|>
           unseen <|> inside with
       | some reason => text.refuse name reason

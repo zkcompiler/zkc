@@ -30,6 +30,10 @@ structure Index extends Phrase where
 instance : Coe Phrase Index :=
   ⟨fun one => { toPhrase := one }⟩
 
+/-- A name that each loop around a place has one of, for the loop that so many stand around. -/
+def atDepth (name : String) (depth : Nat) : String :=
+  if depth = 0 then name else s!"{name}{depth + 1}"
+
 /-- The names that stand where a phrase is written. -/
 structure Here where
   /-- How the types of the unit are named. -/
@@ -43,6 +47,10 @@ structure Here where
   values : List String := []
 
 namespace Here
+
+/-- How many loops are around. -/
+def depth (here : Here) : Nat :=
+  here.indices.length / 2
 
 /-- In a round of a loop, with nothing said of its count. -/
 def round (here : Here) (count round : Phrase) : Here :=

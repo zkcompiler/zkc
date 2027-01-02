@@ -659,12 +659,13 @@ theorem OutputAt.spoken (w n : Nat)
     (starts : kept 0 (fun j => weights (F := Element I) w (nth claim.2.2.1) j, claim.2.2.2.1, ())
         claim.1)
     (gates : ∀ i, i < n → ∀ state state2, kept i state state2 → Gates.Spoken answers w
-        (fun l => (((nth fun j => nth fun k =>
+        ((fun l => (((nth fun j => nth fun k =>
         ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1, ())) (n - i - 1) l).1, fun h
         => ((nth fun j => nth fun k => ((state2 j k).1, nth (state2 j k).2.1, nth
         (state2 j k).2.2.1, ())) (n - i - 1) l).2.1 h, fun h =>
         ((nth fun j => nth fun k => ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1,
-        ())) (n - i - 1) l).2.2.1 h, ()), state, ())
+        ())) (n - i - 1) l).2.2.1 h, ()) : Fin (2 ^ w) → Element I × (Fin w → Element I) ×
+        (Fin w → Element I) × Unit), state, ())
         (SumCheckRules.below (F := Element I) w n
         (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth (claim.1 j k).2.2.1,
         ())) (nth claim.2.1) i) fun output _ => kept (i + 1) output
@@ -735,13 +736,14 @@ abbrev OutputAt.Passes {F : Type} [Ring F] [DecidableEq F] (w n : Nat)
       (Fin n → Fin (2 ^ w) → F × (Fin w → F) × (Fin w → F) × Unit) → Prop,
       kept 0 (fun j => weights w (nth claim.2.2.1) j, claim.2.2.2.1, ()) claim.1 ∧
       (∀ i, i < n → ∀ state state2, kept i state state2 → Gates.Passes w
-          (fun l => (((nth fun j => nth fun k =>
+          ((fun l => (((nth fun j => nth fun k =>
           ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1, ())) (n - i - 1) l).1,
           fun h => ((nth fun j => nth fun k =>
           ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1, ())) (n - i - 1) l).2.1 h,
           fun h => ((nth fun j => nth fun k =>
           ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1, ())) (n - i - 1) l).2.2.1
-          h, ()), state, ()) (below w n (nth fun j => nth fun k =>
+          h, ()) : Fin (2 ^ w) → F × (Fin w → F) × (Fin w → F) × Unit), state, ())
+          (below w n (nth fun j => nth fun k =>
           ((claim.1 j k).1, nth (claim.1 j k).2.1, nth (claim.1 j k).2.2.1, ())) (nth claim.2.1) i)
           fun output _ => kept (i + 1) output
           (fun l h => ((carried w i (n - i - 1 + 1)
