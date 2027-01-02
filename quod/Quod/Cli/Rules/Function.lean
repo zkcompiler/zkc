@@ -17,8 +17,8 @@ One that carries a value is `stateAt step start count`: the state before a round
 item that the round gives reads the state at its place. The state after a loop has a name where it
 is used more than once (`Computed.short`).
 
-An operation of the field that has no word here leaves a mark in the text (`nothing`), and so does
-any other expression or statement that the laws of typed code do not have.
+A function of the unit that has no word here leaves a mark in the text (`nothing`), and so does any
+other expression or statement that the laws of typed code do not have.
 -/
 
 namespace Quod.Cli.Rules
@@ -26,6 +26,8 @@ namespace Quod.Cli.Rules
 open Quod.Datum
 
 public section
+
+variable [algebra : Algebra]
 
 /-! ## What is known of a value -/
 
@@ -146,6 +148,16 @@ def withoutType (text type : String) : String :=
     else depth
   if text.startsWith "(" && text.endsWith last && closed = some 0 then inner else text
 
+/-- What a function of the unit gives: an operation between two values, or the element that a
+natural is. -/
+def Operator.term (operator : Operator) (result one other : Phrase) : Phrase :=
+  match operator with
+  | sum => one.plus other
+  | difference => one.minus other
+  | product => one.times other
+  | multiple => one.multiple other
+  | natural => ofType (ofType (withoutType one.text "Nat") "Nat").text result.text
+
 /-- What an operation gives, from its sizes and its arguments. -/
 def operation (here : Here) (called : Key) (size : Nat → Phrase) (argument : Nat → Known) : Known :=
   let one := (argument 0).phrase
@@ -160,14 +172,12 @@ def operation (here : Here) (called : Key) (size : Nat → Phrase) (argument : N
     .sequence fun row => .sequence fun place =>
       (argument 0).item ((row.times (size 1)).plus place)
   else if called = Core.dataEq.key then .term (apply "decide" [one.equals other])
-  else match called.name? with
-    | some "field.add" => .term (computed (one.plus other))
-    | some "field.sub" => .term (computed (one.minus other))
-    | some "field.mul" => .term (computed (one.times other))
-    | some "field.of" =>
-      .term <| computed <|
-        ofType (ofType (withoutType one.text "Nat") "Nat").text here.elements.text
-    | _ => .none
+  else match Algebra.find? called with
+    | some (_, operator, row) =>
+      let classes := Algebra.classesOver (Algebra.lettersOfAll (row.result :: row.parameters))
+      let result := functionType here.elements row.result
+      .term (computed classes (operator.term result one other))
+    | none => .none
 
 /-- What an expression gives, from what is known of the values in scope. -/
 def expression (here : Here) (values : List Known) : Expression → Known

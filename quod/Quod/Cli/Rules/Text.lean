@@ -18,6 +18,8 @@ open Quod.Datum Quod.Frontend
 
 public section
 
+variable [algebra : Algebra]
+
 /-- How nodes start: whether at a coin, at some sizes, and whether they may end with nothing said or
 drawn. -/
 structure Opening where
@@ -46,6 +48,14 @@ structure Protocol where
   opening : Opening
   /-- The code of its decision, as projection gives it. -/
   decision : Resolved
+  /-- The letters of the types of the unit that stand in the function of its decision
+  (`Text.lettered`). -/
+  letters : List String := []
+  /-- Those that stand in what its speaking roles owe (`Text.voiced`). -/
+  voiced : List String := []
+  /-- Whether these roles pass by the law of the unit, at a step of its own or at one of what it
+  calls (`Text.voiced`). -/
+  lawful : Bool := false
 
 /-- What is printed of a text: its functions and its protocols, and why each other declaration is
 not. -/
@@ -135,12 +145,13 @@ def withDefinition (text : Text) (made : Definition) : Text :=
   match made.linked with
   | none => text.refuse name "it has no body"
   | some linked =>
-    let named := if termWords.contains name then some wordTaken else none
+    let named := if algebra.termNames.contains name then some wordTaken else none
     match named <|> codeOutside false linked <|> text.without made.calls with
     | some reason => text.refuse name reason
     | none =>
-      -- Of the names of the printer a function has those of the field and of an interpretation.
-      let names := renamed ("F" :: "I" :: termWords) ((made.naturals ++ made.parameters).map shown)
+      -- Of the names of the printer a function has the letters and that of an interpretation.
+      let names := renamed (algebra.letters ++ "I" :: algebra.termNames)
+        ((made.naturals ++ made.parameters).map shown)
       let (naturals, parameters) := names.splitAt made.naturals.length
       let one : Function := { name, linked, naturals, parameters }
       { text with functions := text.functions ++ [one.marked text.functions] }
@@ -157,7 +168,8 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
       let named := made.slots.filterMap fun
         | .named name => some name
         | .made _ _ => none
-      let naturals := renamed ("round" :: ownWords ++ termWords) (made.naturals.map shown)
+      let inUse := "round" :: algebra.ownNames ++ algebra.termNames
+      let naturals := renamed inUse (made.naturals.map shown)
       let written := (made.slots.zip (fillers linked)).zipIdx.filterMap fun
         | ((.named _, _), _) => none
         | ((.made _ _, filler, _), slot) => some (slot, filler)
@@ -178,7 +190,9 @@ def withProtocol (vocabulary : Vocabulary) (text : Text) (made : ProtocolDefinit
       let opening := match linked.source.layout with
         | .ok ⟨_, .mk nodes _⟩ => openingOf (fun slot => (calls.getD slot default).opening) nodes
         | .error _ => {}
-      let own := if isOwn name then some wordTaken else none
+      -- No constant has the name of a protocol alone, so a constant of the unit may have it.
+      let own := if isOwn algebra.ownNames name || termWords.contains name then some wordTaken
+        else none
       match own <|> codeOutside true decision <|> text.without named <|> text.without made.calls <|>
           unseen <|> inside with
       | some reason => text.refuse name reason

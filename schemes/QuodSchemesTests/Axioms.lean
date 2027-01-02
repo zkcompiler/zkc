@@ -14,6 +14,7 @@ import QuodSchemes.Record.OverLine.Completeness
 import QuodSchemes.Record.OverLine.Covers
 import QuodSchemes.Record.OverLine.Error
 import QuodSchemes.Record.OverLine.Soundness
+import QuodSchemes.Record.OverLine.Units
 import QuodSchemes.Record.Placed
 import QuodSchemes.Record.Round
 import QuodSchemes.Schnorr.Datum

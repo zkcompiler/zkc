@@ -5,9 +5,9 @@ public import Quod.Cli.Rules.Code
 /-!
 # What has no typed code
 
-Typed code has the values of the arithmetic, their tuples and sequences, calls, loops, and in a
-decision checks. `codeOutside` says of other code what in it is something else. A text that has such
-code is not printed.
+Typed code has the values of one unit, their tuples and sequences, calls, loops, and in a decision
+checks. `codeOutside` says of other code what in it is something else. A text that has such code is
+not printed.
 -/
 
 namespace Quod.Cli.Rules
@@ -15,6 +15,8 @@ namespace Quod.Cli.Rules
 open Quod.Datum
 
 public section
+
+variable [algebra : Algebra]
 
 /-- A name of the language, of a unit or of a text, to be read. -/
 def shown (key : Key) : String :=
@@ -46,7 +48,9 @@ mutual
 
 /-- Why a type has no shape. -/
 def typeOutside : Ty → Option String
-  | .bool | .nat | .bytes | .primitive _ => none
+  | .bool | .nat | .bytes => none
+  | .primitive key =>
+    if algebra.types.any (·.key = key) then none else some s!"the type `{shown key}`"
   | .bounded bound => sizeOutside bound
   | .sequence item length => typeOutside item <|> sizeOutside length
   | .tuple items => typesOutside items
@@ -74,7 +78,7 @@ def expressionOutside : Expression → Option String
         if statics.families.any hasSequence then some "an equality of sequences"
         else statics.families.findSome? typeOutside
       else if sequenceFunctions.contains called then statics.families.findSome? typeOutside
-      else if fieldFunctions.contains (shown called) then none
+      else if (Algebra.find? called).isSome then none
       else some s!"the function `{shown called}`"
   | .natural (.literal _) => none
   | .natural _ => some "a natural that is computed"

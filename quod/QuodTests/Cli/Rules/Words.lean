@@ -26,6 +26,12 @@ def c : Phrase := word "c"
 #guard ((a.minus b).minus c).text = "a - b - c"
 #guard (a.minus (b.minus c)).text = "a - (b - c)"
 #guard ((a.plus b).power c).text = "(a + b) ^ c"
+-- A multiple binds more than a product and less than a power, and goes to the right.
+#guard ((a.multiple b).plus c).text = "a • b + c"
+#guard (a.multiple (b.plus c)).text = "a • (b + c)"
+#guard ((a.times b).multiple c).text = "(a * b) • c"
+#guard (a.multiple (b.multiple c)).text = "a • b • c"
+#guard ((a.multiple b).multiple c).text = "(a • b) • c"
 #guard (apply "f" [a, a.times b, apply "g" [c]]).text = "f a (a * b) (g c)"
 #guard (apply "f" []).text = "f"
 #guard ((apply "f" [a]).part 1).text = "(f a).2.1"
@@ -69,11 +75,13 @@ A term that is a function at these names is that function. -/
 #guard placeOf (fun place => s!"s {place.text}") = "j"
 #guard placeOf (fun place => s!"j {place.text}") = "k"
 
-/-! ## Marks -/
+/-! ## Marks
 
-#guard !computes (a.plus b).text
-#guard computes ((computed (a.plus b)).times c).text
-#guard unmarked ((computed (a.plus b)).times c).text = "(a + b) * c"
+A term has the classes of Lean by which it is computed, each by its number. -/
+
+#guard computedBy (a.plus b).text = []
+#guard computedBy ((computed [2, 0] (a.plus b)).times (computed [0] c)).text = [2, 0]
+#guard unmarked ((computed [2, 0] (a.plus b)).times (computed [0] c)).text = "(a + b) * c"
 -- A function of the text has its namespace where a variable of the declaration has its name.
 #guard plainly "Rules" [s!"theorem one (x : F) : {ofText "value"} x = x"] =
   ["theorem one (x : F) : value x = x"]
@@ -84,7 +92,8 @@ A term that is a function at these names is that function. -/
 -- The name of the function is no use of the variable.
 #guard orBlank s!"{ofText "value"} x" "value" = "_"
 -- A letter or a word of the printer may have a number behind it.
-#guard ["i", "x2", "known", "known2"].all isOwn && !["Round", "total", "knowns"].any isOwn
+#guard ["i", "x2", "known", "known2"].all (isOwn ownWords)
+#guard !["Round", "total", "knowns"].any (isOwn ownWords)
 
 /-! ## Lines -/
 
@@ -98,20 +107,27 @@ def fits (lines : List String) : Bool :=
 def again (lines : List String) : String :=
   " ".intercalate (lines.map (·.trimAscii.toString))
 
-#guard balanced (terms 8) = [terms 8]
-#guard fits (balanced (terms 40)) && again (balanced (terms 40)) = terms 40
+#guard balanced [] (terms 8) = [terms 8]
+#guard fits (balanced [] (terms 40)) && again (balanced [] (terms 40)) = terms 40
 #guard fits (filled (terms 40)) && again (filled (terms 40)) = terms 40
 -- A line is broken where the fewest brackets are open, though more words would fit.
-#guard balanced s!"theorem name : {terms 6} (f (g (h a b c d e f)) (g (h a b c d e f)))" =
+#guard balanced [] s!"theorem name : {terms 6} (f (g (h a b c d e f)) (g (h a b c d e f)))" =
   [s!"theorem name : {terms 6}", "    (f (g (h a b c d e f)) (g (h a b c d e f)))"]
 -- What follows the mark stands on a line of its own.
-#guard balanced "  one⏎two" = ["  one", "      two"]
+#guard balanced [] "  one⏎two" = ["  one", "      two"]
 -- A tactic stays with its configuration, and a comment has its mark in each line.
 #guard (filled s!"{terms 7} (by decide +kernel) rfl").map (·.contains "by decide +kernel") =
   [false, true]
-#guard (balanced s!"-- {terms 12}").all (·.startsWith "-- ")
+#guard (balanced [] s!"-- {terms 12}").all (·.startsWith "-- ")
 -- A word that is longer than a line stays whole.
-#guard balanced ("".pushn 'x' 120) = ["".pushn 'x' 120]
+#guard balanced [] ("".pushn 'x' 120) = ["".pushn 'x' 120]
+
+/-- A line whose last blank within the width stands behind the name of a type. -/
+def typed : String := "".pushn 'x' 91 ++ " Element I and more"
+
+-- The name of a type of the unit stays with what stands behind it.
+#guard (balanced [] typed).map (·.endsWith " Element") = [true, false]
+#guard balanced ["Element"] typed = ["".pushn 'x' 91, "    Element I and more"]
 
 end
 

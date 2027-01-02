@@ -234,6 +234,10 @@ def listed {α : Type} (first : α) : List α → Nat → α
   | [], _ => first
   | others, place => ((first :: others)[place]?).getD first
 
+/-- The items of a sequence that has a length, and zero past its end. -/
+def nth {α : Type} [Zero α] {count : Nat} (items : Fin count → α) (place : Nat) : α :=
+  if below : place < count then items ⟨place, below⟩ else 0
+
 /-- The state after some rounds, of which each gives the next state. -/
 def stateAt {σ : Type} (step : Nat → σ → σ) (first : σ) : Nat → σ
   | 0 => first

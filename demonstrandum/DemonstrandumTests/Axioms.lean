@@ -194,6 +194,7 @@ import Demonstrandum.Source.Unsized.Larger
 import Demonstrandum.Source.Unsized.Relations
 import Demonstrandum.Source.Unsized.Round
 import Demonstrandum.Source.Unsized.Site
+import Demonstrandum.Source.Unsized.Speaking.Drawn
 import Demonstrandum.Source.Unsized.Speaking.Loop
 import Demonstrandum.Source.Unsized.Speaking.Nodes
 import Demonstrandum.Source.Unsized.Speaking.Protocol
@@ -444,6 +445,7 @@ import Quod.Printer.Scheme
 import Quod.Printer.Source
 import Quod.Printer.Written
 import Quod.Cli.Data
+import Quod.Cli.Rules.Algebra
 import Quod.Cli.Rules.Code
 import Quod.Cli.Rules.Completeness
 import Quod.Cli.Rules.Decision

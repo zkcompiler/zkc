@@ -24,6 +24,8 @@ open Quod.Datum
 
 public section
 
+variable [algebra : Algebra]
+
 /-! ## The relations of an author -/
 
 /-- A name of a relation, of a premise or of a value, with its type. -/
@@ -53,7 +55,7 @@ def relationsOf : Stop → List Typed
 only where the type says that it is one. -/
 def binderOf (name : String) (type : Ty) : String :=
   match type with
-  | .primitive _ | .nat => (ofType name (functionType elementsOfI type).text).text
+  | .primitive _ | .nat => (ofType name (functionType .meant type).text).text
   | _ => name
 
 /-- A relation as a function of a name. -/
@@ -202,7 +204,7 @@ def Taken.free (one : Taken) : Bool :=
   | .shared (.compute _ value) => (structureProof value).isSome
   | _ => false
 
-/-- Whether a text has the fact of a step in it that reads what the arithmetic means. -/
+/-- Whether a text has the fact of a step in it that reads what the unit means. -/
 def Protocol.readsMeaning (one : Protocol) (text : String) : Bool :=
   one.taken.any fun step => !step.free && mentions text (step.title one.name)
 
@@ -213,8 +215,8 @@ def Protocol.unread (one : Protocol) (text named : String) (drawn : Bool) : List
   let declared := lawful ||
     [".children", ".exported", ".Evidence"].any fun part => text.contains part
   (if declared then [] else [.declared]) ++
-    (if lawful || computes (text ++ named) then [] else [.ring]) ++
-    (if lawful then [] else [.lawful]) ++ (if drawn then [] else [.drawn])
+    (if lawful then [] else Assumption.classedBut (computedBy (text ++ named)) ++ [.lawful]) ++
+    (if drawn then [] else [.drawn])
 
 namespace Protocol
 
@@ -323,11 +325,11 @@ def straight (calls : List Filler) (here : Here) (values : List Known) :
     straight calls here (expression here values value :: values) rest last
   | .call _ slot sizes arguments :: rest, last =>
     match calls.getD slot default with
-    | .function name =>
+    | .function one =>
       let given := sizes.map here.size ++
         arguments.map fun position => (values.getD position .none).phrase
-      straight calls here (.term (apply s!"{name} (F := Element I)" given) :: values) rest last
-    | .decision _ => none
+      straight calls here (.term (apply (one.atTypes .meant) given) :: values) rest last
+    | _ => none
   | .branch _ .boolean position _ :: rest, last => do
     let (asked, value) ← straight calls here (.tuple [] :: values) rest last
     return ((values.getD position .none).phrase :: asked, value)
@@ -371,7 +373,8 @@ def soundFromCount (text : Text) (one : Protocol) : Option Declaration := do
     s!"noncomputable def {name}.sound_few{naturals}{implicit ["count"] "Nat"}{
       relation "valid" source.claim}{relation "holds" source.output}",
     s!"    (few : ∀{binder ["claim"] (type source.claim)}{
-      String.join (messages.map fun ((_, one), name) => binder [name] (type one))}, " ++
+      String.join (messages.map fun ((_, one), name) =>
+        binder [orUnused event name] (type one))}, " ++
       s!"¬ valid claim → \{{drawn} : {type coin} | {event}}.ncard ≤ count) :",
     s!"    {name}.Evidence answers{applied} valid holds ((count : ENNReal) / (Nat.card {
       (here.valueType coin).argument} : ENNReal)) :=",

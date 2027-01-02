@@ -22,6 +22,8 @@ open Quod.Datum
 
 public section
 
+variable [algebra : Algebra]
+
 /-! ## Scopes, relations and stops -/
 
 /-- A value in scope for an author. -/
@@ -232,7 +234,7 @@ def applied (rule : Ruled) (here : Here) (scope : List Stands) (slot : Nat)
   match rule.protocol.function rule.text slot with
   | none => nothing
   | some made =>
-    apply s!"{made.said} (F := Element I)"
+    apply (made.atTypes .meant)
       (static.map here.size ++ positions.map (unsizedAt here scope))
 
 /-- What a shared action gives, as a value of an author. -/
@@ -324,7 +326,7 @@ def callee (one : Protocol) (slot : Nat) : Callee :=
 
 /-- The name of what is asked of the protocol that is called at a slot. -/
 def premiseName (one : Protocol) (slot : Nat) : String :=
-  unused (ownWords ++ termWords ++ "i" :: placeLetters ++ one.naturals ++
+  unused (algebra.ownNames ++ algebra.termNames ++ "i" :: placeLetters ++ one.naturals ++
     one.name :: one.calls.map (·.name)) (lowered (one.callee slot).name)
 
 /-- The names of its calls and loops. -/

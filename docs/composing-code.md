@@ -157,7 +157,9 @@ Two things are asked, and
 - The functions that the typed code calls are those of the interpretation (`Interprets`). Over the
   arithmetic they are the sum, the difference and the product of a ring and the element that a
   natural is, and [`Arithmetic.means`](../library/QuodLibrary/Arithmetic/Unsized.lean) is the
-  theorem at every interpretation that has them, whatever units stand beside.
+  theorem at every interpretation that has them, whatever units stand beside. Over a group with its
+  scalars they are the operations of a ring and of a module over it, and the theorem is
+  [`PrimeGroup.means`](../library/QuodLibrary/PrimeGroup/Unsized.lean).
 
 Typed code covers a part of code, which its module states, and for code that may reject
 [`Decision`](../demonstrandum/Demonstrandum/Semantics/Unsized/Decision.lean). Code with a search, a

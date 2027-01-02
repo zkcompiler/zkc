@@ -54,17 +54,18 @@ theorem entry_as_said : MadeAsSaid OpenedEntry.opened_entry.vocabulary
     (by decide +kernel) (by kernel_rfl)
     (by kernel_rfl) rfl (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
-/-- The units of a record over the line and one field declare what the text of sum-check does, at
-every capacity. -/
+/-- The units of a record over the line and the arithmetic of one field declare what the text of
+sum-check does, at every capacity. -/
 theorem sums_held {text : Scheme}
-    (over : OverLine.overField text 64 QuodLibrary.Arithmetic.Primes.p25519 32 = true)
+    (over : OverLine.overUnit text 64
+      (QuodLibrary.Arithmetic.unitAt QuodLibrary.Arithmetic.Primes.p25519 32) = true)
     (capacity : Nat) :
     (catalogue.assembly text.choices capacity).all (·.1.holds SumCheck.sum_check.vocabulary) =
       true := by
-  obtain ⟨wide, room, kinds, _, _, all, carries, slot, computes, given⟩ :=
-    OverLine.of_overField over
+  obtain ⟨wide, takes, kinds, _, _, all, carries, slot, named, given⟩ :=
+    OverLine.of_overUnit over
   rw [Catalogue.assembly,
-    OverLine.placed_units 64 capacity _ 32 room all carries slot wide computes given]
+    OverLine.placed_units 64 capacity _ takes all carries slot wide named given]
   dsimp only
   split
   · rfl

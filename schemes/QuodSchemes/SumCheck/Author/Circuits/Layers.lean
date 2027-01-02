@@ -17,7 +17,6 @@ description stands here.
 namespace QuodSchemes.SumCheck.Author.Circuits
 
 open Demonstrandum.Unsized QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (nth)
 open Finset (range)
 
 @[expose] public section

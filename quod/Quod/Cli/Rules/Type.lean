@@ -9,7 +9,8 @@ public import Quod.Datum.Ty
 A type of a text has lengths, and it is printed in three ways. The shape has none (`shape`), and the
 type of the functions that are read has none either: a sequence there is a function of all naturals
 (`functionType`). With its lengths it is a ground type of the language (`Here.ground`), whose values
-are functions of the places (`Here.valueType`).
+are functions of the places (`Here.valueType`). A type of the unit has in the last three the name
+that it has where the phrase stands (`Elements`).
 
 A value with its lengths goes to a function as `nth value`, which gives something at every natural
 (`unsized`), and what the function gives is read at the places of its type (`sized`).
@@ -20,6 +21,8 @@ namespace Quod.Cli.Rules
 open Quod.Datum
 
 public section
+
+variable [algebra : Algebra]
 
 /-- A name of a unit's catalogue or of the language. -/
 def keyOf (key : Key) : String :=
@@ -53,17 +56,13 @@ def product (types : List Phrase) : Phrase :=
   else ⟨" × ".intercalate (types.map (·.at .application) ++ ["Unit"]), .joined⟩
 
 /-- The type of a value in the functions that are read. -/
-def functionType (elements : Phrase) : Ty → Phrase
+def functionType (elements : Elements) : Ty → Phrase
   | .bool => word "Bool"
   | .nat | .bounded _ => word "Nat"
-  | .primitive _ => elements
+  | .primitive key => elements.type key
   | .sequence item _ => ⟨s!"Nat → {(functionType elements item).text}", .arrow⟩
   | .tuple items => product (items.map (functionType elements))
   | _ => nothing
-
-/-- The elements of the field of an interpretation. -/
-def elementsOfI : Phrase :=
-  apply "Element" [word "I"]
 
 /-! ## What is assumed of an interpretation
 
@@ -72,21 +71,34 @@ use of, so each theorem leaves these out. -/
 
 /-- An assumption on an interpretation. -/
 inductive Assumption where
-  /-- Its vocabulary has the arithmetic. -/
+  /-- Its vocabulary has the unit. -/
   | declared
-  /-- Its elements are a ring. -/
-  | ring
-  /-- Its functions of the field are those of this ring. -/
+  /-- Its types of the unit have a class, the one at this position among those of the unit. -/
+  | classed (position : Nat)
+  /-- Its functions of the unit are the operations. -/
   | lawful
   /-- Its coins are drawn. -/
   | drawn
   deriving DecidableEq
 
-def Assumption.text : Assumption → String
+namespace Assumption
+
+def text : Assumption → String
   | declared => "[Declared v]"
-  | ring => "[Ring (Element I)]"
-  | lawful => "[OfRing I]"
+  | classed position =>
+    ((algebra.classes[position]?).map Elements.meant.assumed).getD nothing.text
+  | lawful => s!"[{algebra.lawful} I]"
   | drawn => "[∀ type, SampleableType (CoinOf I type)]"
+
+/-- That the types of the unit have its classes, but for some. -/
+def classedBut (used : List Nat) : List Assumption :=
+  ((List.range algebra.classes.length).filter (!used.contains ·)).map .classed
+
+/-- All that is assumed of an interpretation but for its coins. -/
+def ofMeaning : List Assumption :=
+  .declared :: classedBut [] ++ [.lawful]
+
+end Assumption
 
 /-- The line before a theorem that has no use of some assumptions. -/
 def leavingOut (unread : List Assumption) : List String :=
@@ -113,7 +125,7 @@ def ground (here : Here) : Ty → Phrase
 def valueType (here : Here) : Ty → Phrase
   | .bool => word "Bool"
   | .nat => word "Nat"
-  | .primitive _ => here.elements
+  | .primitive key => here.elements.type key
   | .bounded size => apply "Fin" [here.size size]
   | .sequence item size =>
     let name := here.place
@@ -136,27 +148,10 @@ end Here
 
 /-! ## Values at their lengths -/
 
-mutual
-
-/-- Whether the values of a type have elements of the field in them. -/
-def hasElement : Ty → Bool
-  | .primitive _ => true
-  | .sequence item _ => hasElement item
-  | .tuple items => haveElement items
-  | _ => false
-termination_by structural type => type
-
-def haveElement : List Ty → Bool
-  | [] => false
-  | item :: rest => hasElement item || haveElement rest
-termination_by structural items => items
-
-end
-
 /-- A sequence as a function of all naturals, before what is made one. Behind the last item it is
-zero, and the zero of the field is one of its operations. -/
+zero, and the zero of a type of the unit is of a class. -/
 def everywhere (item : Ty) : Phrase :=
-  if hasElement item then computed (word "nth") else word "nth"
+  computed (Algebra.classesOfZero (Algebra.lettersOf item)) (word "nth")
 
 mutual
 

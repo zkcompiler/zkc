@@ -29,6 +29,8 @@ inductive Rank where
   | relation
   | sum
   | product
+  /-- A multiple of an element of a group. -/
+  | multiple
   | power
   | application
   /-- What stands alone: a name, a number, what is in brackets, and a part of one of these. -/
@@ -101,6 +103,10 @@ def times (one other : Phrase) : Phrase :=
 def over (one other : Phrase) : Phrase :=
   ⟨s!"{one.at .product} / {other.at .power}", .product⟩
 
+/-- The multiple of the second by the first. -/
+def multiple (one other : Phrase) : Phrase :=
+  ⟨s!"{one.at .power} • {other.at .multiple}", .multiple⟩
+
 def power (base exponent : Phrase) : Phrase :=
   ⟨s!"{base.at .application} ^ {exponent.at .application}", .power⟩
 
@@ -147,26 +153,37 @@ def conjunction : List Phrase → Phrase
 /-! ## Marks
 
 What a word stands for is known where a term is written, and is asked of whole theorems. So a term
-has two marks in its text, and they are taken away where a module is written (`plainly`).
+has marks in its text, and they are taken away where a module is written (`plainly`).
 
-A theorem with a premise that it has no use of is refused by Lean, so the printer has to know which
-texts compute with elements of the field. An operation of the field has the mark `⋆` behind it, and
-so has the name of a function that has one.
+A theorem with a premise that it has no use of is refused by Lean, so the printer has to know by
+which classes a text computes: that the elements are a ring, or that they are a module over one. An
+operation has behind it a mark of each class that it is of, and so has the name of a function that
+has one in it. A class is known by its position among those of the unit, and its mark is a letter of
+the area of Unicode for private use.
 
 The printer has words of its own for variables, and a function of the text may have the name of one.
 So the name of a function has the mark `⌂` before it. -/
 
-/-- A term that the field computes. -/
-def computed (one : Phrase) : Phrase :=
-  { one with text := one.text ++ "⋆" }
+/-- The mark of the first class. -/
+def firstMark : Nat :=
+  0xE000
 
-/-- Whether something in a text is computed by the field. -/
-def computes (text : String) : Bool :=
-  text.contains '⋆'
+/-- A term that is computed by some classes. -/
+def computed (classes : List Nat) (one : Phrase) : Phrase :=
+  { one with text := one.text ++ String.ofList (classes.map fun one => .ofNat (firstMark + one)) }
 
-/-- A text without the marks of what the field computes. -/
+/-- The class of a mark. -/
+def classOf? (letter : Char) : Option Nat :=
+  if firstMark ≤ letter.toNat && letter.toNat < 0xF900 then some (letter.toNat - firstMark)
+  else none
+
+/-- The classes by which something in a text is computed, each once. -/
+def computedBy (text : String) : List Nat :=
+  (text.toList.filterMap classOf?).eraseDups
+
+/-- A text without the marks of classes. -/
 def unmarked (text : String) : String :=
-  text.replace "⋆" ""
+  String.ofList (text.toList.filter fun letter => (classOf? letter).isNone)
 
 /-- The name of a function of the text. -/
 def ofText (name : String) : String :=
@@ -262,9 +279,9 @@ def ownWords : List String :=
   ["after", "answers", "argument", "author", "behind", "below", "budget", "call", "claim", "coin",
     "count", "covered", "current", "each", "ended", "few", "fields", "gave", "gives", "held",
     "holds", "kept", "known", "largest", "last", "later", "less", "long", "loop", "made", "member",
-    "message", "modulus", "outer", "output", "own", "packet", "passes", "prime", "prover",
-    "related", "relation", "result", "ring", "rounds", "said", "same", "scope", "starts", "state",
-    "step", "valid", "value", "values", "weaker", "wire", "within", "witness"]
+    "message", "outer", "output", "own", "packet", "passes", "prime", "prover",
+    "related", "relation", "result", "rounds", "said", "same", "scope", "starts", "state", "step",
+    "valid", "value", "values", "weaker", "wire", "within", "witness"]
 
 /-- The words of Lean and the constants of printed terms that a text may have as names. -/
 def termWords : List String :=
@@ -274,11 +291,11 @@ def termWords : List String :=
     "pure", "return", "rfl", "section", "show", "some", "stateAt", "structure", "then", "true",
     "variable", "where", "with"]
 
-/-- Whether a variable of a printed term may have this name: it is a letter or a word of the
-printer's own, perhaps with a number behind it. -/
-def isOwn (name : String) : Bool :=
+/-- Whether a variable of a printed term may have this name: it is a letter or one of some words,
+perhaps with a number behind it. -/
+def isOwn (words : List String) (name : String) : Bool :=
   let word := (name.dropEndWhile Char.isDigit).toString
-  word.length ≤ 1 || ownWords.contains word
+  word.length ≤ 1 || words.contains word
 
 /-- Names of a text as printed terms have them. One that is a word of theirs, or that is in use, has
 a number behind it. -/

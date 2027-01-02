@@ -8,13 +8,14 @@ public import Quod.Cli.Rules.SpokenStep
 
 `P.Spoken` says that the roles of a protocol that speak pass, from a claim and from what they know:
 their run is accepted, and a relation holds of what it gives. Its rule `P.spoken` has as premises
-what an author owes at the nodes (`Due`): that each told check is true, at every coin before it; of
-a call that the roles of the protocol that is called pass, with what is owed after it as the
-relation of what that gives; of a loop an invariant that each round keeps; and at the end the
-relation itself.
+what an author owes at the nodes (`Due`): that each told check is true, at every coin before it and
+at every value that a role sampled for itself; of a call that the roles of the protocol that is
+called pass, with what is owed after it as the relation of what that gives; of a loop an invariant
+that each round keeps; and at the end the relation itself.
 
-`P.Passes` says the same over any ring and by the functions of the text alone. So an author proves
-it with no word of an interpretation or of a run, and `P.Passes.spoken` takes it to `P.Spoken`.
+`P.Passes` says the same over any types with the operations of the unit, and by the functions of the
+text alone. So an author proves it with no word of an interpretation or of a run, and
+`P.Passes.spoken` takes it to `P.Spoken`.
 -/
 
 namespace Quod.Cli.Rules
@@ -22,6 +23,8 @@ namespace Quod.Cli.Rules
 open Quod.Datum
 
 public section
+
+variable [algebra : Algebra]
 
 /-! ## What is owed -/
 
@@ -62,19 +65,24 @@ inductive Due where
   /-- A step that asks nothing. -/
   | step (one : SpokenStep) (rest : Due)
   | check (owed : Phrase) (one : SpokenStep) (rest : Due)
-  /-- A coin of a verifier: its name and its type. -/
-  | coin (one : Typed) (line : String) (rest : Due)
+  /-- A value that is drawn, a coin of a verifier or what a role samples for itself (`isOwn`): its
+  name and its type, and the line from the name that the rest has for it. -/
+  | drawn (isOwn : Bool) (one : Typed) (taking : String → String) (rest : Due)
   /-- A call that gives nothing, and the relation that is said of it, where one is. -/
   | quiet (one : SpokenCall) (relation : Option Phrase) (rest : Due)
   | call (one : SpokenCall) (output : String × Ty) (results : List (String × Ty)) (rest : Due)
   | loop (one : SpokenLoop) (body rest : Due)
 
-/-- For all values of some coins. A coin that is not read is a blank with its type. -/
-def forCoins (coins : List Typed) (says : Phrase) : Phrase :=
-  if coins.isEmpty then says else
-    let binders := coins.map fun (name, type) =>
-      if uses says.text name then name else s!"(_ : {type})"
-    ⟨s!"{forAll binders}{says.text}", .free⟩
+/-- For all values that are drawn. Each has its type there: Lean does not find it where a value is
+read by a check alone, or by an operation between two types. One that is not read is a blank. -/
+def forDrawn (drawn : List Typed) (says : Phrase) : Phrase :=
+  match drawn with
+  | [] => says
+  | (_, type) :: _ =>
+    let name (one : Typed) : String := orBlank says.text one.1
+    let binders := if drawn.all (·.2 = type) then s!"{" ".intercalate (drawn.map name)} : {type}"
+      else " ".intercalate (drawn.map fun one => s!"({name one} : {one.2})")
+    ⟨s!"∀ {binders}, {says.text}", .free⟩
 
 /-- That two propositions hold. -/
 def Phrase.and (one other : Phrase) : Phrase :=
@@ -155,7 +163,7 @@ def owed : Due → Option Phrase
   | .ended owed _ => owed
   | .line _ rest | .step _ rest => rest.owed
   | .check owed _ rest => some ((rest.owed.map owed.and).getD owed)
-  | .coin one _ rest => rest.owed.map (forCoins [one])
+  | .drawn _ one _ rest => rest.owed.map (forDrawn [one])
   | .quiet one relation rest => some (one.owed relation rest.owed)
   | .call one output results rest =>
     let relation := under (output.1 :: results.map (·.1)) (rest.owed.getD (word "True"))
@@ -165,51 +173,52 @@ def owed : Due → Option Phrase
 /-- The steps whose facts are not among those of the steps that everyone takes. -/
 def steps : Due → List SpokenStep
   | .ended _ _ => []
-  | .line _ rest | .coin _ _ rest | .quiet _ _ rest | .call _ _ _ rest => rest.steps
+  | .line _ rest | .drawn _ _ _ rest | .quiet _ _ rest | .call _ _ _ rest => rest.steps
   | .step one rest | .check _ one rest => if one.isShared then rest.steps else one :: rest.steps
   | .loop _ body rest => body.steps ++ rest.steps
 
 /-- Whether a protocol is called on the way. -/
 def calls : Due → Bool
   | .ended _ _ => false
-  | .line _ rest | .step _ rest | .check _ _ rest | .coin _ _ rest => rest.calls
+  | .line _ rest | .step _ rest | .check _ _ rest | .drawn _ _ _ rest => rest.calls
   | .quiet _ _ _ | .call _ _ _ _ => true
   | .loop _ body rest => body.calls || rest.calls
 
-/-- Whether something is owed at a coin, outside a loop and before a call. -/
-def draws : Due → Bool
+/-- Whether something is owed at a coin, or at what a role samples for itself (`own`), outside a
+loop and before a call. -/
+def draws (own : Bool) : Due → Bool
   | .ended _ _ | .call _ _ _ _ | .loop _ _ _ => false
-  | .line _ rest | .step _ rest | .check _ _ rest | .quiet _ _ rest => rest.draws
-  | .coin _ _ rest => rest.owed.isSome
+  | .line _ rest | .step _ rest | .check _ _ rest | .quiet _ _ rest => rest.draws own
+  | .drawn isOwn _ _ rest => (isOwn = own && rest.owed.isSome) || rest.draws own
 
 end Due
 
 /-! ## The walk over the nodes -/
 
-/-- What proves what is owed: the premises of the rule by their names, at the coins before them, or
-one term. -/
+/-- What proves what is owed: the premises of the rule by their names, at what is drawn before them,
+or one term. -/
 inductive Hand where
-  | premises (names coins : List String)
+  | premises (names drawn : List String)
   | term (one : Phrase)
 
 namespace Hand
 
 /-- The proof of all that is owed. -/
 def whole : Hand → Phrase
-  | .premises names coins => (word (names.headD nothing.text)).atNames coins
+  | .premises names drawn => (word (names.headD nothing.text)).atNames drawn
   | .term one => one
 
 /-- The proof of what is owed first, and what proves the rest, if there is one. -/
 def next (hand : Hand) (rest : Option Phrase) : Phrase × Hand :=
   match hand with
-  | .premises names coins => (hand.whole, .premises names.tail coins)
+  | .premises names drawn => (hand.whole, .premises names.tail drawn)
   | .term one => (if rest.isSome then one.first else one, .term one.second)
 
-/-- The same after a coin. -/
-def draw (hand : Hand) (coin : String) : Hand :=
+/-- The same after a value is drawn. -/
+def draw (hand : Hand) (one : String) : Hand :=
   match hand with
-  | .premises names coins => .premises names (coins ++ [coin])
-  | .term one => .term (one.atNames [coin])
+  | .premises names drawn => .premises names (drawn ++ [one])
+  | .term proof => .term (proof.atNames [one])
 
 end Hand
 
@@ -235,7 +244,9 @@ def Due.walk (depth : Nat) (hand : Hand) : Due → List String
   | .check _ one rest =>
     let (proof, hand) := hand.next rest.owed
     s!".tell rfl (({one.term}).mpr {proof.argument}) <|" :: rest.walk depth hand
-  | .coin one text rest => text :: rest.walk depth (hand.draw one.1)
+  | .drawn _ one taking rest =>
+    let after := rest.walk depth (hand.draw one.1)
+    taking (if after.any (uses · one.1) then one.1 else "_") :: after
   | .quiet _ _ rest =>
     let (proof, hand) := hand.next rest.owed
     s!"{called} {proof.argument} fun _ _ _ _ =>" :: rest.walk depth hand
@@ -282,7 +293,7 @@ def Due.passed (proof : Phrase) : Due → Phrase
   | .line _ rest | .step _ rest => rest.passed proof
   | .check _ _ rest =>
     if rest.calls then pair proof.first (rest.passed proof.second) else proof
-  | .coin (name, _) _ rest =>
+  | .drawn _ (name, _) _ rest =>
     if rest.calls then under [name] (rest.passed (proof.atNames [name])) else proof
   | .quiet one _ rest =>
     if rest.owed.isNone then one.passed proof
@@ -311,39 +322,39 @@ structure Premise where
 /-- The premises of a rule. -/
 structure Premises where
   all : List Premise := []
-  /-- The first loop, where no coin stands before it. Its invariant is a variable of the rule. -/
+  /-- The first loop, where nothing is drawn before it. Its invariant is a variable of the rule. -/
   loop : Option SpokenLoop := none
   /-- Whether the invariant after its last round is what is left at the end. -/
   isLeft : Bool := false
   /-- What takes the proof that the steps pass apart, before the premises. -/
   opening : String := ""
 
-/-- What is owed at some coins, as a premise. -/
-def premiseAt (coins : List Typed) (name : String) (says proof : Phrase) : Premise :=
-  { name, says := (forCoins coins says).text, proof := under (coins.map (·.1)) proof }
+/-- What is owed at some values that are drawn, as a premise. -/
+def premiseAt (drawn : List Typed) (name : String) (says proof : Phrase) : Premise :=
+  { name, says := (forDrawn drawn says).text, proof := under (drawn.map (·.1)) proof }
 
-/-- The premises of the rule, with the names of the coins before them, from a proof that the steps
-pass. -/
-def Due.premises (proof : Phrase) (coins : List Typed) : Due → Premises
-  | .ended owed _ => { all := (owed.map (premiseAt coins "ended" · proof)).toList }
-  | .line _ rest | .step _ rest => rest.premises proof coins
-  | .coin one _ rest => rest.premises (proof.atNames [one.1]) (coins ++ [one])
+/-- The premises of the rule, with the names of what is drawn before them, from a proof that the
+steps pass. -/
+def Due.premises (proof : Phrase) (drawn : List Typed) : Due → Premises
+  | .ended owed _ => { all := (owed.map (premiseAt drawn "ended" · proof)).toList }
+  | .line _ rest | .step _ rest => rest.premises proof drawn
+  | .drawn _ one _ rest => rest.premises (proof.atNames [one.1]) (drawn ++ [one])
   | .check owed _ rest =>
     let (own, later) := if rest.owed.isNone then (proof, proof) else (proof.first, proof.second)
-    let others := rest.premises later coins
-    { others with all := premiseAt coins "passes" owed own :: others.all }
+    let others := rest.premises later drawn
+    { others with all := premiseAt drawn "passes" owed own :: others.all }
   | .quiet one relation rest =>
     let (own, later) := if rest.owed.isNone then (proof, proof) else (proof.first, proof.second)
-    let others := rest.premises later coins
+    let others := rest.premises later drawn
     { others with
-      all := premiseAt coins one.name (one.owed relation none) (one.passed own) :: others.all }
+      all := premiseAt drawn one.name (one.owed relation none) (one.passed own) :: others.all }
   | .call one output results rest =>
     let due : Due := .call one output results rest
-    { all := [premiseAt coins one.name (due.owed.getD nothing) (due.passed proof)] }
+    { all := [premiseAt drawn one.name (due.owed.getD nothing) (due.passed proof)] }
   | .loop one body rest =>
     let due : Due := .loop one body rest
-    if !coins.isEmpty then
-      { all := [premiseAt coins "rounds" (due.owed.getD nothing) (due.passed proof)] }
+    if !drawn.isEmpty then
+      { all := [premiseAt drawn "rounds" (due.owed.getD nothing) (due.passed proof)] }
     else
       let names := one.lasts.map (·.1) ++ ["known"]
       let round (body' : Phrase) : Premise :=
@@ -365,7 +376,7 @@ def Due.weakened (count : Nat) (proof : Phrase) : Due → Phrase
   | .ended _ _ => (word "weaker").atNames (List.replicate count "_" ++ [proof.argument])
   | .line _ rest | .step _ rest => rest.weakened count proof
   | .check _ _ rest | .quiet _ _ rest => pair proof.first (rest.weakened count proof.second)
-  | .coin (name, _) _ rest =>
+  | .drawn _ (name, _) _ rest =>
     ⟨s!"fun {name} => {(rest.weakened count (proof.atNames [name])).text}", .free⟩
   | .call one _ results rest =>
     let blanks := String.join (results.map fun _ => "_ ")
@@ -376,15 +387,40 @@ def Due.weakened (count : Nat) (proof : Phrase) : Due → Phrase
       " ".intercalate (one.lasts.map (·.1))} known => {
       (rest.weakened count (one.endedAt "known")).text}⟩", .free⟩
 
+/-! ## The roles that speak -/
+
+namespace Protocol
+
+/-- The roles of the protocol that speak. -/
+def speakers (one : Protocol) : List Nat :=
+  let source := one.linked.source.signature
+  (List.range source.roles.length).filter (!source.verifiers.contains ·)
+
+/-- A type of each of them. -/
+def ofSpeakers (one : Protocol) (type : Role → Ty) : List Ty :=
+  one.speakers.map fun role => (one.linked.source.signature.roles[role]?.map type).getD .bool
+
+/-- Whether something is left at the end, of which a relation is said. -/
+def leaves (one : Protocol) : Bool :=
+  !(isEmpty one.linked.source.signature.output && (one.ofSpeakers (·.result)).all isEmpty)
+
+/-- What its speaking roles owe by the functions of the text, with those types of the unit alone
+that Lean does not find from the claim and from what the roles know. -/
+def passesAt (one : Protocol) (elements : Elements) : String :=
+  let given := one.linked.source.signature.claim :: one.ofSpeakers (·.witness)
+  s!"{one.name}.Passes{elements.named (one.voiced.filter (Algebra.hidden given).contains)}"
+
+end Protocol
+
 /-! ## The nodes -/
 
 /-- The roles of a protocol that speak, with names for what they know at the start and for what they
-have at the end. What is owed is said of their runs, or over any ring by the functions of the text
-alone. -/
+have at the end. What is owed is said of their runs, or by the functions of the text alone, over any
+types with the operations of the unit (`byLetters`). -/
 structure Speaking where
   text : Text
   protocol : Protocol
-  ring : Bool
+  byLetters : Bool
   speakers : List Nat
   witnesses : List (String × Ty)
   results : List (String × Ty)
@@ -429,11 +465,15 @@ namespace Speaking
 
 /-- The names where the protocol runs. -/
 def here (one : Speaking) : Here :=
-  if one.ring then { one.protocol.here with elements := word "F" } else one.protocol.here
+  if one.byLetters then { one.protocol.here with elements := .letters } else one.protocol.here
 
-/-- What says that the roles of a protocol pass. -/
+/-- What says that the roles of a protocol that is called pass. -/
 def passes (one : Speaking) (callee : String) : String :=
-  if one.ring then s!"{callee}.Passes" else s!"{callee}.Spoken answers"
+  if one.byLetters then
+    match one.text.protocols.find? (·.name = callee) with
+    | some found => found.passesAt .letters
+    | none => nothing.text
+  else s!"{callee}.Spoken answers"
 
 /-- A loop: `scope` is what stands before it, `taken` are the names in use, and `lasts` the types of
 what it gives. -/
@@ -501,6 +541,14 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
       { text := one.text, protocol := one.protocol, path := path ++ [place], here, scope, step }
     let refused : Due := .ended (some nothing) fun _ => nothing.text
     let supported := s!"({one.protocol.name}.exported (v := v)).supported"
+    let drawing (isOwn : Bool) (law title : String) (type : Ty) : Due :=
+      let name := unused taken title
+      let value : Voiced :=
+        { type, known := .term (word name), free := false, title, name := some name }
+      let values := (here.valueType type).text
+      .drawn isOwn (name, values) (fun name =>
+          s!"{law} {supported} rfl rfl rfl rfl rfl fun {(ofType name values).text} =>")
+        (next (value :: scope) (name :: taken))
     match step with
     | .shared _ => .step taking (next (taking.gives :: scope) taken)
     | .own role _ =>
@@ -512,13 +560,11 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
         .line s!".said {supported} rfl rfl rfl rfl rfl rfl <|" (next (said :: scope) taken)
       else refused
     | .coin verifier type =>
-      if one.speakers.contains verifier then refused else
-        let name := unused taken "coin"
-        let coin : Voiced :=
-          { type, known := .term (word name), free := false, title := "coin", name := some name }
-        let values := (here.valueType type).text
-        .coin (name, values) s!".given {supported} rfl rfl rfl rfl rfl fun {
-          (ofType name values).text} =>" (next (coin :: scope) (name :: taken))
+      if one.speakers.contains verifier then refused else drawing false ".given" "coin" type
+    | .perform role type key _ _ =>
+      -- What a role samples for itself is as a coin of it alone. No other operation has a law.
+      if key = Core.sample.key && one.speakers.contains role then drawing true ".sample" "own" type
+      else refused
     | .tell slot static _ => .check (taking.called slot static).holds taking (next scope taken)
     | .invoke slot sizes players claim witnesses output results _ =>
       let callee := one.protocol.callee slot
@@ -546,7 +592,7 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
       else if isEmpty output && types.all isEmpty then
         let empty (_ : Nat) : Voiced :=
           { type := .tuple [], known := .tuple [], free := true, title := "value" }
-        .quiet call (if one.ring then none else some (nothingSaid mine.length))
+        .quiet call (if one.byLetters then none else some (nothingSaid mine.length))
           (next (after ((List.range players.length).map empty) (empty 0)) (name :: taken))
       else .call call (outputName, output) (resultNames.zip types)
         (next (after ((List.range players.length).reverse.map given)
@@ -566,11 +612,6 @@ def due (one : Speaking) (path : List Nat) (here : Here) (taken : List String)
     | _ => refused
 
 /-! ## The statements -/
-
-/-- Whether something is left at the end, of which a relation is said. -/
-def leaves (one : Speaking) : Bool :=
-  !(isEmpty one.protocol.linked.source.signature.output && one.results.all fun (_, type) =>
-    isEmpty type)
 
 /-- What is owed before the first node. -/
 def start (one : Speaking) : Due :=
@@ -593,7 +634,7 @@ def start (one : Speaking) : Due :=
         (at_ (role + 1), type)
       let holds : Phrase := (word "holds").atNames
         ((at_ 0).sized.argument :: results.map fun (value, _) => value.unsized.phrase.argument)
-      .ended (if one.leaves then some holds else none) fun proof =>
+      .ended (if one.protocol.leaves then some holds else none) fun proof =>
         s!".done ⟨{(at_ 0).item true one.here source.output}, {(tuple (results.map
           fun (value, type) => value.item false one.here type)).text}, rfl, rfl, {proof}⟩"
     one.due [] one.here ("claim" :: one.witnesses.map (·.1)) finish 0 scope nodes
@@ -613,16 +654,13 @@ end Speaking
 
 namespace Protocol
 
-/-- The roles of the protocol that speak. -/
-def speaking (one : Protocol) (text : Text) (ring : Bool) : Speaking :=
-  let source := one.linked.source.signature
-  let speakers := (List.range source.roles.length).filter (!source.verifiers.contains ·)
-  let types (type : Role → Ty) : List Ty :=
-    speakers.map fun role => (source.roles[role]?.map type).getD .bool
+/-- The roles of the protocol that speak, with names for what they have. -/
+def speaking (one : Protocol) (text : Text) (byLetters : Bool) : Speaking :=
   let named (name : String) (types : List Ty) : List (String × Ty) :=
-    (distinct (speakers.map fun _ => name)).zip types
-  { text, protocol := one, ring, speakers
-    witnesses := named "witness" (types (·.witness)), results := named "result" (types (·.result)) }
+    (distinct (types.map fun _ => name)).zip types
+  { text, protocol := one, byLetters, speakers := one.speakers
+    witnesses := named "witness" (one.ofSpeakers (·.witness))
+    results := named "result" (one.ofSpeakers (·.result)) }
 
 /-- What the roles pass that speak. -/
 def spokenStatement (one : Protocol) (speaking : Speaking) : Declaration :=
@@ -651,23 +689,40 @@ def viewedTheorems (one : Protocol) : List Declaration :=
         name}.linked)).isOk = true := by decide +kernel"]] ++
     if !one.calls.isEmpty then [] else
       let none (vocabulary : String) : String := s!"([] : List (Exported {vocabulary} × List Nat))"
-      [leavingOut [.declared, .ring, .lawful] ++ [doc s!"`{name}` calls no protocol.",
+      [leavingOut Assumption.ofMeaning ++ [doc s!"`{name}` calls no protocol.",
         s!"theorem {name}.quiet : acceptsLinked {none "v"} {name}.linked = true :=",
         s!"  (acceptsLinked_congr (one := {none "v"}) (other := {
-          none "Arithmetic.vocabulary"}) rfl {name}.linked).trans (by decide +kernel)"]]
+          none (Algebra.named "vocabulary")}) rfl {name}.linked).trans (by decide +kernel)"]]
+
+/-- The premises of the rule of the roles that speak. -/
+def spokenPremises (premises : Premises) : List String :=
+  ((distinct (premises.all.map (·.name))).zip premises.all).map fun (name, one) =>
+    s!"    ({name} : {one.says})"
+
+/-- The proof of that rule: a line for each node. -/
+def spokenWalk (due : Due) (premises : Premises) : List String :=
+  (due.walk 0 (.premises (distinct (premises.all.map (·.name))) [])).map ("      " ++ ·)
+
+/-- The assumptions that the rule has no use of. It has one of an assumption where one of the facts
+has that it reads. -/
+def spokenUnread (one : Protocol) (due : Due) (premises : Premises) : List Assumption :=
+  let meant := one.readsMeaning (" ".intercalate (spokenWalk due premises))
+  let asked := computedBy (" ".intercalate (spokenPremises premises))
+  let read (assumed : Assumption) : Bool :=
+    meant || due.steps.any (!·.unread.contains assumed)
+  Assumption.classedBut ((List.range algebra.classes.length).filter fun one =>
+    read (.classed one) || asked.contains one) ++ if read .lawful then [] else [.lawful]
 
 /-- **The rule of the roles that speak.** -/
 def spokenTheorem (one : Protocol) (speaking : Speaking) (due : Due) (premises : Premises) :
     Declaration :=
   let name := one.name
   let given := speaking.given
-  let names := distinct (premises.all.map (·.name))
-  let walk := (due.walk 0 (.premises names [])).map ("      " ++ ·)
-  let whole := " ".intercalate walk
+  let walk := spokenWalk due premises
   let invariant := (premises.loop.map fun loop => implicit [loop.kept] loop.type).getD ""
-  let holds := if speaking.leaves && !premises.isLeft then
+  let holds := if one.leaves && !premises.isLeft then
     implicit ["holds"] speaking.relationType else ""
-  let relation := if !speaking.leaves then (nothingSaid speaking.results.length).text else
+  let relation := if !one.leaves then (nothingSaid speaking.results.length).text else
     match premises.loop, premises.isLeft with
     | some loop, true => s!"({loop.keptAt loop.count.argument []})"
     | _, _ => "holds"
@@ -675,61 +730,79 @@ def spokenTheorem (one : Protocol) (speaking : Speaking) (due : Due) (premises :
       s!".nil (fun _ member => nomatch member) {name}.quiet"
     else s!"({consed (one.calls.map fun _ => "⟨rfl, rfl⟩")}) ({name}.callees answers) {
       name}.accepted"
-  let asked := (names.zip premises.all).map fun (name, one) => s!"    ({name} : {one.says})"
-  -- It has a use of an assumption where one of the facts has that it reads.
-  let read (assumed : Assumption) : Bool :=
-    due.steps.any (!·.unread.contains assumed) || one.readsMeaning whole
-  let unread := (if read .ring || computes (" ".intercalate asked) then [] else [.ring]) ++
-    if read .lawful then [] else [.lawful]
-  leavingOut unread ++
+  leavingOut (one.spokenUnread due premises) ++
     [doc s!"**The speaking roles of `{name}` pass**, from what an author owes at its nodes.",
       s!"theorem {name}.spoken{binder one.naturals "Nat"}{String.join (given.map
-        fun (name, type) => binder [name] type)}{invariant}{holds}"] ++ asked ++
+        fun (name, type) => binder [name] type)}{invariant}{holds}"] ++ spokenPremises premises ++
     [s!"    : {name}.Spoken answers{arguments (one.naturals ++ given.map (·.1))} {relation} :=",
-      s!"  .of_nodes rfl rfl {called} {name}.viewed rfl fun _ _ {orBlank whole "long"} =>"] ++ walk
+      s!"  .of_nodes rfl rfl {called} {name}.viewed rfl fun _ _ {
+        orBlank (" ".intercalate walk) "long"} =>"] ++ walk
 
-/-- That the steps pass by the functions of the text, over any ring; that the roles pass then; and
-that what is left may say less. -/
-def passesTheorems (one : Protocol) (spoken ring : Speaking) (due : Due) (premises : Premises) :
+/-- What `Passes` takes, and what it says: that the steps of the protocol pass by the functions of
+the text. -/
+def passesStatement (one : Protocol) (speaking : Speaking) : String × String :=
+  let owed := (speaking.start.owed.getD (word "True")).text
+  let binders := String.join (speaking.given.map fun (name, type) =>
+      binder [orBlank owed name] type) ++
+    if one.leaves then binder ["holds"] speaking.relationType else ""
+  (binder (one.naturals.map (orUnused s!"{binders} {owed}")) "Nat" ++ binders, owed)
+
+/-- In words, what the statement of `Passes` is for all of: the coins, and what the roles sample,
+where something is owed at them. -/
+def whatever (due : Due) : String :=
+  match due.draws false, due.draws true with
+  | true, true => ", whatever the coins are and whatever the roles sample"
+  | true, false => ", whatever the coins are"
+  | false, true => ", whatever the roles sample"
+  | false, false => ""
+
+/-- That the steps pass by the functions of the text, over any types with the operations of the
+unit; that the roles pass then; and that what is left may say less. -/
+def passesTheorems (one : Protocol) (spoken loose : Speaking) (due : Due) (premises : Premises) :
     List Declaration :=
   let name := one.name
-  let leaves := spoken.leaves
-  let owed := (ring.start.owed.getD (word "True")).text
+  let leaves := one.leaves
+  let (binders, owed) := one.passesStatement loose
   let holds := if leaves then " holds" else ""
-  let binders := String.join (ring.given.map fun (name, type) => binder [orBlank owed name] type) ++
-    if leaves then binder ["holds"] ring.relationType else ""
-  let naturals := binder (one.naturals.map (orUnused s!"{binders} {owed}")) "Nat"
   let given := arguments (one.naturals ++ spoken.given.map (·.1))
-  let field := " {F : Type} [Ring F] [DecidableEq F]"
+  let types := Elements.anyTypes one.voiced
   let implicits (speaking : Speaking) : String := implicit one.naturals "Nat" ++
     String.join (speaking.given.map fun (name, type) => implicit [name] type)
-  let words := s!"**The steps of `{name}` pass**, over any ring and by the functions of the " ++
-    s!"text alone: from a claim and what the speaking roles know, each check is true{
-      if leaves then " and `holds` holds of what is left" else ""}{
-      if due.draws then ", whatever the coins are" else ""}.{
+  let words := s!"**The steps of `{name}` pass**, over {algebra.words.any} and by the functions " ++
+    s!"of the text alone: from a claim and what the speaking roles know, each check is true{
+      if leaves then " and `holds` holds of what is left" else ""}{whatever due}.{
       if one.calls.isEmpty then "" else " A protocol that it calls passes in the same words."}{
       if premises.loop.isNone then ""
       else " A loop passes by what is kept between its rounds."}"
+  -- A class of which the rule has no use stands perhaps in the statement of `Passes`. And what the
+  -- protocol calls passes perhaps by the law of the unit, which is over all classes.
+  let unread := (one.spokenUnread due premises).filter fun
+    | .classed position => !(one.lawful || (Algebra.classesOver one.voiced).contains position)
+    | .lawful => !one.lawful
+    | _ => true
   let rule := s!"{name}.spoken answers{given}{arguments (premises.all.map (·.proof.argument))}"
   let rule := match premises.loop, premises.isLeft with
     | some loop, true => loop.leftFrom rule
     | _, _ => rule
+  let proof := s!"{premises.opening}{rule}"
   let left := " ".intercalate ("output" :: spoken.results.map (·.1))
-  [[doc words, s!"abbrev {name}.Passes{field}{naturals}{binders} : Prop :=",
+  [[doc words, s!"abbrev {name}.Passes{types}{binders} : Prop :=",
       s!"  {(owed.replace " ∧ " " ∧⏎").replace "→ Prop, " "→ Prop,⏎"}"],
+    leavingOut unread ++
     [doc <| s!"Where the steps of `{name}` pass by the functions of the text, its speaking " ++
         "roles pass.",
       s!"theorem {name}.Passes.spoken{implicits spoken}{
         if leaves then implicit ["holds"] spoken.relationType else ""}",
-      s!"    (passes : {name}.Passes{given}{holds}) :⏎{name}.Spoken answers{given} {
+      s!"    ({orBlank proof "passes"} : {one.passesAt .meant}{given}{holds}) :⏎{
+        name}.Spoken answers{given} {
         if leaves then "holds" else (nothingSaid spoken.results.length).text} :=",
-      s!"  {premises.opening}{rule}"]] ++
+      s!"  {proof}"]] ++
     if !leaves then [] else
       [[doc "What is left may say less.",
-        s!"theorem {name}.Passes.mono{field}{implicits ring}{
-          implicit ["holds", "less"] ring.relationType}",
-        s!"    (passes : {name}.Passes{given} holds) (weaker : ∀ {left}, holds {left} → less {
-          left}) :⏎{name}.Passes{given} less :=",
+        s!"theorem {name}.Passes.mono{types}{implicits loose}{
+          implicit ["holds", "less"] loose.relationType}",
+        s!"    (passes : {one.passesAt .letters}{given} holds) (weaker : ∀ {left}, holds {
+          left} → less {left}) :⏎{one.passesAt .letters}{given} less :=",
         s!"  {(due.weakened (spoken.results.length + 1) (word "passes")).text}"]]
 
 end Protocol
@@ -744,6 +817,19 @@ def Protocol.spokenRule (text : Text) (one : Protocol) : List SpokenStep × List
     one.passesTheorems spoken (one.speaking text true) due premises)
 
 namespace Text
+
+/-- The text with what is read from what the speaking roles of each protocol owe: which letters
+stand in it, and whether they pass by the law of the unit. A protocol stands behind those that it
+calls. -/
+def voiced (text : Text) : Text :=
+  text.protocols.foldl (init := { text with protocols := [] }) fun before one =>
+    let whole := { before with protocols := before.protocols ++ [one] }
+    let (binders, owed) := one.passesStatement (one.speaking whole true)
+    let voiced := Algebra.lettersIn s!"{binders} {owed}"
+    let due := (one.speaking whole false).start
+    let lawful := !(one.spokenUnread due (due.premises (word "passes") [])).contains .lawful ||
+      before.protocols.any fun called => called.lawful && one.calls.any (·.name = called.name)
+    { before with protocols := before.protocols ++ [{ one with voiced, lawful }] }
 
 /-- The protocols of a text that have no speaking rule. Of a protocol that calls others the rule
 asks what a caller of it would take. -/

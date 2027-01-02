@@ -40,10 +40,9 @@ structure Line.Completeness (modulus : Nat) [Fact modulus.Prime] (n : Nat)
 noncomputable def Line.Completeness.given {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
     {relation : ZMod modulus → Unit → Prop}
     (author : Line.Completeness modulus n relation) :
-    OverLine.Completeness Line.scheme 64 modulus 32 [n] (claim := Line.claim)
+    OverLine.Completeness Line.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Line.claim)
         (witness := Line.witness) relation where
-  toOverField := Line.overField author.toSays
-  quiet := by decide +kernel
+  toOverUnit := Line.overUnit author.toSays
   silent := by decide +kernel
   spoken together _ _ stated known related :=
       have passed := author.proof (I := OverLine.meant together) (OverLine.noAnswers together)

@@ -18,7 +18,6 @@ nothing is proved there of a relation that holds of everything.
 namespace QuodSchemesTests.SumCheck.Author
 
 open Demonstrandum.Unsized Finset Polynomial QuodSchemes.SumCheck.Author QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (nth)
 
 variable {F : Type} [Field F]
 

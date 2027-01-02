@@ -1,0 +1,76 @@
+// The claim that the elements of two rows add up to an element of a group. The prover says the sum
+// of each row. At a random point a multiple of the second row goes into the first one, so the
+// verifier adds up one row alone.
+module two_rows
+
+use prime_group 1
+
+// A row has one element and then n more: the unit has no element with which an empty sum begins.
+type Row<n: nat> = (group, [group; n])
+
+def added<n: nat>(row: Row<n>) -> group:
+    others = row.1
+    mut sum = row.0
+    for i in 0..n:
+        sum := sum + others[i]
+    return sum
+
+def folded<n: nat>(xs: Row<n>, ys: Row<n>, point: field) -> Row<n>:
+    left = xs.1
+    right = ys.1
+    for i in 0..n collect (items = item):
+        item = left[i] + point * right[i]
+    return (xs.0 + point * ys.0, items)
+
+// The point is a scalar that the prover samples, and says with the sums, and one that the verifier
+// draws after it.
+pub protocol Folded<n: nat> roles(P, public V)(
+        total: group @all, xs: Row<n> @all, ys: Row<n> @all) -> (
+        sum: group @all, point: field @all):
+    own @P <- sample field
+    said <- send (added<n>(xs), added<n>(ys), own) to V
+    guard @V said.0 + said.1 == total
+    r <- draw field from V to P
+    point = said.2 + r
+    return (said.0 + point * said.1, point)
+
+pub protocol Sums<n: nat> roles(P, public V)(
+        total: group @all, xs: Row<n> @all, ys: Row<n> @all):
+    (sum, point) <- Folded<n>(total, xs, ys)
+    guard @V added<n>(folded<n>(xs, ys, point)) == sum
+
+// Scalars of both sides that nothing reads.
+pub protocol Scalars roles(P, public V)():
+    own @P <- sample field
+    said <- send own to V
+    r <- draw field from V to P
+
+// Scalars of both sides that only a multiple reads.
+pub protocol Moved roles(P, public V)(x: group @all) -> (next: group @all):
+    own @P <- sample field
+    said <- send own * x to V
+    r <- draw field from V to P
+    return said + r * x
+
+pub protocol Repeated<n: nat> roles(P, public V)(x: group @all) -> (last: group @all):
+    mut state = x
+    for i in 0..n:
+        () <- Scalars()
+        next <- Moved(state)
+        state := next
+    return state
+
+relation Totals of Sums: added<n>(xs) + added<n>(ys) == total
+
+// The order is a prime, and the modulus is a prime that is one more than a multiple of it.
+scheme Rows of Sums:
+    relation = Totals
+    deployment = line(purpose = "\x04", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        group = prime_group 1 (
+            modulus = 98784247763,
+            order = 2147483647,
+            bytes = 5,
+            scalar_bytes = 4)
+    goal soundness <= (line::queries + 1) * ((2 ^ 256 + 1) / 2 ^ 256 * (1 / 2147483647))
+    goal completeness <= 0

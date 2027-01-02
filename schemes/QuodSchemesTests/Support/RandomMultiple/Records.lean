@@ -47,15 +47,15 @@ structure Line.Says (modulus : Nat) [Fact modulus.Prime] (n : Nat)
   same : ∀ (claim : ZMod modulus) (known : Unit),
       Zero (F := ZMod modulus) n claim () = true ↔
         relation claim known
-  /-- The field of the text is that of these residues. -/
-  over : OverLine.overField Line.scheme 64 modulus 32 = true := by decide +kernel
+  /-- The text uses the unit at these numbers. -/
+  over : OverLine.overUnit Line.scheme 64 (Arithmetic.unitAt modulus 32) = true := by decide +kernel
 
 /-- The record `Line` with the relation of an author. -/
-def Line.overField {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
+def Line.overUnit {modulus : Nat} [prime : Fact modulus.Prime] {n : Nat}
     {relation : ZMod modulus → Unit → Prop}
     (author : Line.Says modulus n relation) :
-    OverLine.OverField Line.scheme 64 modulus 32 [n] (claim := Line.claim) (witness := Line.witness)
-        relation where
+    OverLine.OverUnit Line.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Line.claim)
+        (witness := Line.witness) relation where
   over := author.over
   takes := (OverLine.parametersAt_tidy _ _).trans rfl
   described := Multiples.linked
@@ -82,9 +82,9 @@ noncomputable def Line.Soundness.given {modulus : Nat} [prime : Fact modulus.Pri
     {relation : ZMod modulus → Unit → Prop}
     {count : Nat}
     (author : Line.Soundness modulus n relation count) :
-    OverLine.Soundness Line.scheme 64 modulus 32 [n] (claim := Line.claim) (witness := Line.witness)
-        relation (count / modulus) where
-  toOverField := Line.overField author.toSays
+    OverLine.Soundness Line.scheme 64 (Arithmetic.unitAt modulus 32) [n] (claim := Line.claim)
+        (witness := Line.witness) relation (count / modulus) where
+  toOverUnit := Line.overUnit author.toSays
   output := .tuple []
   proof together _ _ := ((author.proof (OverLine.noAnswers together)).change
       (fun stated related => ⟨(), (author.same stated ()).mp related⟩) fun _ held => held).mono

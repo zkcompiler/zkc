@@ -1,14 +1,14 @@
 module
 
 public import Quod.Datum.Size
-public import Quod.Cli.Rules.Phrase
+public import Quod.Cli.Rules.Algebra
 
 /-!
 # The names that stand where a phrase is written
 
 A size of a text is over positions: of a static natural, and of the public naturals of the loops
-around it. A phrase says it by names, and these are a `Here`: a name of each, and that of the type
-of the elements of the field.
+around it. A phrase says it by names, and these are a `Here`: a name of each, and how the types of
+the unit are named.
 
 What is left of a loop after a round `i` is `n - i - 1`. The text writes the count of that loop as
 `i + (n - i - 1) + 1` where it is in a round, and an author means `n`. So what is left may say what
@@ -32,8 +32,8 @@ instance : Coe Phrase Index :=
 
 /-- The names that stand where a phrase is written. -/
 structure Here where
-  /-- The type of the elements of the field. -/
-  elements : Phrase
+  /-- How the types of the unit are named. -/
+  elements : Elements
   /-- The static naturals. -/
   naturals : List Phrase
   /-- The public naturals of the loops around, those of the innermost first: of each loop the round,

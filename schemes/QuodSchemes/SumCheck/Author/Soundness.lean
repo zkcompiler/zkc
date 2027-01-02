@@ -16,7 +16,8 @@ each errs at one element at most.
 namespace QuodSchemes.SumCheck.Author
 
 open Quod.Datum Demonstrandum Demonstrandum.Source QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (Declared Element OfRing nth)
+open QuodLibrary.Arithmetic (Declared Element OfRing)
+open Demonstrandum.Unsized (nth)
 
 public section
 

@@ -15,7 +15,6 @@ but one of its values (`keptAt_few`). No interpretation and no description stand
 namespace QuodSchemes.SumCheck.Author.Circuits
 
 open Demonstrandum.Unsized QuodSchemes.SumCheckRules
-open QuodLibrary.Arithmetic (nth)
 open Finset (range)
 
 @[expose] public section

@@ -46,7 +46,8 @@ theorem Round.spoken (d i m : Nat) (claim : (Fin i → Element I) × Element I �
     {holds : (Fin (i + 1) → Element I) × Element I × Unit → (Nat → Nat → Element I) → Prop}
     (passes : Round.check (F := Element I) d i m (nth claim.1, claim.2.1, ())
         (summed (F := Element I) d m witness) = true)
-    (ended : ∀ coin, holds (fun j => if j < i then nth claim.1 j else coin, value (F := Element I) d
+    (ended : ∀ coin : Element I, holds
+        (fun j => if j < i then nth claim.1 j else coin, value (F := Element I) d
         (summed (F := Element I) d m witness) coin, ()) (fixed (F := Element I) d m witness coin))
     : Round.Spoken answers d i m claim witness holds :=
   .of_nodes rfl rfl .nil (fun _ member => nomatch member) Round.quiet Round.viewed rfl fun _ _ _ =>
@@ -73,8 +74,8 @@ abbrev Round.Passes {F : Type} [Ring F] [DecidableEq F] (d i m : Nat)
     (claim : (Fin i → F) × F × Unit) (witness : Nat → Nat → Nat → F)
     (holds : (Fin (i + 1) → F) × F × Unit → (Nat → Nat → F) → Prop) : Prop :=
   Round.check d i m (nth claim.1, claim.2.1, ()) (summed d m witness) = true ∧
-      ∀ coin, holds (fun j => if j < i then nth claim.1 j else coin, value d (summed d m witness)
-          coin, ()) (fixed d m witness coin)
+      ∀ coin : F, holds (fun j => if j < i then nth claim.1 j else coin, value d
+          (summed d m witness) coin, ()) (fixed d m witness coin)
 
 /-- Where the steps of `Round` pass by the functions of the text, its speaking roles pass. -/
 theorem Round.Passes.spoken {d i m : Nat} {claim : (Fin i → Element I) × Element I × Unit}
@@ -228,7 +229,8 @@ theorem Join.spoken (i : Nat) (claim : (Fin i → Element I) ×
     {holds : (Fin (i + 1) → Element I) × Element I × Unit → Unit → Prop}
     (passes : layered (F := Element I) i (nth claim.1) (nth claim.2.1.1) (witness 0 1) (witness 0 2)
         claim.2.1.2.1 = true)
-    (ended : ∀ coin, holds (fun j => if j < i then nth claim.2.1.1 j else coin, witness 0 1 + coin *
+    (ended : ∀ coin : Element I, holds
+        (fun j => if j < i then nth claim.2.1.1 j else coin, witness 0 1 + coin *
         (witness 0 2 - witness 0 1), ()) ())
     : Join.Spoken answers i claim witness holds :=
   .of_nodes rfl rfl .nil (fun _ member => nomatch member) Join.quiet Join.viewed rfl fun _ _ _ =>
@@ -264,7 +266,7 @@ abbrev Join.Passes {F : Type} [Ring F] [DecidableEq F] (i : Nat)
     (claim : (Fin i → F) × ((Fin i → F) × F × Unit) × Unit) (witness : Nat → Nat → F)
     (holds : (Fin (i + 1) → F) × F × Unit → Unit → Prop) : Prop :=
   layered i (nth claim.1) (nth claim.2.1.1) (witness 0 1) (witness 0 2) claim.2.1.2.1 = true ∧
-      ∀ coin, holds (fun j => if j < i then nth claim.2.1.1 j else coin, witness 0 1 + coin *
+      ∀ coin : F, holds (fun j => if j < i then nth claim.2.1.1 j else coin, witness 0 1 + coin *
           (witness 0 2 - witness 0 1), ()) ()
 
 /-- Where the steps of `Join` pass by the functions of the text, its speaking roles pass. -/
@@ -448,7 +450,8 @@ theorem Below.spoken (w : Nat) (claim :
         (inputs_at (F := Element I) w (nth claim.2.2.1.1) 0))
         [evaluate (F := Element I) w witness (inputs_at (F := Element I) w (nth claim.2.2.1.1) 1)])
         = true)
-    (ended : ∀ coin, holds (fun j => plus (F := Element I) (2 ^ w)
+    (ended : ∀ coin : Element I, holds
+        (fun j => plus (F := Element I) (2 ^ w)
         (weights (F := Element I) w (inputs_at (F := Element I) w (nth claim.2.2.1.1) 0))
         (scaled (F := Element I) (2 ^ w)
         (weights (F := Element I) w (inputs_at (F := Element I) w (nth claim.2.2.1.1) 1)) coin) j,
@@ -524,7 +527,7 @@ abbrev Below.Passes {F : Type} [Ring F] [DecidableEq F] (w : Nat)
       claim.2.1, (nth claim.2.2.1.1, claim.2.2.1.2.1, ()), ())
       (listed (evaluate w witness (inputs_at w (nth claim.2.2.1.1) 0))
       [evaluate w witness (inputs_at w (nth claim.2.2.1.1) 1)]) = true ∧
-      ∀ coin, holds (fun j => plus (2 ^ w) (weights w (inputs_at w (nth claim.2.2.1.1) 0))
+      ∀ coin : F, holds (fun j => plus (2 ^ w) (weights w (inputs_at w (nth claim.2.2.1.1) 0))
           (scaled (2 ^ w) (weights w (inputs_at w (nth claim.2.2.1.1) 1)) coin) j, listed
           (evaluate w witness (inputs_at w (nth claim.2.2.1.1) 0))
           [evaluate w witness (inputs_at w (nth claim.2.2.1.1) 1)] 0 + coin * listed
@@ -662,9 +665,9 @@ theorem OutputAt.spoken (w n : Nat)
         (state2 j k).2.2.1, ())) (n - i - 1) l).2.1 h, fun h =>
         ((nth fun j => nth fun k => ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1,
         ())) (n - i - 1) l).2.2.1 h, ()), state, ())
-        (below (F := Element I) w n (nth fun j => nth fun k =>
-        ((claim.1 j k).1, nth (claim.1 j k).2.1, nth (claim.1 j k).2.2.1, ())) (nth claim.2.1) i)
-        fun output _ => kept (i + 1) output
+        (SumCheckRules.below (F := Element I) w n
+        (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth (claim.1 j k).2.2.1,
+        ())) (nth claim.2.1) i) fun output _ => kept (i + 1) output
         (fun l h => ((carried (F := Element I) w i (n - i - 1 + 1)
         (nth fun j => nth fun k => ((state2 j k).1, nth (state2 j k).2.1, nth (state2 j k).2.2.1,
         ())) l h).1, fun h2 => (carried (F := Element I) w i (n - i - 1 + 1)
@@ -695,7 +698,7 @@ theorem OutputAt.spoken (w n : Nat)
           .tuple [.primitive key% "field", .sequence w fun _ => .primitive key% "field", .sequence w
           fun _ => .primitive key% "field"]]
           [⟨.sequence (.primitive key% "field"), fun _ => .sequence (2 ^ w) fun _ =>
-          .primitive key% "field", below (F := Element I) w n
+          .primitive key% "field", SumCheckRules.below (F := Element I) w n
           (nth fun j => nth fun k => ((claim.1 j k).1, nth (claim.1 j k).2.1, nth
           (claim.1 j k).2.2.1, ())) (nth claim.2.1)⟩] rfl
         (fun i current => kept i current.1 current.2.1)
@@ -778,7 +781,7 @@ abbrev Pick.Spoken (i : Nat) (claim : Fin i → Element I) (witness : Unit)
 /-- **The speaking roles of `Pick` pass**, from what an author owes at its nodes. -/
 theorem Pick.spoken (i : Nat) (claim : Fin i → Element I) (witness : Unit)
     {holds : (Fin (i + 1) → Element I) → Unit → Prop}
-    (ended : ∀ coin, holds (fun j => if j < i then nth claim j else coin) ())
+    (ended : ∀ coin : Element I, holds (fun j => if j < i then nth claim j else coin) ())
     : Pick.Spoken answers i claim witness holds :=
   .of_nodes rfl rfl .nil (fun _ member => nomatch member) Pick.quiet Pick.viewed rfl fun _ _ _ =>
       .given (Pick.exported (v := v)).supported rfl rfl rfl rfl rfl fun (coin : Element I) =>
@@ -793,7 +796,7 @@ and what the speaking roles know, each check is true and `holds` holds of what i
 coins are. -/
 abbrev Pick.Passes {F : Type} [Ring F] [DecidableEq F] (i : Nat) (claim : Fin i → F) (_ : Unit)
     (holds : (Fin (i + 1) → F) → Unit → Prop) : Prop :=
-  ∀ coin, holds (fun j => if j < i then nth claim j else coin) ()
+  ∀ coin : F, holds (fun j => if j < i then nth claim j else coin) ()
 
 /-- Where the steps of `Pick` pass by the functions of the text, its speaking roles pass. -/
 theorem Pick.Passes.spoken {i : Nat} {claim : Fin i → Element I} {witness : Unit}

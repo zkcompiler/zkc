@@ -22,7 +22,9 @@ under a key of the arithmetic may declare it, and has no interpretation. Another
 elements is not the one of an interpretation that declares the arithmetic. One that does not declare
 it is of every ring: this is why the two are asked together.
 
-Where both hold, a definition over the arithmetic means the function that it is as typed code.
+Where both hold, a definition over the arithmetic means the function that it is as typed code. Typed
+code says a function by its place. The places are those of the operators in the record of the unit,
+and behind them is the element that a natural is, which has no operator.
 -/
 
 namespace QuodLibraryTests.Arithmetic.Unsized
@@ -85,6 +87,11 @@ example : (UnitData.vocabulary [] [declarations, other]).holds Arithmetic.vocabu
 
 example : IsEmpty (Interpretation (UnitData.vocabulary [] [declarations, other])) :=
   ⟨fun I => absurd (congrArg passed I.checked) (by decide +kernel)⟩
+
+/-- **Typed code has a function where the record has its operator**, and behind these the element
+that a natural is. What is printed of a text takes the place from the record. -/
+example : primitives.map (·.key) = record.operators.map (·.2) ++ [key% "field.of"] := by
+  decide +kernel
 
 /-! ## Rings -/
 

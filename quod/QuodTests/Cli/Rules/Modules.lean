@@ -35,10 +35,37 @@ def fields : Vocabulary where
 def arithmetic : UnitData :=
   ⟨⟨key% "arithmetic", 1⟩, fields, fields⟩
 
-def records : List UnitRecord :=
+def arithmeticRecord : UnitRecord :=
   { Units.record arithmetic [(.plus, key% "field.add"), (.minus, key% "field.sub"),
-      (.times, key% "field.mul")] with settings := [key% "modulus", key% "bytes"] } ::
-    Schemes.records
+      (.times, key% "field.mul")] with settings := [key% "modulus", key% "bytes"] }
+
+/-- What the printer is told of the arithmetic: a ring `F`, and a field where an author proves. -/
+local instance : Algebra where
+  unit := arithmetic
+  record := arithmeticRecord
+  space := `QuodLibrary.Arithmetic
+  types := [{
+    key := key% "field", letter := "F", name := "Element"
+    atNumbers := fun number => apply "ZMod" [number key% "modulus"] }]
+  classes := [{ name := "Ring", given := "Field", letters := ["F"] }]
+  operations := "ring"
+  lawful := "OfRing"
+  ofNatural := some key% "field.of"
+  numbers := [(key% "modulus", .prime)]
+  counted := key% "modulus"
+  carried number := [apply "ZMod" [number key% "modulus"]]
+  instances := []
+  primesModule := `QuodLibrary.Arithmetic.Primes
+  primes := [(2 ^ 31 - 1, "Primes.mersenne")]
+  words := {
+    unit := "the arithmetic"
+    lawful := "that of a ring"
+    any := "any ring"
+    given := "any field `F`"
+    atNumbers := "the residues of a prime" }
+
+def records : List UnitRecord :=
+  arithmeticRecord :: Schemes.records
 
 def place : Quod.Cli.Rules.Place where
   title := "small"
@@ -147,7 +174,8 @@ def linesOf (name : String) (modules : List Printed := small) : List String :=
 /-! ## Each line has the width, and the marks of the printer are gone -/
 
 #guard small.all fun one => (linesOf one.name).all (·.length ≤ width)
-#guard small.all fun one => !one.source.toList.any "‽⋆␣⏎".toList.contains
+#guard small.all fun one => !one.source.toList.any "‽⌂␣⏎".toList.contains
+#guard small.all fun one => computedBy one.source = []
 
 /-! ## What is left out -/
 
@@ -165,9 +193,9 @@ def linesOf (name : String) (modules : List Printed := small) : List String :=
     "`Each` has no speaking rule here: it has a loop over an array that the verifiers hold.",
     "`All` has no speaking rule here: it calls `Each`."]),
   ("SpokenRecords", ["The goal of completeness of `Alone` has no statement here: the record is " ++
-    "not over the line and one field."]),
+    "not over the line and one unit that code is over."]),
   ("Published", ["The goal of completeness of `Alone` has no statement here: the record is not " ++
-    "over the line and one field."])]
+    "over the line and one unit that code is over."])]
 -- The loop has a rule where its rounds read one claim, and so has what calls it.
 #guard (printed (head ++ characters% "
 protocol Each<n: nat> roles(P, public V)(claim: field @all, x: field @P):
@@ -181,8 +209,8 @@ protocol All<n: nat> roles(P, public V)(claim: field @all, x: field @P):
 /-! ## Some declarations -/
 
 /-- A declaration of a module, from the line that starts so up to the next empty line. -/
-def declared (name start : String) : List String :=
-  ((linesOf name).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
+def declared (name start : String) (modules : List Printed := small) : List String :=
+  ((linesOf name modules).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
 
 /-- The statement of a declaration whose proof begins with a law. -/
 def stated (name start : String) : List String :=
@@ -226,8 +254,8 @@ def stated (name start : String) : List String :=
   "    : Whole.Evidence answers n (fun claim => valid claim claim) (fun _ => True) largest :="]
 
 /-- The line in which a theorem of the rules leaves out what it has no use of. -/
-def leftOut (modules : List Printed) (title : String) : List String :=
-  ((modules.filter (·.name = "Rules")).flatMap (·.source.splitOn "\n\n")).flatMap fun one =>
+def leftOut (modules : List Printed) (title : String) (name : String := "Rules") : List String :=
+  ((modules.filter (·.name = name)).flatMap (·.source.splitOn "\n\n")).flatMap fun one =>
     let lines := one.splitOn "\n"
     if lines.any (·.startsWith s!"theorem {title} ") then lines.filter (·.startsWith "omit ")
     else []
@@ -261,12 +289,13 @@ protocol Squared<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P
 
 /-! ## Names that the printer has for variables -/
 
-/-- A function and a protocol with the names of variables, a function whose name is a word of Lean,
-and a loop whose last value nothing reads. -/
+/-- A function and a protocol with the names of variables, two with words of Lean for names, two
+with names that the printed terms have of the unit, and a loop whose last value nothing reads. -/
 def taken : List Printed :=
   printed <| head ++ characters% "
 def known(x: field, y: field) -> bool: x == y
 def open(x: field) -> field: x
+def ring(x: field) -> field: x
 
 protocol Named<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
     first <- Rounds<n>(claim, xs)
@@ -280,6 +309,12 @@ protocol Left<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
 
 protocol held<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
     () <- Named<n>(claim, xs)
+
+protocol section<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
+
+protocol past<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
+    () <- Named<n>(claim, xs)
 "
 
 -- The function stands under its own name, and with its namespace where a variable has the name.
@@ -290,7 +325,11 @@ protocol held<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @P):
   "`high` has no typed code: it has no body.",
   "`agree` has no typed code: an equality of sequences.",
   "`open` has no typed code: its name is a word of the printed terms.",
-  "`held` has no typed code: its name is a word of the printed terms."]
+  "`ring` has no typed code: its name is a word of the printed terms.",
+  "`held` has no typed code: its name is a word of the printed terms.",
+  "`section` has no typed code: its name is a word of the printed terms."]
+-- Nothing printed has the name of a protocol alone.
+#guard !(declared "SpokenRules" "theorem past.spoken " taken).isEmpty
 #guard (linesOf "SpokenRules" taken).contains "        fun _ _ _ =>"
 
 end

@@ -1,5 +1,6 @@
 module
 
+public import Demonstrandum.Source.Unsized.Speaking.Drawn
 public import QuodSchemes.Record.Round
 
 /-!
@@ -12,8 +13,9 @@ proves one statement at an interpretation (`StageSpoken`) and has the argument a
 catalogue means by the choices of the record (`Honest.of_stage`, and `Honest.of_stage_placed` from
 the units that the choices place).
 
-Two facts of the record's programs are asked beside it: the program that speaks asks no sample, and
-the decision asks nothing.
+The roles may sample. What they owe is of a run whose samples are drawn, and the argument is asked
+of the program at every tape of samples, which follows (`Demonstrandum.FailsAtMost.at_tape`). One
+fact of the record's programs is asked beside it: the decision asks nothing.
 -/
 
 namespace QuodSchemes.OverLine
@@ -26,14 +28,14 @@ section
 
 variable {v : Vocabulary} (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)]
 
-/-- **What the speaking roles of a protocol owe at a claim and a witness**: their run ends, with
-no chance to fail, at a packet of the protocol's detailed hearing whose wire the decision
-accepts. -/
+/-- **What the speaking roles of a protocol owe at a claim and a witness**: their run, with each
+sample drawn, ends with no chance to fail at a packet of the protocol's detailed hearing whose wire
+the decision accepts. -/
 def SpokenAt (described : ResolvedDescription) (supported : Supported v described)
     (sizes : List Nat) (claim witness : GroundTy) (stated : El I.carrier claim)
     (known : El I.carrier witness) : Prop :=
   ∃ answers : QueryImpl (Asks I) Id,
-    FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly
+    FailsAtMost (Law.drawing I).handler uniformly
       ((Exported.detailed I (decode I.carrier) answers ⟨described, supported⟩ sizes).hearing
         (encode I.carrier claim stated))
       (simulateQ (classify I) (described.run I (Round.speakers described)
@@ -62,14 +64,13 @@ variable {catalogue : Catalogue} {provers : Provers} {text : Scheme} {naturals :
   {claim witness : GroundTy} {relation : Relates types claim witness}
 
 /-- **The argument for completeness of a record from the author's part of its stage.** Nothing is
-asked of the shape of the protocol. The two closed premises are facts of the record's programs:
-the program that speaks asks no sample, and the decision asks nothing. -/
+asked of the shape of the protocol. The one closed premise is a fact of the record's programs: the
+decision asks nothing. -/
 theorem Honest.of_stage
     (made : text.made naturals catalogue provers = some (whole, prover))
     (last : text.stages = [stage]) {v : Vocabulary} {a : Assembly v}
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)]
-    (quiet : Core.sample.key ∉ text.speaker.signature.interface.keys)
     (silent : text.decision.signature.interface.keys = [])
     (author : StageSpoken a.model.interpretation text.relation naturals stage relation) :
     Honest text naturals a.model relation := by
@@ -78,12 +79,11 @@ theorem Honest.of_stage
     Scheme.supported_of_made made means (by rw [last]; exact List.mem_singleton_self _)
   refine ⟨author.1, fun stated known related tape => ?_⟩
   obtain ⟨answers, bound⟩ := author.2 supported stated known related
-  rw [resolved_of_only quiet (ResolvedDescription.roleProgram_only _ spoke _ _) tape,
-    ResolvedDescription.roleProgram_run spoke,
+  rw [ResolvedDescription.roleProgram_run spoke,
     show text.roles = stage.source.signature.roles.length by simp [Scheme.roles, last]]
   change FailsAtMost _ _ (hearingOfBy _ (decode _) (meaning _ text.hearer naturals [_])) _ _ _
   rw [hearing_code (decode _) heard, publicHearing_eq]
-  refine (bound.map wireOf).mono ?_ le_rfl
+  refine ((bound.at_tape tape).map wireOf).mono ?_ le_rfl
   rintro - transcript mine - ⟨packet, rfl, output, accepted⟩
   refine ⟨output, returns_of_answeredBy (answers := answers)
     (silent ▸ ResolvedDescription.roleProgram_only _ decides _ _) ?_⟩
@@ -100,7 +100,6 @@ theorem Honest.of_stage_placed
     (made : text.made naturals catalogue provers = some (whole, prover))
     (last : text.stages = [stage]) {units : List PlacedUnit}
     (placed : text.choices.all.mapM (catalogue.place (text.capacity naturals)) = some units)
-    (quiet : Core.sample.key ∉ text.speaker.signature.interface.keys)
     (silent : text.decision.signature.interface.keys = [])
     (author : ∀ (together : PlacedUnit.Together text.choices.kinds units)
       [∀ type, SampleableType (CoinOf (PlacedUnit.library together).interpretation type)],
@@ -110,7 +109,7 @@ theorem Honest.of_stage_placed
     (means : catalogue.assembly text.choices (text.capacity naturals) = some ⟨v, a⟩)
     [∀ type, SampleableType (CoinOf a.model.interpretation type)] :
     Honest text naturals a.model relation :=
-  .of_stage made last means quiet silent (ofPlaced means placed
+  .of_stage made last means silent (ofPlaced means placed
     (motive := fun _ a => ∀ [∀ type, SampleableType (CoinOf a.model.interpretation type)],
       StageSpoken a.model.interpretation text.relation naturals stage relation)
     fun together _ samplers => @author together samplers)

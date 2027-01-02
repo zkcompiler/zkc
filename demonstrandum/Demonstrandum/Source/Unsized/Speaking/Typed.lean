@@ -54,7 +54,7 @@ theorem Spoken.mono {weaker : El I.carrier outputType → Shape.Values I.carrier
 section Call
 
 variable {root : ResolvedDescription} {callees : List (Exported v × List Nat)}
-  {answer : QueryImpl (signature I) (OptionT ProbComp)} {own addresses : List Nat}
+  {answer : Answering I} {own addresses : List Nat}
   {counted : own.length = naturalsOf root} {indices : List Nat} {node : LayoutNode}
   {rest : List LayoutNode} {joint : List (Val I.carrier)} {after : List (Val I.carrier) → Prop}
   {binds : List Bound} {wire : List Ty} {blocks : List LayoutBlock}
@@ -114,7 +114,7 @@ theorem Spoken.of_nodes (counted : sizes.length = naturalsOf exported.descriptio
     (viewed : (source.view (speakers exported.description)).isOk = true)
     (witnessed : (Shape.writeAll shapes witnessTypes witnesses).length =
       (speakers exported.description).length)
-    (speaks : ∀ (answer : QueryImpl (signature I) (OptionT ProbComp)) (addresses : List Nat),
+    (speaks : ∀ (answer : Answering I) (addresses : List Nat),
       addresses.length = exported.description.source.signature.roles.length →
         (talkOf answers exported.description callees answer sizes addresses counted).Speaks []
           source.nodes

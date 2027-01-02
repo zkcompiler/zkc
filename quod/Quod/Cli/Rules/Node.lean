@@ -25,6 +25,8 @@ open Quod.Datum
 
 public section
 
+variable [algebra : Algebra]
+
 /-! ## The laws at nodes -/
 
 /-- What a law leaves open: a name, what is asked, and its proof where every relation is true. -/
@@ -408,7 +410,7 @@ def nodesModule (text : Text) (unruled : Option String) (one : Protocol) (result
       s!"theorem {name}.callees : Callees (decode I.carrier) answers {name}.calls := {taken}"],
     [s!"theorem {name}.accepted : acceptsLinked ({calls "v"}) {
       name}.linked = true := (acceptsLinked_congr (one := {calls "v"}) (other := {
-      calls "Arithmetic.vocabulary"}) rfl {name}.linked).trans (by decide +kernel)"],
+      calls (Algebra.named "vocabulary")}) rfl {name}.linked).trans (by decide +kernel)"],
     one.calledTheorem s!"Whole.callee_quiet (decode I.carrier) answers (exported := {
       name}.exported) long rfl ({links}) ({name}.callees answers) {name}.accepted claim",
     [doc s!"The root link of `{name}`: its interaction is inside the whole of its nodes.",

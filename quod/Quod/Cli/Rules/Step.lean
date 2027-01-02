@@ -22,6 +22,8 @@ open Quod.Datum Quod.Printer
 
 public section
 
+variable [algebra : Algebra]
+
 /-- A value in scope: its name, its type and whether everyone holds it. -/
 structure Held where
   name : String
@@ -93,7 +95,7 @@ namespace Protocol
 
 /-- The names of the naturals where the protocol runs. -/
 def here (one : Protocol) : Here :=
-  { elements := elementsOfI, naturals := one.naturals.map word }
+  { elements := .meant, naturals := one.naturals.map word }
 
 /-- What is in scope at the start: the claim, and before it what its speaking role holds. -/
 def start (layout : Layout) : List Held :=
@@ -322,7 +324,7 @@ def codeMeans (said : Said) (protocol : Protocol) (read : List Ty) (type : Ty)
   s!"(expression := ({typedExpression which moved} : Expr primitives {shapeList shapes} {
       (shape type).argument})) (naturals := {listed (said.inside.naturals.map (·.text))}) " ++
     s!"(indices := {listed (said.here.indices.map (·.text))}) " ++
-    s!"(show Expr.computes _ Arithmetic.vocabulary {protocol.naturals.length} {
+    s!"(show Expr.computes _ {Algebra.named "vocabulary"} {protocol.naturals.length} {
       said.here.indices.length} {positions} {types} {(typeWritten type).inLine true} {
       (Prints.written value).inLine true} = true by decide +kernel) rfl rfl"
 
@@ -333,8 +335,8 @@ def sizes (said : Said) (static : List Size) : List Phrase :=
 /-- What the laws of a call ask of the function in its slot, with `more` before the sizes. -/
 def slotRead (said : Said) (protocol : Protocol) (made : Function) (slot : Nat)
     (static : List Size) (more read : String) : String :=
-  s!"Declared.holds OfRing.agree (missing := past I) (show {
-    made.said}.typed.fills Arithmetic.vocabulary {protocol.name}.linked {
+  s!"Declared.holds {algebra.lawful}.agree (missing := past I) (show {
+    made.said}.typed.fills {Algebra.named "vocabulary"} {protocol.name}.linked {
     slot} = true by decide +kernel){more} (sizes := {
     listed ((said.sizes static).map (·.text))}) (sizes_tidy rfl) rfl {read}"
 
@@ -351,7 +353,7 @@ def slotPasses (said : Said) (protocol : Protocol) (made : Function) (slot : Nat
 /-- That an expression has the value of its typed code. -/
 def codeGives (said : Said) (protocol : Protocol) (types : List Ty) (type : Ty)
     (value : Expression) (read : String) : String :=
-  s!"Expr.computed_eq Declared.holds OfRing.agree (missing := past I) {
+  s!"Expr.computed_eq Declared.holds {algebra.lawful}.agree (missing := past I) {
     said.codeMeans protocol types type value} {read}"
 
 /-- The lines of a proof, from the names of what the fact reads. -/
@@ -378,7 +380,7 @@ def computedValue (one : Taken) (said : Said) (type : Ty) (value : Expression) :
 /-- The function that a step calls, at the values that it reads. -/
 def calledValue (said : Said) (made : Function) (static : List Size) (read : List (String × Ty)) :
     Phrase :=
-  apply s!"{made.said} (F := Element I)" (static.map said.here.size ++
+  apply (made.atTypes .meant) (static.map said.here.size ++
     read.map fun (name, type) => unsized (word name) type)
 
 /-- The fact of a step that everyone takes. -/
@@ -396,7 +398,7 @@ def fact (text : Text) (protocol : Protocol) (one : Taken) : List Declaration :=
     let read := one.read positions
     let names := read.map (·.1)
     let (unread, proof) := match structureProof value with
-      | some proof => (leavingOut [.declared, .ring, .lawful], proof)
+      | some proof => (leavingOut Assumption.ofMeaning, proof)
       | none => ([], said.codeGives protocol (read.map (·.2)) type value (given positions read))
     [unread ++ [doc s!"{spot} everyone computes a value.", s!"theorem {title}{said.typed read}"] ++
       readingPremise said.here positions read ++

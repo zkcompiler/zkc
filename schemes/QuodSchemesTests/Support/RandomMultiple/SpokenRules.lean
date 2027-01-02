@@ -35,7 +35,7 @@ abbrev Multiple.Spoken (claim : Element I) (witness : Unit) (holds : Element I �
 /-- **The speaking roles of `Multiple` pass**, from what an author owes at its nodes. -/
 theorem Multiple.spoken (claim : Element I) (witness : Unit) {holds : Element I → Unit → Prop}
     (passes : Multiple.check (F := Element I) claim claim = true)
-    (ended : ∀ coin, holds (claim * coin) ())
+    (ended : ∀ coin : Element I, holds (claim * coin) ())
     : Multiple.Spoken answers claim witness holds :=
   .of_nodes rfl rfl .nil (fun _ member => nomatch member) Multiple.quiet Multiple.viewed rfl fun _ _
       _ =>
@@ -52,7 +52,7 @@ whatever the coins are. -/
 abbrev Multiple.Passes {F : Type} [Ring F] [DecidableEq F] (claim : F) (_ : Unit)
     (holds : F → Unit → Prop) : Prop :=
   Multiple.check claim claim = true ∧
-      ∀ coin, holds (claim * coin) ()
+      ∀ coin : F, holds (claim * coin) ()
 
 /-- Where the steps of `Multiple` pass by the functions of the text, its speaking roles pass. -/
 theorem Multiple.Passes.spoken {claim : Element I} {witness : Unit}
