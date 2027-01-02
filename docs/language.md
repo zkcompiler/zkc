@@ -711,9 +711,9 @@ sum is zero and of one whose sum is another.
 
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
-Among these are a definition that is `= given`, an equality of sequences, a function of the unit that its module in the
-library does not have, a loop over an array that the verifiers hold, and a scheme that is not over the line and the
-unit. Some protocols have a speaking rule and none of soundness:
+Among these are a definition that is `= given`, an equality of sequences, a function of naturals or of bytes, a function
+of the unit that its module in the library does not have, a loop over an array that the verifiers hold, and a scheme
+that is not over the line and the unit. Some protocols have a speaking rule and none of soundness:
 
 - one that says or draws something itself and has a call or a loop too;
 - one in which a call or a loop stands before one that starts at a coin;

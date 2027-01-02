@@ -276,8 +276,8 @@ def declared (name start : String) (modules : List Printed := small) : List Stri
   ((linesOf name modules).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
 
 /-- The statement of a declaration whose proof begins with a law. -/
-def stated (name start : String) : List String :=
-  (declared name start).takeWhile (!·.startsWith "  .")
+def stated (name start : String) (modules : List Printed := small) : List String :=
+  (declared name start modules).takeWhile (!·.startsWith "  .")
 
 -- A parameter by the name of the field has a number behind it, and the state after the loop, which
 -- is used twice, a name.
@@ -300,6 +300,46 @@ def stated (name start : String) : List String :=
   "    Round.Evidence answers count2 valid holds " ++
     "((count : ENNReal) / (Nat.card (Element I) : ENNReal))",
   "        :="]
+
+/-- Truth values: functions of them alone and with an equality, and a round whose check and whose
+result have some. -/
+def truthful : List Printed :=
+  printed <| head ++ characters% "
+def one_of(x: bool, y: bool) -> bool:
+    return bool::and(bool::or(x, y), bool::not(bool::and(x, y)))
+
+def turned(x: field, y: field, b: bool) -> bool:
+    return bool::not(b) == bool::not(x == y)
+
+protocol Tells roles(P, public V)(claim: bool @all, own: field @P) -> (next: bool @all):
+    a <- send own to V
+    r <- draw bool from V to P
+    guard @V bool::or(a == field::of(0), bool::not(bool::or(r, claim)))
+    return bool::and(claim, r)
+"
+
+-- They are operators of Lean, with the brackets that these need.
+#guard declared "Functions" "def one_of " truthful = [
+  "def one_of (x : Bool) (y : Bool) : Bool :=",
+  "  (x || y) && !(x && y)"]
+#guard declared "Functions" "def turned " truthful = [
+  "def turned [DecidableEq F] (x : F) (y : F) (b : Bool) : Bool :=",
+  "  decide ((!b) = (!decide (x = y)))"]
+-- In typed code each is known by its place among the three.
+#guard (declared "Functions" "def one_of.typed " truthful).drop 4 = [
+  "    .compute (.truth (.at 0 rfl) (.at [1, 0] rfl)) <|",
+  "    .compute (.truth (.at 1 rfl) (.at [2, 1] rfl)) <|",
+  "    .compute (.truth (.at 2 rfl) (.at [0] rfl)) <|",
+  "    .compute (.truth (.at 1 rfl) (.at [2, 0] rfl)) <|",
+  "    .result (.at 0 rfl)"]
+#guard (declared "Decisions" "def Tells.check " truthful).drop 1 = [
+  "  decide (message = ((0 : Nat) : F)) || !(coin || claim)"]
+#guard stated "Rules" "noncomputable def Tells.sound_few " truthful = [
+  "noncomputable def Tells.sound_few {count : Nat} {valid : Bool → Prop} {holds : Bool → Prop}",
+  "    (few : ∀ (claim : Bool) (message : Element I), ¬ valid claim →",
+  "        {coin : Bool | Tells.check (F := Element I) claim message coin = true ∧ holds",
+  "        (claim && coin)}.ncard ≤ count) :",
+  "    Tells.Evidence answers valid holds ((count : ENNReal) / (Nat.card Bool : ENNReal)) :="]
 
 -- An author gives the invariant of a loop.
 #guard stated "Rules" "noncomputable def Rounds.sound " = [

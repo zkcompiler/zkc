@@ -133,6 +133,20 @@ theorem Has.agrees {one : Primitive} : {table : List Primitive} → (which : Has
   | _, .here, _, agree => agree.1
   | _, .there which, _, agree => which.agrees agree.2
 
+/-- The core gives the functions of truth values. -/
+theorem interprets_truths : Interprets I truths (truthValues I.carrier) := by
+  refine ⟨fun sizes found known are => ?_, fun sizes found known are => ?_,
+    fun sizes found known are => ?_, trivial⟩
+  · obtain ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩ := are
+    exact right_of_apply I (declaration := Core.boolOr) rfl rfl
+      (I.apply_encodeAll _ _ (boolOr I.carrier) rfl ⟨[], []⟩ rfl (known.1, known.2.1, ())) sizes
+  · obtain ⟨_, _, rfl, rfl, _, _, rfl, rfl, rfl⟩ := are
+    exact right_of_apply I (declaration := Core.boolAnd) rfl rfl
+      (I.apply_encodeAll _ _ (boolAnd I.carrier) rfl ⟨[], []⟩ rfl (known.1, known.2.1, ())) sizes
+  · obtain ⟨_, _, rfl, rfl, rfl⟩ := are
+    exact right_of_apply I (declaration := Core.boolNot) rfl rfl
+      (I.apply_encodeAll _ _ (boolNot I.carrier) rfl ⟨[], []⟩ rfl (known.1, ())) sizes
+
 /-- A call of a function gives what the function gives at the values in scope. -/
 theorem right_function {environment : Environment I} {naturals indices : List Nat}
     {values : List (Val I.carrier)} {key : Key} {sizes : List Size} {families : List Ty}
@@ -166,6 +180,16 @@ theorem Expr.right (agree : Interprets I table functions) (environment : Environ
       obtain rfl := List.eq_nil_of_length_eq_zero none
       obtain ⟨found, taken, are⟩ := arguments.found are
       exact right_function taken (which.agrees agree _ _ _ are)
+    | _ => cases fits
+  | truth which arguments =>
+    cases written with
+    | function key statics positions =>
+      obtain ⟨rfl, same, none, rfl⟩ := of_decide_eq_true fits
+      obtain ⟨sizes, families⟩ := statics
+      obtain rfl : sizes = _ := same
+      obtain rfl := List.eq_nil_of_length_eq_zero none
+      obtain ⟨found, taken, are⟩ := arguments.found are
+      exact right_function taken (which.agrees interprets_truths _ _ _ are)
     | _ => cases fits
   | get before after sequence =>
     cases written with

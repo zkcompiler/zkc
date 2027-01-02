@@ -59,6 +59,7 @@ def product (types : List Phrase) : Phrase :=
 def functionType (elements : Elements) : Ty → Phrase
   | .bool => word "Bool"
   | .nat | .bounded _ => word "Nat"
+  | .bytes => word "ByteArray"
   | .primitive key => elements.type key
   | .sequence item _ => ⟨s!"Nat → {(functionType elements item).text}", .arrow⟩
   | .tuple items => product (items.map (functionType elements))
@@ -126,6 +127,7 @@ def ground (here : Here) : Ty → Phrase
 def valueType (here : Here) : Ty → Phrase
   | .bool => word "Bool"
   | .nat => word "Nat"
+  | .bytes => word "ByteArray"
   | .primitive key => here.elements.type key
   | .bounded size => apply "Fin" [here.size size]
   | .sequence item size =>

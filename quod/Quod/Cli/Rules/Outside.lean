@@ -5,9 +5,10 @@ public import Quod.Cli.Rules.Code
 /-!
 # What has no typed code
 
-Typed code has the values of one unit, their tuples and sequences, calls, loops, and in a decision
-checks. `codeOutside` says of other code what in it is something else. A text that has such code is
-not printed.
+Typed code has truth values, naturals, bytes and the values of one unit, their tuples and sequences,
+the functions of truth values and those of the unit, calls, loops, and in a decision checks.
+`codeOutside` says of other code what in it is something else. A text that has such code is not
+printed.
 -/
 
 namespace Quod.Cli.Rules
@@ -78,7 +79,7 @@ def expressionOutside : Expression → Option String
         if statics.families.any hasSequence then some "an equality of sequences"
         else statics.families.findSome? typeOutside
       else if sequenceFunctions.contains called then statics.families.findSome? typeOutside
-      else if (Algebra.find? called).isSome then none
+      else if truthFunctions.contains called || (Algebra.find? called).isSome then none
       else some s!"the function `{shown called}`"
   | .natural (.literal _) => none
   | .natural _ => some "a natural that is computed"

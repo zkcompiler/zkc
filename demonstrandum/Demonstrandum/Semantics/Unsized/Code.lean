@@ -23,7 +23,7 @@ the kernel decides.
 - Its values are truth values, naturals, bytes, values of a primitive type, sequences and tuples. A
   variant, a handle and a type parameter have no shape.
 - It calls the functions of a table, which take naturals and no type, and of the core the four that
-  `Expr` names.
+  `Expr` names and the three of truth values (`truths`).
 - Of what is written out it has truth values and naturals. A size as a value is outside, as bytes
   are that are written out.
 - The definition has no naturals of an instance, and neither it nor what it calls has a family of
@@ -151,6 +151,15 @@ def Has.function {carrier : Carriers} {one : Primitive} : {table : List Primitiv
   | _, .here, values, sizes, arguments => values.1 sizes arguments
   | _, .there place, values, sizes, arguments => place.function values.2 sizes arguments
 
+/-- The functions of the core on truth values alone. -/
+def truths : List Primitive :=
+  [⟨Core.boolOr.key, [.bool, .bool], .bool⟩, ⟨Core.boolAnd.key, [.bool, .bool], .bool⟩,
+    ⟨Core.boolNot.key, [.bool], .bool⟩]
+
+/-- What these are. -/
+def truthValues (carrier : Carriers) : Primitive.Values carrier truths :=
+  (fun _ two => two.1 || two.2.1, fun _ two => two.1 && two.2.1, fun _ one => !one.1, ())
+
 /-! ## Equality of values with no sequence -/
 
 /-- A shape with no sequence in it, whose values are compared part by part. -/
@@ -184,6 +193,9 @@ inductive Expr (table : List Primitive) (scope : List Shape) : Shape → Type
   /-- A function of the vocabulary. -/
   | function {one : Primitive} (which : Has table one) (sizes : List Size)
       (arguments : Args scope one.parameters) : Expr table scope one.result
+  /-- A function of truth values. -/
+  | truth {one : Primitive} (which : Has truths one) (arguments : Args scope one.parameters) :
+      Expr table scope one.result
   /-- The item of a sequence after `before` items and before `after` items. -/
   | get {item : Shape} (before after : Size) (sequence : Has scope (.sequence item)) :
       Expr table scope item
@@ -234,6 +246,12 @@ def listed {α : Type} (first : α) : List α → Nat → α
   | [], _ => first
   | others, place => ((first :: others)[place]?).getD first
 
+/-- What stands past the end of a sequence of truth values (`Shape.other`). -/
+scoped instance : Zero Bool := ⟨false⟩
+
+/-- What stands past the end of a sequence of bytes. -/
+scoped instance : Zero ByteArray := ⟨.empty⟩
+
 /-- The items of a sequence that has a length, and zero past its end. -/
 def nth {α : Type} [Zero α] {count : Nat} (items : Fin count → α) (place : Nat) : α :=
   if below : place < count then items ⟨place, below⟩ else 0
@@ -254,6 +272,7 @@ def Expr.value {scope : List Shape} (naturals indices : List Nat)
       shape.Value carrier
   | _, .function which sizes arguments =>
     which.function functions (sizes.map (·.tidy naturals indices)) (arguments.value values)
+  | _, .truth which arguments => which.function (truthValues carrier) [] (arguments.value values)
   | _, .get before _ sequence => sequence.value values (before.tidy naturals indices)
   | _, .append length _ first second => fun place =>
     if place < length.tidy naturals indices then first.value values place
@@ -302,6 +321,9 @@ def Expr.fits {table : List Primitive} {scope : List Shape} : {shape : Shape} �
     Expr table scope shape → Expression → Bool
   | _, .function (one := one) _ sizes arguments, .function key statics positions =>
     decide (key = one.key ∧ statics.naturals = sizes ∧ statics.families.length = 0 ∧
+      positions = arguments.positions)
+  | _, .truth (one := one) _ arguments, .function key statics positions =>
+    decide (key = one.key ∧ statics.naturals = [] ∧ statics.families.length = 0 ∧
       positions = arguments.positions)
   | _, .get before after sequence, .function key statics positions =>
     decide (key = Core.sequenceGet.key ∧ statics.naturals = [before, after] ∧

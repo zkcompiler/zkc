@@ -172,6 +172,9 @@ def operation (here : Here) (called : Key) (size : Nat → Phrase) (argument : N
     .sequence fun row => .sequence fun place =>
       (argument 0).item ((row.times (size 1)).plus place)
   else if called = Core.dataEq.key then .term (apply "decide" [one.equals other])
+  else if called = Core.boolOr.key then .term (one.either other)
+  else if called = Core.boolAnd.key then .term (one.both other)
+  else if called = Core.boolNot.key then .term one.negated
   else match Algebra.find? called with
     | some (_, operator, row) =>
       let classes := Algebra.classesOver (Algebra.lettersOfAll (row.result :: row.parameters))
