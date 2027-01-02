@@ -110,10 +110,16 @@ noncomputable def overGroup (modulus order bytes scalarBytes : Nat) [NeZero modu
 where one of them is another, nor over the arithmetic of the residues of its order. -/
 example : overGroup 98784247763 Primes.mersenne 5 4 = true ∧
     overGroup 98784247764 Primes.mersenne 5 4 = false ∧
-    overGroup 98784247763 Primes.p25519 5 4 = false ∧
+    overGroup 98784247763 46 5 4 = false ∧
     overGroup 98784247763 Primes.mersenne 6 4 = false ∧
     overGroup 98784247763 Primes.mersenne 5 5 = false ∧
     OverLine.overUnit TwoRows.Rows.scheme 64 (Arithmetic.unitAt Primes.mersenne 4) = false := by
+  decide +kernel
+
+/-- The unit takes each of those numbers, so it is for the record that they are refused. -/
+example : PrimeGroup.Takes 98784247764 Primes.mersenne 5 4 ∧ PrimeGroup.Takes 98784247763 46 5 4 ∧
+    PrimeGroup.Takes 98784247763 Primes.mersenne 6 4 ∧
+    PrimeGroup.Takes 98784247763 Primes.mersenne 5 5 ∧ Arithmetic.Takes Primes.mersenne 4 := by
   decide +kernel
 
 /-! ## The error of a goal -/

@@ -221,6 +221,10 @@ def spaces : List Printed :=
   "noncomputable def Line.bound (n : Nat) (budget : Budget) : ENNReal :=",
   "  (budget key% \"line.queries\" + n) * ((2 : Nat) / (Primes.seven : Nat))"]
 
+-- The relation of `Line` is of vectors alone, and an author writes it over these.
+#guard (" ".intercalate (linesOf "Published" spaces)).contains
+  "over those whose values it has of any field `K` and any vector space `V` over it, as"
+
 -- Where the library names no prime for the one of the text, nothing is published.
 #guard (printed (text ++ scheme (characters% "11"))).map (·.missing.length) =
   [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]

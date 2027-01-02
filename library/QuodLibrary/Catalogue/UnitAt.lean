@@ -9,8 +9,8 @@ public import QuodLibrary.Catalogue.Placed
 A deployment uses a unit of the catalogue at numbers, and the unit places its types and functions
 there. `UnitAt` is a unit that counts no class of queries at numbers: what it asks of them, what it
 places, the type of Lean that a published statement takes each of its primitive types for
-(`UnitAt.carrier`), and how many values the type has that coins are drawn from. So what is said of a
-record over one such unit is said once for all.
+(`UnitAt.carrier`), and how many values one of them has (`UnitAt.coin`), of which a bound for a coin
+of that type is a share. So what is said of a record over one such unit is said once for all.
 
 The arithmetic of the residues of a modulus is one (`Arithmetic.unitAt`), and a group of residues
 with its scalars is another (`PrimeGroup.unitAt`).
@@ -40,7 +40,7 @@ structure UnitAt where
   carrier : Carriers
   /-- They are the types that the unit places. -/
   carried : ∀ takes, SuppliedType.carriers (placed takes).types = carrier
-  /-- The type that coins are drawn from. -/
+  /-- The type whose values are counted. A bound for one coin of it is a share of them. -/
   coin : Key
   /-- The number of its values. -/
   values : Nat

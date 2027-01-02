@@ -112,6 +112,12 @@ private def drawing : List String :=
   [lawfulIn implicit,
     s!"  (answers : QueryImpl (Asks I) Id) {Assumption.drawn.text}"]
 
+/-- In words, what types the relation of an author is over: of more than one, those whose values the
+relation has. -/
+private def relatedOver : String :=
+  if algebra.types.length = 1 then algebra.words.given
+  else s!"those whose values it has of {algebra.words.given}"
+
 /-! ## The modules -/
 
 /-- The functions of a text, each as typed code and as a function, and of each other declaration why
@@ -215,7 +221,7 @@ def recordSheets : List Sheet :=
           "the instance that its record makes at sizes: in a reader's words, and as the goal of " ++
           "the text.",
         s!"An author gives of each record `R` the relation in a reader's words, over {
-          algebra.words.given}, as `Author.R.Related` (the module `Author.Relations`), and with " ++
+          relatedOver}, as `Author.R.Related` (the module `Author.Relations`), and with " ++
           "it `Author.R.soundness` and `Author.R.completeness`, of the types `R.Soundness` and " ++
           "`R.Completeness` (the module `Author.Given`)."]
       space := Place.published

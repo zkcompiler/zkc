@@ -20,10 +20,10 @@ by hand.
 The goals of soundness and of completeness that the text states, each of the instance that its
 record makes at sizes: in a reader's words, and as the goal of the text.
 
-An author gives of each record `R` the relation in a reader's words, over any field `F` and any
-vector space `G` over it, as `Author.R.Related` (the module `Author.Relations`), and with it
-`Author.R.soundness` and `Author.R.completeness`, of the types `R.Soundness` and `R.Completeness`
-(the module `Author.Given`).
+An author gives of each record `R` the relation in a reader's words, over those whose values it has
+of any field `F` and any vector space `G` over it, as `Author.R.Related` (the module
+`Author.Relations`), and with it `Author.R.soundness` and `Author.R.completeness`, of the types
+`R.Soundness` and `R.Completeness` (the module `Author.Given`).
 -/
 
 namespace QuodSchemesTests.Support.TwoRows.Published
