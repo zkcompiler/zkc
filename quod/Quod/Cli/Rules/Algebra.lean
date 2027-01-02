@@ -246,11 +246,12 @@ def unitNames : List String :=
 def termNames : List String :=
   unitNames ++ leanWords ++ constants
 
-/-- The names that no static natural of a protocol has where the rules are printed: beside those of
-their terms, of variables and of types three that are bound where the relations of an author are
-put. -/
-def taken : List String :=
-  ["round", "path", "indices", "I", "v"] ++ letters ++ ownNames ++ termNames
+/-- Whether the printed rules have another use for this name, so that no static natural of a
+protocol has it there: but for a number at its end it is a name of their terms, of a variable or of
+a type, or one of three that are bound where the relations of an author are put. -/
+def isVariable (name : String) : Bool :=
+  (["round", "path", "indices", "I", "v"] ++ letters ++ ownNames ++ termNames).contains
+    (name.dropEndWhile Char.isDigit).toString
 
 /-- Whether nothing is printed of a protocol or of a record with this name: it is that of a
 variable, a word of Lean or a part of a name that is printed. Mathlib refuses a name that has one

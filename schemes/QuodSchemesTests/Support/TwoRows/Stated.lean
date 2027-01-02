@@ -10,6 +10,9 @@ public import QuodLibrary.Arithmetic.Primes
 by hand.
 
 Of each are the types of a claim and of a witness, and the bound of its goal of soundness.
+
+Of the numbers over which the goals are published those stand here too for which the library has no
+name.
 -/
 
 namespace QuodSchemesTests.Support.TwoRowsRules
@@ -29,6 +32,10 @@ abbrev Rows.claim (n : Nat) : GroundTy :=
 /-- The type of a witness of `Rows`. -/
 abbrev Rows.witness : GroundTy :=
   .tuple []
+
+/-- The `modulus` of `Rows`, as the text has it. -/
+abbrev Rows.modulus : Nat :=
+  98784247763
 
 /-- The bound of the goal of soundness of `Rows`, as the text has it. -/
 noncomputable def Rows.bound (budget : Budget) : ENNReal :=

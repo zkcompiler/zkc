@@ -47,6 +47,8 @@ code [means what the text says](#what-a-text-says).
 | [`shapes`](../quod/QuodTests/Cli/Shapes/shapes.quod) | protocols of several forms, and no scheme | [`Datum`](../quod/QuodTests/Cli/Shapes/Datum.lean) | [`Text`](../quod/QuodTests/Cli/Shapes/Text.lean) | [`Meaning`](../demonstrandum/DemonstrandumTests/Text/Meaning.lean) |
 | [`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod) | a claim that an element is zero, in rounds of random multiples. Its [rules](#the-rules-of-a-text) are printed too | [`Datum`](../schemes/QuodSchemesTests/Support/RandomMultiple/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/RandomMultiple/Text.lean) | the same `Text` |
 | [`two_rows`](../schemes/QuodSchemesTests/Support/TwoRows/two_rows.quod) | a claim on the sum of two rows of a group, with a scalar that the prover samples. Its [rules](#the-rules-of-a-text) are printed too | [`Datum`](../schemes/QuodSchemesTests/Support/TwoRows/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/TwoRows/Text.lean) | the same `Text` |
+| [`inverses`](../schemes/QuodSchemesTests/Support/Inverses/inverses.quod) | a claim that two elements have inverses, in one round in which the prover speaks after the coin too. Its [rules](#the-rules-of-a-text) are printed too | [`Datum`](../schemes/QuodSchemesTests/Support/Inverses/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/Inverses/Text.lean) | the same `Text` |
+| [`forms`](../schemes/QuodSchemesTests/Support/Forms/forms.quod) | functions and protocols that the printer of [rules](#the-rules-of-a-text) takes in ways of their own, and no scheme. Their rules are printed too | [`Datum`](../schemes/QuodSchemesTests/Support/Forms/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/Forms/Text.lean) | the same `Text` |
 | [`uneven_blocks`](../schemes/QuodSchemesTests/Support/UnevenBlocks/uneven_blocks.quod) | blocks of one, three and one coin, a scheme with no goal | [`Datum`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/UnevenBlocks/Text.lean) | the same `Text` |
 | [`late_openings`](../schemes/QuodSchemesTests/Support/LateOpenings/late_openings.quod) | openings of two oracle messages at several places of a proof, a scheme with no goal | [`Datum`](../schemes/QuodSchemesTests/Support/LateOpenings/Datum.lean) | [`Text`](../schemes/QuodSchemesTests/Support/LateOpenings/Text.lean) | the same `Text` |
 
@@ -629,11 +631,13 @@ programs refuses that (`QuodSchemesTests.<scheme>.Digest`).
 
 A proof about a protocol is by its steps: at each call, at each check and at each round of a loop. The steps are in the
 text, so `just data` writes this part of a proof too, as modules beside the module of the data. An author is left with
-the mathematics: a relation at each call, an invariant of each loop, and a count of the coins that fail a round. The
+the mathematics: a relation at each call, an invariant of each loop, and a count of the coins that pass a round. The
 texts with such modules are those whose data has one of the namespaces in `ruled` and `ruledTests`
 ([`WriteData`](../schemes/QuodSchemesTests/Support/WriteData.lean)). These are the text of
-[sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) and two of the tests,
-[`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod) and
+[sum-check](../schemes/QuodSchemes/SumCheck/sum_check.quod) and four of the tests,
+[`forms`](../schemes/QuodSchemesTests/Support/Forms/forms.quod),
+[`random_multiple`](../schemes/QuodSchemesTests/Support/RandomMultiple/random_multiple.quod),
+[`inverses`](../schemes/QuodSchemesTests/Support/Inverses/inverses.quod) and
 [`two_rows`](../schemes/QuodSchemesTests/Support/TwoRows/two_rows.quod).
 
 | Module | What it has |
@@ -642,9 +646,9 @@ texts with such modules are those whose data has one of the namespaces in `ruled
 | `Decisions` | the same of what a protocol checks in place and of what it decides |
 | `Decided`, `Steps` | that the protocols decide what these functions say, and what each step gives that everyone takes |
 | `Nodes` | the rules at the nodes of each protocol, with what they leave open |
-| `Rules` | for a protocol `P` the rule `P.sound`: evidence of `P` at relations of an author, from evidence of what `P` calls. A round has `P.sound_few` too, from a count of the coins that pass |
+| `Rules` | for a protocol `P` the rule `P.sound`: evidence of `P` at relations of an author, from evidence of what `P` calls. A round with one coin has `P.sound_few` too, from a count of the coins that pass |
 | `SpokenSteps`, `SpokenRules` | what the steps of the roles that speak give, and for a protocol `P` the proposition `P.Passes`: by the functions alone, over any such types, each check is true. Where it holds, these roles pass |
-| `Stated` | of each scheme the types of a claim and of a witness, and its bound |
+| `Stated` | of each scheme the types of a claim and of a witness, its bound, and the numbers of its statements that the library has no name for |
 | `Records`, `SpokenRecords` | what the relation of a scheme says of typed values, and what an author gives for its goals (`R.Soundness`, `R.Completeness`) |
 | `Published` | the goals of each scheme, proved of the instances that its record makes |
 
@@ -659,7 +663,10 @@ calls, and at which types, is read from the unit itself. What its types are in L
 for each of the two ([`Arithmetic`](../library/QuodLibrary/Arithmetic/Unsized.lean),
 [`PrimeGroup`](../library/QuodLibrary/PrimeGroup/Unsized.lean)), and the printer is given the names that stand there
 (`algebras`, beside `ruled`). An author writes `Author.R.Related` over the types whose values the relation of the text
-has, by the same letters, since the published statements give these types by name.
+has, by the same letters, since the published statements give these types by name. The statements are at the numbers of
+the text over which an author proves, such as the modulus. One that the library names has that name, and any other has
+the name of its setting behind that of the scheme, `R.modulus`. Its value stands in `Stated` alone, and an author writes
+the name too.
 
 A theorem of `Published` is about the instance at every size, and names no digest. The statement at the digest of one
 instance, as a [release](releases.md) lists it, takes a few lines more, which nothing prints: those of
@@ -681,6 +688,20 @@ Multiples.sound answers n (kept := fun _ state => state = 0)
 Its [published statements](../schemes/QuodSchemesTests/Support/RandomMultiple/Published.lean) follow, with an error of
 one over the size of the field for each round and each query of the hash, and
 [a test](../schemes/QuodSchemesTests/Record/OverLine.lean) has them at three rounds.
+
+Something may be said after the coin too. Then the count is of the coins after which something can be said that passes.
+A claim of `inverses` is that two elements have inverses. The prover says an element, hears the coin, and says for each
+of the two a factor that takes it to the sum of what was said and of the coin. Where one of the two is zero, its product
+with any factor is zero, and the sum is zero at one coin alone. That is what
+[its author](../schemes/QuodSchemesTests/Support/Inverses/Author/Given.lean) gives:
+
+```lean
+theorem one_coin (values : F × F × Unit) (shift : F)
+    (none : ¬ ∃ inverses, Inverse values inverses = true) :
+    {coin : F | ∃ answers, taken values answers (shift + coin) = true ∧ True}.ncard ≤ 1
+
+Divides.sound_few answers one_coin
+```
 
 A role that speaks may sample a value of its own, in a protocol that is called, before a call and in a loop too. What is
 asked where its roles pass is then asked for every value of the sample, as it is for every coin. In `two_rows` the
@@ -711,9 +732,19 @@ sum is zero and of one whose sum is another.
 
 Nothing rests on the printer, since Lean checks each theorem of these modules like any other. What the printer has no
 rule for it leaves out, and a comment says at that place what it is and why; the command prints the same sentence.
-Among these are a definition that is `= given`, an equality of sequences, a function of the unit that its module in the
-library does not have, a loop over an array that the verifiers hold, and a scheme that is not over the line and the
-unit. Some protocols have a speaking rule and none of soundness:
+Among these are
+
+- a definition that is `= given`;
+- a branch, as `if`, `and`, `or` and `not` are. The functions `bool::and`, `bool::or` and `bool::not` are none;
+- a string that is written out, and a function of naturals or of bytes other than one that takes a natural to the
+  elements of a unit, as `field::of` does;
+- an equality of sequences, and a function of the unit that its module in the library does not have;
+- an `index` that a protocol gives or that a role computes: a printed function gives a natural for it, and nothing says
+  that this is below the bound;
+- a loop over an array that the verifiers hold;
+- a scheme that is not over the line and the unit.
+
+Some protocols have a speaking rule and none of soundness:
 
 - one that says or draws something itself and has a call or a loop too;
 - one in which a call or a loop stands before one that starts at a coin;
@@ -722,12 +753,13 @@ unit. Some protocols have a speaking rule and none of soundness:
 - one with a loop in a loop where the inner one, or the invariant of the outer one, reads a value from before both.
 
 The printed theorems have names of their own: of variables, of constants of the library, and words of Lean. A static
-natural of a protocol with such a name has a number behind it there, `count2` for `count`. A function with the name of a
-variable has its namespace before it where the variable stands beside it. Nothing is printed of a function with another
-of these names, as `listed` is one. Nor is anything printed of a protocol or a record with the name of a variable or of
-a namespace of the libraries, with a word of Lean, or with a part of a printed name, as `Evidence` is one. The printer
-does not look for a word of Lean with an underscore in it, as `set_option`: Lean refuses the printed module of a text
-that has one for a name.
+natural of a protocol with such a name has a prime behind it there, `count'` for `count`. A function with the name of a
+variable has its namespace before it where the variable stands beside it. So has a function `check` in the theorems of a
+protocol `P`, of which a printed function is called `P.check`. Nothing is printed of a function with another of these
+names, as `listed` is one. Nor is anything printed of a protocol or a record with the name of a variable or of a
+namespace of the libraries, with a word of Lean, or with a part of a printed name, as `Evidence` is one, nor of a
+function, a protocol or a record with two underscores in a row in its name. The printer does not look for a word of Lean
+with an underscore in it, as `set_option`: Lean refuses the printed module of a text that has one for a name.
 
 ## What a text says
 

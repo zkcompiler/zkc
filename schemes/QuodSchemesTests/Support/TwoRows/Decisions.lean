@@ -211,15 +211,15 @@ def Repeated.judged : Judgement primitives where
     .compute (.tuple (.at [] rfl)) <|
     .result (.at 1 rfl)
 
-/-- **What `Repeated<n, rounds2, times>` decides** at a claim and what is on its wire: the output
+/-- **What `Repeated<n, rounds', times>` decides** at a claim and what is on its wire: the output
 claim, or none where it rejects. -/
-def Repeated.decision (n rounds2 times : Nat) (claim : (G × (Nat → G) × Unit) × F × Unit)
+def Repeated.decision (n rounds' times : Nat) (claim : (G × (Nat → G) × Unit) × F × Unit)
     (wire : (Nat → (F × F × Unit) × (Nat → ((F × (G × (Nat → G) × Unit) × Unit) × F × Unit) × Unit)
     × Unit) × Unit) : Option ((G × (Nat → G) × Unit) × (G × (Nat → G) × Unit) × Unit) :=
   (passAt (fun i s => (Scalars.decision () (wire.1 i).1).bind fun _ =>
       (passAt (fun j t => (Moved.decision n (t.1, t.2.1, ()) ((wire.1 i).2.1 j).1).bind fun next =>
       some (next.1, next.2.1, ())) (s.1, s.2.1, ()) times).bind fun last => some
-      (last.1, last.2.1, ())) (claim.1, claim.2.1, ()) rounds2).bind fun last2 => some
+      (last.1, last.2.1, ())) (claim.1, claim.2.1, ()) rounds').bind fun last2 => some
       (last2.1, last2.1, ())
 
 end

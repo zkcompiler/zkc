@@ -5,9 +5,11 @@ public import Quod.Cli.Rules.Code
 /-!
 # What has no typed code
 
-Typed code has the values of one unit, their tuples and sequences, calls, loops, and in a decision
-checks. `codeOutside` says of other code what in it is something else. A text that has such code is
-not printed.
+Typed code has truth values, naturals, bytes and the values of one unit, their tuples and sequences,
+the functions of truth values and those of the unit, calls, loops, and in a decision checks.
+`codeOutside` says of other code what in it is something else: a string that is written out is one,
+and a branch is. Of the operations of the language `if`, `and`, `or` and `not` are branches, and the
+functions `bool::and`, `bool::or` and `bool::not` are none. What has such code is not printed.
 -/
 
 namespace Quod.Cli.Rules
@@ -78,12 +80,12 @@ def expressionOutside : Expression → Option String
         if statics.families.any hasSequence then some "an equality of sequences"
         else statics.families.findSome? typeOutside
       else if sequenceFunctions.contains called then statics.families.findSome? typeOutside
-      else if (Algebra.find? called).isSome then none
+      else if truthFunctions.contains called || (Algebra.find? called).isSome then none
       else some s!"the function `{shown called}`"
   | .natural (.literal _) => none
   | .natural _ => some "a natural that is computed"
   | .boolean _ | .tuple _ | .project _ _ => none
-  | .bytes _ => some "bytes"
+  | .bytes _ => some "a string"
   | .inject _ _ => some "a case of a variant"
   | .sequence [] => some "a sequence of no item"
   | .sequence _ => none
@@ -109,7 +111,9 @@ def statementsOutside (decides : Bool) : List Statement → Option String
       | .exit _ => some "an exit"
       | .search _ _ _ _ _ _ _ => some "a search"
       | .run _ _ _ _ _ _ => some "a package"
-      | .branch _ _ _ _ => if decides && isCheck statement then none else some "a branch"
+      | .branch _ _ _ _ =>
+        if decides && isCheck statement then none
+        else some "a branch, as `if`, `and`, `or` and `not` are"
     outside <|> statementsOutside decides rest
 
 /-- Why code has no typed code, but for what it calls. -/

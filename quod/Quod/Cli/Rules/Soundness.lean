@@ -14,8 +14,8 @@ Between it and the laws of the nodes stand three declarations. `P.given` puts th
 author where the laws ask for them; `P.nodes_given` gives what the laws leave open (`Asked`), from
 the premises of `P.sound`; and `P.start` is what stands before the first node.
 
-A round calls nothing. Its rule takes what an author says of a round, and one that ends with a coin
-has beside it a rule from a count of the coins that pass (`P.sound_few`).
+A round calls nothing. Its rule takes what an author says of a round, and one with a single coin has
+beside it a rule from a count of the coins that pass (`P.sound_few`).
 -/
 
 namespace Quod.Cli.Rules
@@ -337,12 +337,13 @@ def straight (calls : List Filler) (here : Here) (values : List Known) :
     return ((values.getD position .none).phrase :: asked, value)
   | _ :: _, _ => none
 
-/-- The rule of a round that says some messages and then draws one coin: an author counts, for a
-claim that is not valid, the coins that pass its checks and give an output claim that holds. -/
+/-- The rule of a round that draws one coin: an author counts, for a claim that is not valid, the
+coins that pass its checks and give an output claim that holds. Where something is said after the
+coin, these are the coins after which something can be said that does so. -/
 def soundFromCount (text : Text) (one : Protocol) : Option Declaration := do
   let entries ← one.entries
-  let (false, coin) ← entries.getLast? | none
-  guard (entries.dropLast.all (·.1))
+  let (before, (_, coin) :: after) := entries.span (·.1) | none
+  guard (after.all (·.1))
   let name := one.name
   let here := one.here
   let source := one.linked.source.signature
@@ -353,37 +354,47 @@ def soundFromCount (text : Text) (one : Protocol) : Option Declaration := do
   let (asked, output) ← straight (one.decisionCalls text) here
     [wire, .ofSized (word "claim") source.claim] inner last
   let holds : Phrase := apply "holds" [output.sized source.output]
-  let event := " ∧ ".intercalate (asked.map (·.holds.text) ++ [holds.text])
-  let drawn := orUnused event "coin"
+  let passing := " ∧ ".intercalate (asked.map (·.holds.text) ++ [holds.text])
+  let drawn := orUnused passing "coin"
   let naturals := binder one.naturals "Nat"
   let applied := arguments one.naturals
   let type (type : Ty) : String := (here.valueType type).text
-  let messages := (entries.zip names).dropLast
+  let binders (text : String) (messages : List ((Bool × Ty) × String)) : String :=
+    String.join (messages.map fun ((_, one), name) => binder [orUnused text name] (type one))
+  let messages := (entries.zip names).take before.length
+  let answers := (entries.zip names).drop (before.length + 1)
+  let event := if answers.isEmpty then passing else s!"∃{binders passing answers}, {passing}"
   let said := arguments (messages.map (·.2))
+  let whatever := if messages.isEmpty then "" else
+    if answers.isEmpty then "whatever is said, " else "whatever is said before the coin, "
   let passes := (List.range asked.length).map fun number =>
     if asked.length = 1 then "passes" else s!"passes{number + 1}"
   let gives := s!"({name}.gives I _{applied} claim {(tuple names).text})"
   let steps := passes.zipIdx.map fun (passed, place) =>
     s!"⏎have ⟨{passed}, gives⟩ := of_demand {if place = 0 then gives else "gives"} gave"
-  let last := if passes.isEmpty then s!"⏎(of_finish {gives} gave held :))"
-    else s!"⏎⟨{", ".intercalate (passes ++ ["(of_finish gives gave held :)"])}⟩)"
+  let finished := s!"(of_finish {if passes.isEmpty then gives else "gives"} gave held :)"
+  let parts := answers.map (·.2) ++ passes
+  let last := if parts.isEmpty then s!"⏎{finished})"
+    else s!"⏎⟨{", ".intercalate (parts ++ [finished])}⟩)"
   let relation (name : String) (type : Ty) : String :=
     implicit [name] s!"{here.beforeArrow type} → Prop"
   return [
-    doc <| s!"**`{name}` from a count of its coins**: where the claim is not valid, whatever is " ++
-      "said, no more than `count` coins pass its checks and give an output claim that holds.",
+    doc <| s!"**`{name}` from a count of its coins**: where the claim is not valid, {whatever}" ++
+      if answers.isEmpty then
+        "no more than `count` coins pass its checks and give an output claim that holds."
+      else "there are no more than `count` coins after which something can be said that passes " ++
+        "its checks and gives an output claim that holds.",
     s!"noncomputable def {name}.sound_few{naturals}{implicit ["count"] "Nat"}{
       relation "valid" source.claim}{relation "holds" source.output}",
-    s!"    (few : ∀{binder ["claim"] (type source.claim)}{
-      String.join (messages.map fun ((_, one), name) =>
-        binder [orUnused event name] (type one))}, " ++
+    s!"    (few : ∀{binder ["claim"] (type source.claim)}{binders event messages}, " ++
       s!"¬ valid claim → \{{drawn} : {type coin} | {event}}.ncard ≤ count) :",
     s!"    {name}.Evidence answers{applied} valid holds ((count : ENNReal) / (Nat.card {
       (here.valueType coin).argument} : ENNReal)) :=",
     s!"  .ofFew {name}.plain rfl ({name}.claimType{applied}) ({name}.wireType{applied}) ({
       name}.outputType{applied}) rfl",
-    s!"    fun claim{said} => ⟨chance_of_count (fun coin ⟨_, gave, held⟩ =>{String.join steps}{
-      last} (few claim{said}), fun _ => trivial⟩"]
+    s!"    fun claim{said} => ⟨chance_of_count rfl (fun coin {(tuple (answers.map (·.2))).text
+      } ⟨_, gave, held⟩ =>{String.join steps}{last} (few claim{said}), fun _{
+      String.join (answers.map fun _ => " _")} => trivial⟩"]
 
 /-- The rule of a round, from what an author says of a round. -/
 def soundRound (one : Protocol) : Declaration :=

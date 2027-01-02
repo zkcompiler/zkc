@@ -59,6 +59,7 @@ def product (types : List Phrase) : Phrase :=
 def functionType (elements : Elements) : Ty → Phrase
   | .bool => word "Bool"
   | .nat | .bounded _ => word "Nat"
+  | .bytes => word "ByteArray"
   | .primitive key => elements.type key
   | .sequence item _ => ⟨s!"Nat → {(functionType elements item).text}", .arrow⟩
   | .tuple items => product (items.map (functionType elements))
@@ -126,6 +127,7 @@ def ground (here : Here) : Ty → Phrase
 def valueType (here : Here) : Ty → Phrase
   | .bool => word "Bool"
   | .nat => word "Nat"
+  | .bytes => word "ByteArray"
   | .primitive key => here.elements.type key
   | .bounded size => apply "Fin" [here.size size]
   | .sequence item size =>
@@ -159,6 +161,7 @@ mutual
 /-- A value of a type of the text as a function takes it: a sequence is a function of all
 naturals. -/
 def unsized (value : Phrase) : Ty → Phrase
+  | .sequence (.tuple []) _ => apply (everywhere (.tuple [])).text [value]
   | .sequence item _ =>
     let place := word (placeIn value.text)
     let inner := unsized (apply value.text [place]) item
@@ -182,15 +185,32 @@ def hasSequence : Ty → Bool
   | .tuple items => items.any hasSequence
   | _ => false
 
+/-- Whether an `index` stands in a type. -/
+def hasIndex : Ty → Bool
+  | .bounded _ => true
+  | .sequence item _ => hasIndex item
+  | .tuple items => items.any hasIndex
+  | _ => false
+
+/-- What a function gives has the lengths of a type, where there is no `index` in it. A function
+gives a natural for one. -/
+def atBounds (type : Ty) (value : Phrase) : Phrase :=
+  if hasIndex type then
+    wordless "nothing says that a natural there is below the bound of an `index`"
+  else value
+
 mutual
 
 /-- What a function gives, at the places of a type of the text. -/
 def sized (value : Phrase) : Ty → Phrase
+  | .bounded size => atBounds (.bounded size) value
   | .sequence item _ =>
     let place := placeIn value.text
     function place (sized (apply value.text [word place]) item).text
   | .tuple items =>
-    if items.any hasSequence then tuple (sizedParts value 0 items) else value
+    if items.any fun item => hasSequence item || hasIndex item then
+      tuple (sizedParts value 0 items)
+    else value
   | _ => value
 termination_by structural type => type
 

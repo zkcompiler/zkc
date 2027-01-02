@@ -72,11 +72,11 @@ def place : Quod.Cli.Rules.Place where
   file := "small.quod"
   space := `One.Small
 
-/-- What is printed of a text. -/
+/-- What is printed of a text, and of one that is refused the reason in the place of a module. -/
 def printed (text : List Nat) : List Printed :=
   match elaborateWith [arithmetic] text records with
   | .ok made => modulesOf made place
-  | .error _ => []
+  | .error refusal => [⟨"refused", "", [refusal.rule.message]⟩]
 
 /-- Functions, protocols and a relation. A size, a parameter, a function and two protocols have
 names that the printer has uses for. -/
@@ -276,30 +276,138 @@ def declared (name start : String) (modules : List Printed := small) : List Stri
   ((linesOf name modules).dropWhile (!·.startsWith start)).takeWhile (· ≠ "")
 
 /-- The statement of a declaration whose proof begins with a law. -/
-def stated (name start : String) : List String :=
-  (declared name start).takeWhile (!·.startsWith "  .")
+def stated (name start : String) (modules : List Printed := small) : List String :=
+  (declared name start modules).takeWhile (!·.startsWith "  .")
 
--- A parameter by the name of the field has a number behind it, and the state after the loop, which
+-- A parameter by the name of the field has a prime behind it, and the state after the loop, which
 -- is used twice, a name.
 #guard declared "Functions" "def total " = [
-  "def total (i : Nat) (F2 : Nat → F) (x : F) : F :=",
-  "  let y := stateAt (fun j s => s + F2 j * x) ((0 : Nat) : F) i",
+  "def total (i : Nat) (F' : Nat → F) (x : F) : F :=",
+  "  let y := stateAt (fun j s => s + F' j * x) ((0 : Nat) : F) i",
   "  y * y"]
 
 #guard declared "Decisions" "def Round.decision " = [
-  "def Round.decision (count2 : Nat) (claim : F) (wire : F × F × Unit) : Option F :=",
-  "  if Round.check count2 claim wire.1 then some (wire.1 + wire.2.1) else none"]
+  "def Round.decision (count' : Nat) (claim : F) (wire : F × F × Unit) : Option F :=",
+  "  if Round.check count' claim wire.1 then some (wire.1 + wire.2.1) else none"]
 
 -- An author counts the coins that pass.
 #guard stated "Rules" "noncomputable def Round.sound_few " = [
-  "noncomputable def Round.sound_few (count2 : Nat) {count : Nat} {valid : Element I → Prop}",
+  "noncomputable def Round.sound_few (count' : Nat) {count : Nat} {valid : Element I → Prop}",
   "    {holds : Element I → Prop}",
   "    (few : ∀ (claim : Element I) (message : Element I), ¬ valid claim →",
-  "        {coin : Element I | Round.check (F := Element I) count2 claim message = true ∧ holds",
+  "        {coin : Element I | Round.check (F := Element I) count' claim message = true ∧ holds",
   "        (message + coin)}.ncard ≤ count) :",
-  "    Round.Evidence answers count2 valid holds " ++
+  "    Round.Evidence answers count' valid holds " ++
     "((count : ENNReal) / (Nat.card (Element I) : ENNReal))",
   "        :="]
+
+/-- Truth values: functions of them alone and with an equality, and a round whose check and whose
+result have some. -/
+def truthful : List Printed :=
+  printed <| head ++ characters% "
+def one_of(x: bool, y: bool) -> bool:
+    return bool::and(bool::or(x, y), bool::not(bool::and(x, y)))
+
+def turned(x: field, y: field, b: bool) -> bool:
+    return bool::not(b) == bool::not(x == y)
+
+protocol Tells roles(P, public V)(claim: bool @all, own: field @P) -> (next: bool @all):
+    a <- send own to V
+    r <- draw bool from V to P
+    guard @V bool::or(a == field::of(0), bool::not(bool::or(r, claim)))
+    return bool::and(claim, r)
+"
+
+-- They are operators of Lean, with the brackets that these need.
+#guard declared "Functions" "def one_of " truthful = [
+  "def one_of (x : Bool) (y : Bool) : Bool :=",
+  "  (x || y) && !(x && y)"]
+#guard declared "Functions" "def turned " truthful = [
+  "def turned [DecidableEq F] (x : F) (y : F) (b : Bool) : Bool :=",
+  "  decide ((!b) = (!decide (x = y)))"]
+-- In typed code each is known by its place among the three.
+#guard (declared "Functions" "def one_of.typed " truthful).drop 4 = [
+  "    .compute (.truth (.at 0 rfl) (.at [1, 0] rfl)) <|",
+  "    .compute (.truth (.at 1 rfl) (.at [2, 1] rfl)) <|",
+  "    .compute (.truth (.at 2 rfl) (.at [0] rfl)) <|",
+  "    .compute (.truth (.at 1 rfl) (.at [2, 0] rfl)) <|",
+  "    .result (.at 0 rfl)"]
+#guard (declared "Decisions" "def Tells.check " truthful).drop 1 = [
+  "  decide (message = ((0 : Nat) : F)) || !(coin || claim)"]
+#guard stated "Rules" "noncomputable def Tells.sound_few " truthful = [
+  "noncomputable def Tells.sound_few {count : Nat} {valid : Bool → Prop} {holds : Bool → Prop}",
+  "    (few : ∀ (claim : Bool) (message : Element I), ¬ valid claim →",
+  "        {coin : Bool | Tells.check (F := Element I) claim message coin = true ∧ holds",
+  "        (claim && coin)}.ncard ≤ count) :",
+  "    Tells.Evidence answers valid holds ((count : ENNReal) / (Nat.card Bool : ENNReal)) :="]
+
+/-- Rounds in which something is said after a coin: in the first something is said before the coin
+too, and both answers are read. In the second nothing reads the answer, and the third has a second
+coin. -/
+def answered : List Printed :=
+  printed <| head ++ characters% "
+protocol Answers<n: nat> roles(P, public V)(claim: field @all, own: field @P) -> (
+        next: field @all):
+    a <- send own to V
+    r <- draw field from V to P
+    b <- send own + r to V
+    guard @V a + r == b
+    c <- send own to V
+    return b * c
+
+protocol Unheard roles(P, public V)(claim: field @all) -> (next: field @all):
+    r <- draw field from V to P
+    a <- send claim from P to V
+    return claim + r
+
+protocol Again roles(P, public V)(claim: field @all) -> (next: field @all):
+    r <- draw field from V to P
+    a <- send claim from P to V
+    s <- draw field from V to P
+    return a * r + s
+"
+
+-- The coins are counted after which something can be said that passes. What is said before the coin
+-- is given first, and what is said after it is in the count.
+#guard stated "Rules" "noncomputable def Answers.sound_few " answered = [
+  "noncomputable def Answers.sound_few (n : Nat) {count : Nat} {valid : Element I → Prop}",
+  "    {holds : Element I → Prop}",
+  "    (few : ∀ (claim : Element I) (message1 : Element I), ¬ valid claim →",
+  "        {coin : Element I | ∃ (message2 : Element I) (message3 : Element I), Answers.check",
+  "        (F := Element I) n message1 coin message2 = true ∧ holds (message2 * message3)}.ncard ≤",
+  "        count) :",
+  "    Answers.Evidence answers n valid holds " ++
+    "((count : ENNReal) / (Nat.card (Element I) : ENNReal)) :="]
+#guard ((stated "Rules" "noncomputable def Unheard.sound_few " answered).drop 2).take 2 = [
+  "    (few : ∀ (claim : Element I), ¬ valid claim →",
+  "        {coin : Element I | ∃ (_message : Element I), holds (claim + coin)}.ncard ≤ count) :"]
+-- A round with two coins has the rule for what an author says of a round, and no count.
+#guard (["sound ", "sound_few "].map fun name =>
+  (declared "Rules" s!"noncomputable def Again.{name}" answered).isEmpty) = [false, true]
+
+/-- A round that gives an index, a protocol that calls it, and a round whose prover says one. -/
+def indexed : List Printed :=
+  printed <| head ++ characters% "
+protocol Place<n: nat> roles(P, public V)(claim: index<n + 1> @all) -> (next: index<n + 1> @all):
+    r <- draw field from V to P
+    return claim
+
+protocol Calls<n: nat> roles(P, public V)(claim: index<n + 1> @all):
+    next <- Place<n>(claim)
+
+protocol Tells<n: nat> roles(P, public V)(claim: index<n + 1> @all, x: field @all):
+    said <- send (claim, x) from P to V
+    guard @V said.0 == claim
+"
+
+-- A function gives a natural for an index, and nothing says that it is below the bound.
+#guard ((indexed.filter (·.name = "Functions")).flatMap (·.missing)).drop 3 = [
+  "`Place` has no typed code: nothing says that a natural there is below the bound of an `index`.",
+  "`Calls` has no typed code: it calls `Place`."]
+#guard (indexed.filter (·.name = "SpokenRules")).flatMap (·.missing) = [
+  "`Tells` has no speaking rule here: nothing says that a natural there is below the bound of " ++
+    "an `index`."]
+#guard !(declared "Rules" "noncomputable def Tells.sound " indexed).isEmpty
 
 -- An author gives the invariant of a loop.
 #guard stated "Rules" "noncomputable def Rounds.sound " = [
@@ -429,7 +537,7 @@ protocol Evidence<n: nat> roles(P, public V)(claim: field @all, xs: [field; n] @
 #guard ["past", "Nat"].all fun name =>
   !(declared "SpokenRules" s!"theorem {name}.spoken " taken).isEmpty
 #guard (declared "Rules" "noncomputable def Left.sound " taken).any
-  (·.startsWith "noncomputable def Left.sound (path2 : Nat) ")
+  (·.startsWith "noncomputable def Left.sound (path' : Nat) ")
 #guard (linesOf "SpokenRules" taken).contains "        fun _ _ _ =>"
 
 /-! ## Names that the printer keeps
@@ -450,7 +558,7 @@ def terms (one : Printed) : List String :=
 keep. What stands before a colon is bound there or names an argument. -/
 def unkept [algebra : Algebra] (text : List Nat) (modules : List Printed) : List String :=
   let said := words (String.ofList (text.map Char.ofNat))
-  let kept := algebra.termNames ++ openedSpaces ++ said
+  let kept := algebra.termNames ++ openedSpaces ++ said ++ said.map (s!"{·}'")
   let heads := modules.flatMap fun one =>
     ((terms one).zip ((terms one).drop 2)).filterMap fun (head, after) =>
       if after = ":" then none else some ((head.splitOn ".").headD "")

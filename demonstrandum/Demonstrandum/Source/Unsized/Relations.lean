@@ -352,7 +352,7 @@ noncomputable def Evidence.ofNodes {whole : Whole I (Val I.carrier) Unit}
 
 end
 
-/-! ## A round whose last step is its one coin -/
+/-! ## A round with one coin -/
 
 /-- A uniform value has a property with the chance of the values that have it. -/
 theorem drawn_le {α : Type} [SampleableType α] {event : α → Prop} {count : Nat}
@@ -363,17 +363,26 @@ theorem drawn_le {α : Type} [SampleableType α] {event : α → Prop} {count : 
   rw [Nat.card_eq_fintype_card, SampleableType.prEvent_uniformSample_le_div_iff]
   simpa [Set.ncard_eq_toFinset_card'] using few
 
-/-- **What an author proves where one coin is the last step, from a count**: the first part of `Few`
-at such a block. -/
+/-- **What an author proves where no challenge follows a coin, from a count**: the first part of
+`Few` at such a block. Few are the coins after which something can be said that ends the wire
+well. -/
 theorem chance_of_count {At : OracleLabel → Type} [∀ type, SampleableType (CoinOf I type)]
-    {valid : Prop} {type : GroundTy} {final : Round.Values I At [.drawn type] → Prop}
-    {event : El I.carrier type → Prop} {count : Nat} (gives : ∀ coin, final (coin, ()) → event coin)
+    {valid : Prop} {type : GroundTy} {rest : List Round.Entry}
+    {final : Round.Values I At (.drawn type :: rest) → Prop} {event : El I.carrier type → Prop}
+    {count : Nat} (silent : quiet rest = true)
+    (gives : ∀ coin values, final (coin, values) → event coin)
     (few : ¬ valid → {coin | event coin}.ncard ≤ count)
-    (coins : Round.Drawable vocabulary [.drawn type]) (invalid : ¬ valid) :
+    (coins : Round.Drawable vocabulary (.drawn type :: rest)) (invalid : ¬ valid) :
     Pr{let held ← ends coins final}[held] ≤
-      (count : ENNReal) / (Nat.card (El I.carrier type) : ENNReal) :=
-  (Round.prEvent_after_last _ _).trans_le ((prEvent_mono _ _ _ gives).trans
-    (@drawn_le _ (inferInstanceAs (SampleableType (CoinOf I ⟨type, coins.1⟩))) _ _ (few invalid)))
+      (count : ENNReal) / (Nat.card (El I.carrier type) : ENNReal) := by
+  have each : ends coins final = ($ᵗ (CoinOf I ⟨type, coins.1⟩)) >>= fun value =>
+      pure (∃ values, final (value, values)) :=
+    congrArg _ (funext fun value => ends_of_quiet coins.2 _ silent)
+  rw [each]
+  exact (Round.prEvent_after_last _ _).trans_le
+    ((prEvent_mono _ _ _ fun coin ⟨values, held⟩ => gives coin values held).trans
+      (@drawn_le _ (inferInstanceAs (SampleableType (CoinOf I ⟨type, coins.1⟩))) _ _
+        (few invalid)))
 
 /-- A decision that gives something passes its first check, and gives what is behind it. -/
 theorem of_demand {α β : Type} {given : Option β} {truth : Bool} {rest : Option α} {f : α → β}

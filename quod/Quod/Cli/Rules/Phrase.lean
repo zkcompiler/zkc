@@ -23,7 +23,9 @@ inductive Rank where
   /-- What goes on as far as it can: a function, a quantifier, an `if`, a `let`. -/
   | free
   | arrow
-  /-- Propositions that all hold, or types of which a value has a part each. -/
+  /-- Truth values of which one holds. -/
+  | either
+  /-- Propositions or truth values that all hold, or types of which a value has a part each. -/
   | joined
   /-- An equality or an order. -/
   | relation
@@ -131,9 +133,22 @@ def equals (one other : Phrase) : Phrase :=
 def below (one other : Phrase) : Phrase :=
   ⟨s!"{one.at .sum} < {other.at .sum}", .relation⟩
 
+/-- Whether one of two truth values holds. -/
+def either (one other : Phrase) : Phrase :=
+  ⟨s!"{one.at .either} || {other.at .joined}", .either⟩
+
+/-- Whether both of two truth values hold. -/
+def both (one other : Phrase) : Phrase :=
+  ⟨s!"{one.at .joined} && {other.at .relation}", .joined⟩
+
+/-- Whether a truth value does not hold. An equality behind it would be read as a part of it, so it
+holds together as little as one. -/
+def negated (one : Phrase) : Phrase :=
+  ⟨s!"!{one.at .application}", .relation⟩
+
 /-- That a truth value is true. -/
 def holds (one : Phrase) : Phrase :=
-  ⟨s!"{one.text} = true", .relation⟩
+  ⟨s!"{one.at .sum} = true", .relation⟩
 
 /-- A proof of the first of two propositions, from one of both. -/
 def first (one : Phrase) : Phrase :=
@@ -305,7 +320,8 @@ def placeOf (at_ : Phrase → String) : String :=
 def ownWords : List String :=
   ["At", "after", "answers", "argument", "author", "behind", "below", "budget", "call", "claim",
     "coin", "count", "covered", "current", "each", "ended", "few", "fields", "gave", "gives",
-    "held", "holds", "kept", "known", "largest", "last", "later", "less", "long", "loop", "made",
+    "held", "holds", "item", "kept", "known", "largest", "last", "later", "less", "long", "loop",
+    "made",
     "member", "message", "next", "out", "outer", "output", "own", "packet", "passed", "passes",
     "prime", "prover", "related", "relation", "result", "rounds", "said", "same", "scope", "starts",
     "state", "stated", "step", "together", "valid", "value", "values", "weaker", "wire", "within",
@@ -332,23 +348,28 @@ def leanWords : List String :=
 
 /-- The constants of Lean and of the libraries that printed terms have, but for those of a unit. -/
 def constants : List String :=
-  ["Asks", "Author", "Bool", "Budget", "Callee", "Callees", "Children", "CoinOf", "DecidableEq",
-    "Demonstrandum", "ENNReal", "Export", "Exported", "Expr", "Fact", "Fin", "Finite", "Function",
-    "Given", "GoalPublished", "HeldAt", "Id", "Interpretation", "Judgement", "Known", "Law", "List",
-    "Nat", "NeZero", "NodeOwed", "NodeSound", "NodesOwed", "NodesSound", "Option", "OptionT",
-    "OverLine", "Primes", "QueryImpl", "Resolved", "Round", "SampleableType", "Scope", "Shape",
-    "Site", "Source", "True", "Ty", "Unit", "Val", "Vocabulary", "Whole", "acceptsLinked",
-    "acceptsLinked_congr", "actionMeaning", "around_at", "ask_eq", "beforeAll", "benchOf", "bodyAt",
-    "callMeaning", "calledScope", "calledScope_older", "calledScope_output", "calledScope_result",
-    "carried_at", "catalogue", "chance_of_count", "checked", "childrenOf", "computed_list",
-    "computed_part", "computed_tuple", "congrArg", "count_of_below", "decide", "decode",
-    "demand_eq", "encode", "exportHeldAt", "exportHeldAt_le", "exportOfAlways", "false",
+  ["Asks", "Author", "Bool", "Budget", "ByteArray", "Callee", "Callees", "Children", "CoinOf",
+    "DecidableEq", "Demonstrandum", "ENNReal", "Export", "Exported", "Expr", "Fact", "Fin",
+    "Finite", "Function", "Given", "GoalPublished", "HeldAt", "Id", "Interpretation", "Judgement",
+    "Known", "Law", "List", "Nat", "NeZero", "NodeOwed", "NodeSound", "NodesOwed", "NodesSound",
+    "Option", "OptionT", "OverLine", "Primes", "QueryImpl", "Resolved", "Round", "SampleableType",
+    "Scope", "Shape", "Site", "Source", "True", "Ty", "Unit", "Val", "Vocabulary", "Whole",
+    "acceptsLinked", "acceptsLinked_congr", "actionMeaning", "around_at", "ask_eq", "beforeAll",
+    "benchOf", "bodyAt", "callMeaning", "calledScope", "calledScope_older", "calledScope_output",
+    "calledScope_result", "carried_at", "catalogue", "chance_of_count", "checked", "childrenOf",
+    "computed_list", "computed_part", "computed_tuple", "congrArg", "count_of_below", "decide",
+    "decode", "demand_eq", "encode", "exportHeldAt", "exportHeldAt_le", "exportOfAlways", "false",
     "fixedAnswers", "givesAt", "hears_of_plain", "itemsOf", "itemsOf_length", "judgedBy", "le_rfl",
     "linkedDecision", "listed", "loop_eq", "loosened", "meaningAll", "none", "nth", "of_carried",
     "of_demand", "of_finish", "of_invoke", "of_loop", "of_output", "of_own", "of_perform",
     "of_shared", "opensHeard", "outputOf", "passAt", "provers", "pure", "reads_at", "reads_of",
     "rfl", "siteOf", "sized_tidy", "sizes_tidy", "some", "stateAt", "trivial", "true", "valuesAt",
     "valuesAt_again", "valuesAt_more", "wire_written"]
+
+/-- Why nothing is printed of a function, a protocol or a record with this name: the names of its
+theorems begin with it, and Mathlib refuses a name with two underscores in a row. -/
+def underscores (name : String) : Option String :=
+  if (name.splitOn "__").length = 1 then none else some "its name has two underscores in a row"
 
 /-- What stands behind the name of a protocol or of a record in the names of what is printed of
 it. -/
@@ -371,10 +392,11 @@ def isOwn (words : List String) (name : String) : Bool :=
   let word := (name.dropEndWhile Char.isDigit).toString
   word.length ≤ 1 || words.contains word
 
-/-- Names of a text as printed terms have them. One that is a word of theirs, or that is in use, has
-a number behind it. -/
-def renamed (inUse : List String) (names : List String) : List String :=
-  names.foldl (init := []) fun others name => others ++ [unused (others ++ inUse) name]
+/-- Names of a text as printed terms have them. One that is a word of theirs has a prime behind it,
+which no name of a text has. What is there twice has a number behind it. -/
+def renamed (isTaken : String → Bool) (names : List String) : List String :=
+  names.foldl (init := []) fun others name =>
+    others ++ [unused others (if isTaken name then s!"{name}'" else name)]
 
 /-- A function of names whose value is a phrase. A name that the phrase has no use of is a blank.
 Where the phrase is a function at these names, or at some and then the last of these, it is that

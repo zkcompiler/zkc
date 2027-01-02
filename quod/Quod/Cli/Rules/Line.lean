@@ -43,15 +43,32 @@ def apart (line : String) : String :=
 def isDoc (line : String) : Bool :=
   line.startsWith "/-- "
 
+/-- The name that a declaration declares. -/
+def titleOf (lines : List String) : Option String :=
+  lines.findSome? fun line =>
+    ["theorem ", "def ", "noncomputable def ", "abbrev ", "structure "].findSome? fun kind =>
+      if line.startsWith kind then
+        some ((line.drop kind.length).takeWhile fun letter =>
+          isLetter letter || letter = '.').toString
+      else none
+
+/-- Whether a short name stands for one of the names that are `declared`, where a declaration has
+this title. Lean looks for it behind each part of the title first. -/
+def isHiddenIn (declared : List String) (title name : String) : Bool :=
+  let parts := title.splitOn "."
+  (List.range (parts.length - 1)).any fun before =>
+    declared.contains (".".intercalate (parts.take (before + 1) ++ [name]))
+
 /-- The lines of a declaration without the marks of the printer, in a namespace with this name at
-its end. A function of the text has the name before its own where its own stands in the declaration
-for something else. -/
-def plainly (space : String) (lines : List String) : List String :=
+its end that has the names `declared`. A function of the text has the name before its own where its
+own stands in the declaration for something else. -/
+def plainly (space : String) (declared lines : List String) : List String :=
   let others := (lines.filter (!isDoc ·)).flatMap words
+  let isHidden := isHiddenIn declared ((titleOf lines).getD "")
   lines.map fun line => String.join <| (words (unmarked line)).map fun word =>
     if !word.startsWith "⌂" then word else
       let name := (word.drop 1).toString
-      if others.contains name then s!"{space}.{name}" else name
+      if others.contains name || isHidden name then s!"{space}.{name}" else name
 
 /-! ## At the last blank -/
 

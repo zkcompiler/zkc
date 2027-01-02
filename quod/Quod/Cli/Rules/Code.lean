@@ -39,11 +39,22 @@ structure Function where
 
 namespace Function
 
-/-- Its name as a term has it, with its marks. The name of a check has a dot in it, and no variable
-has. -/
+/-- A name of it as a term has it. The name of a check has a dot in it, and no variable has. -/
+private def inTerm (name : String) : String :=
+  if name.contains '.' then name else ofText name
+
+/-- Its name as a term has it, with its marks. -/
 def said (one : Function) : String :=
-  let name := if one.name.contains '.' then one.name else ofText one.name
-  (computed one.classes (word name)).text
+  (computed one.classes (word (inTerm one.name))).text
+
+/-- The name of the theorem that says what function its typed code is. A prime stands there for an
+underscore at the end of its own name: Mathlib refuses a name with two in a row. -/
+def valued (one : Function) : String :=
+  if one.name.endsWith "_" then s!"{one.name}value'" else s!"{one.name}_value"
+
+/-- The same as a term has it. -/
+def valuedSaid (one : Function) : String :=
+  inTerm one.valued
 
 /-- The same with each type of the unit that stands in it. -/
 def atTypes (one : Function) (elements : Elements) : String :=
@@ -95,6 +106,10 @@ def places (positions : List Nat) : String :=
 def readings (positions : List Nat) : String :=
   positions.foldl (init := ".none") fun before position => s!"(.more {before} {place position})"
 
+/-- The functions of truth values, in the order in which typed code has them. -/
+def truthFunctions : List Key :=
+  [Core.boolOr.key, Core.boolAnd.key, Core.boolNot.key]
+
 /-- An expression as typed code. `which` says the function that is called, where nothing around the
 code does. -/
 def typedExpression (which : String := "") : Expression → String
@@ -107,9 +122,10 @@ def typedExpression (which : String := "") : Expression → String
     else if called = Core.sequenceChunks.key then s!".chunks {size 0} {size 1} {argument 0}"
     else if called = Core.dataEq.key then
       s!".equal {((types.map flat).headD nothing).argument} {argument 0} {argument 1}"
-    else match Algebra.find? called with
-      | some (position, _) => s!".function {which}{place position} [] {places arguments}"
-      | none => nothing.text
+    else match truthFunctions.idxOf? called, Algebra.find? called with
+      | some position, _ => s!".truth {which}{place position} {places arguments}"
+      | none, some (position, _) => s!".function {which}{place position} [] {places arguments}"
+      | none, none => nothing.text
   | .natural (.literal value) => s!".natural {value}"
   | .boolean value => s!".boolean {value}"
   | .tuple items => s!".tuple {places items}"

@@ -1,5 +1,7 @@
 module
 
+import QuodSchemesTests.Support.Inverses.Author.Given
+import QuodSchemesTests.Support.Inverses.Published
 import QuodSchemesTests.Support.RandomMultiple.Author.Given
 import QuodSchemesTests.Support.RandomMultiple.Published
 import QuodSchemesTests.Support.TwoRows.Published
@@ -10,7 +12,8 @@ import QuodTests.Support.KernelRfl
 
 The scheme of random multiples is such a record over the arithmetic of a field
 (`QuodSchemesTests.Support.RandomMultiple`), and that of two rows over a group with its scalars
-(`QuodSchemesTests.Support.TwoRows`). Their statements are published at every size at which two
+(`QuodSchemesTests.Support.TwoRows`). That of two inverses has a witness and no size
+(`QuodSchemesTests.Support.Inverses`). Their statements are published at every size at which two
 programs pass: that the record makes an instance, and that the error of the goal covers the
 protocol. Here both pass at one size of each, so the statements hold of an instance, and the
 relation and the bound stand in a reader's words.
@@ -74,6 +77,52 @@ example : ((TwoRows.Rows.scheme.made [2] catalogue provers).get rows_made).1.Com
     (PrimeGroup.carrier 98784247763 Primes.mersenne) (TwoRowsRules.Rows.claim 2) (.tuple []) Sums
     fun _ => 0 :=
   TwoRows.Published.Rows.complete 2 rows_made
+
+/-! ## With a witness -/
+
+/-- The record makes an instance and its prover. -/
+theorem nonzero_made : (Inverses.Nonzero.scheme.made [] catalogue provers).isSome = true := by
+  kernel_rfl
+
+/-- Two elements of the field of `inverses.quod`. -/
+abbrev Two : Type := ZMod Primes.p25519 × ZMod Primes.p25519 × Unit
+
+/-- The type of these in the language. -/
+def two : GroundTy :=
+  .tuple [.primitive key% "field", .primitive key% "field"]
+
+/-- **The instance is sound**: two elements of which one has no inverse are accepted with at most
+this chance, though the prover speaks after the coin too. -/
+example : ((Inverses.Nonzero.scheme.made [] catalogue provers).get nonzero_made).1.Sound catalogue
+    (Arithmetic.carrier (ZMod Primes.p25519)) two two
+    (fun (values inverses : Two) => values.1 * inverses.1 = 1 ∧ values.2.1 * inverses.2.1 = 1)
+    fun budget => (budget key% "line.queries" + (1 : Nat)) *
+      ((2 ^ 256 + 1 : Nat) / (2 ^ 256 : Nat) * ((1 : Nat) / (Primes.p25519 : Nat))) :=
+  Inverses.Published.Nonzero.sound nonzero_made (by decide +kernel)
+
+/-- **It is complete** with that prover, which knows the inverses. -/
+example : ((Inverses.Nonzero.scheme.made [] catalogue provers).get nonzero_made).1.Complete
+    catalogue ((Inverses.Nonzero.scheme.made [] catalogue provers).get nonzero_made).2
+    (Arithmetic.carrier (ZMod Primes.p25519)) two two
+    (fun (values inverses : Two) => values.1 * inverses.1 = 1 ∧ values.2.1 * inverses.2.1 = 1)
+    fun _ => 0 :=
+  Inverses.Published.Nonzero.complete nonzero_made
+
+/-- **The answers belong in the count.** With answers that are given before the coin, one coin at
+the most passes for any two elements, those with inverses among them. But a prover that answers
+after the coin passes at every coin for these. So a count with the answers before the coin would
+bound the chance of a claim that always passes. -/
+example {F : Type} [Field F] [DecidableEq F] (values : F × F × Unit) (shift : F) :
+    (∀ answers,
+        {coin : F | InversesRules.taken values answers (shift + coin) = true}.ncard ≤ 1) ∧
+      ∀ inverses, InversesRules.Inverse values inverses = true → ∀ coin, ∃ answers,
+        InversesRules.taken values answers (shift + coin) = true := by
+  refine ⟨fun answers => ?_, fun inverses related coin => ⟨_, Inverses.Author.taken_product values
+    inverses ((Inverses.Author.inverse_iff values inverses).mp related) (shift + coin)⟩⟩
+  refine le_of_le_of_eq (Set.ncard_le_ncard (t := {values.1 * answers.1 - shift}) ?_
+    (Set.finite_singleton _)) (Set.ncard_singleton _)
+  exact fun coin right =>
+    eq_sub_of_add_eq' ((Inverses.Author.taken_iff values answers _).mp right).1.symm
 
 /-! ## The uses of a record -/
 

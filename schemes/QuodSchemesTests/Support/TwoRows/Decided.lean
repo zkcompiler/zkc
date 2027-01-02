@@ -272,13 +272,13 @@ theorem Moved.gives {At : Demonstrandum.OracleLabel → Type} (behind : Source.R
 
 omit [Declared v] [OfModule I] in
 /-- The value of the decision of `Repeated` as typed code is its function. -/
-theorem Repeated.judged_value (n rounds2 times : Nat)
+theorem Repeated.judged_value (n rounds' times : Nat)
     (claim : (GroupElement I × (Nat → GroupElement I) × Unit) × Scalar I × Unit)
     (wire : (Nat → (Scalar I × Scalar I × Unit) ×
     (Nat → ((Scalar I × (GroupElement I × (Nat → GroupElement I) × Unit) × Unit) × Scalar I × Unit)
     × Unit) × Unit) × Unit) :
-    Repeated.judged.value (operations I.carrier) I.equal [n, rounds2, times] (claim, wire, ()) =
-        Repeated.decision n rounds2 times claim wire :=
+    Repeated.judged.value (operations I.carrier) I.equal [n, rounds', times] (claim, wire, ()) =
+        Repeated.decision n rounds' times claim wire :=
   loop_eq rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Scalars.judged_value I _ _) fun _ => loop_eq
       rfl rfl rfl rfl (fun _ _ => ask_eq rfl rfl (Moved.judged_value I _ _ _) fun _ => rfl) fun _ =>
       rfl) fun _ => rfl
@@ -289,21 +289,21 @@ theorem Repeated.judged_is : Repeated.judged.decides PrimeGroup.vocabulary Repea
 
 /-- **What `Repeated` decides**, at every size and wherever the group is a module over its scalars.
 -/
-theorem Repeated.decided (known : Known I) (n rounds2 times : Nat)
+theorem Repeated.decided (known : Known I) (n rounds' times : Nat)
     (claim : (GroupElement I × (Fin n → GroupElement I) × Unit) × Scalar I × Unit)
-    (wire : (Fin rounds2 → (Scalar I × Scalar I × Unit) ×
+    (wire : (Fin rounds' → (Scalar I × Scalar I × Unit) ×
     (Fin times → ((Scalar I × (GroupElement I × (Fin n → GroupElement I) × Unit) × Unit) × Scalar I
     × Unit) × Unit) × Unit) × Unit) :
-    judgedBy I known (linkedDecision I Repeated.linked [n, rounds2, times]
+    judgedBy I known (linkedDecision I Repeated.linked [n, rounds', times]
         (encode I.carrier (.tuple [.tuple
         [.primitive key% "group", .sequence n fun _ => .primitive key% "group"],
         .primitive key% "field"]) claim)
-        (encode I.carrier (.tuple [.sequence rounds2 fun _ => .tuple
+        (encode I.carrier (.tuple [.sequence rounds' fun _ => .tuple
         [.tuple [.primitive key% "field", .primitive key% "field"], .sequence times fun _ => .tuple
         [.tuple [.tuple [.primitive key% "field", .tuple
         [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]],
         .primitive key% "field"]]]]) wire)) =
-      OptionT.mk (some ((Repeated.decision (F := Scalar I) (G := GroupElement I) n rounds2 times
+      OptionT.mk (some ((Repeated.decision (F := Scalar I) (G := GroupElement I) n rounds' times
           ((claim.1.1, nth claim.1.2.1, ()), claim.2.1, ())
           (nth fun j => (((wire.1 j).1.1, (wire.1 j).1.2.1, ()), nth fun k =>
           (((((wire.1 j).2.1 k).1.1.1, (((wire.1 j).2.1 k).1.1.2.1.1, nth
@@ -313,8 +313,8 @@ theorem Repeated.decided (known : Known I) (n rounds2 times : Nat)
           .tuple [.primitive key% "group", .sequence n fun _ => .primitive key% "group"]])
           ((out.1.1, fun j => out.1.2.1 j, ()), (out.2.1.1, fun j => out.2.1.2.1 j, ()), ()))) :=
   Judgement.judged_eq Declared.holds OfModule.agree (past I) (judgement := Repeated.judged)
-      (root := Repeated.linked) Repeated.judged_is known (sizes := [n, rounds2, times]) rfl claim
-      wire (Repeated.judged_value I n rounds2 times _ _)
+      (root := Repeated.linked) Repeated.judged_is known (sizes := [n, rounds', times]) rfl claim
+      wire (Repeated.judged_value I n rounds' times _ _)
 
 end
 

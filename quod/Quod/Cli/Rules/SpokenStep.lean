@@ -52,7 +52,8 @@ def direct (one : Voiced) : Bool :=
 
 /-- The value at the lengths of its type. -/
 def sized (one : Voiced) : Phrase :=
-  if one.free && !plain one.type then one.known.sized one.type else one.known.phrase
+  if one.free && !plain one.type then atBounds one.type (one.known.sized one.type)
+  else one.known.phrase
 
 /-- The value as a function reads it. -/
 def unsized (one : Voiced) : Known :=
@@ -215,7 +216,7 @@ def term (one : SpokenStep) : String :=
   let title := s!"{one.protocol.name}.{if shared then "step" else "known"}{
     "_".intercalate (one.path.map toString)}"
   " ".intercalate ([title] ++ (if shared then ["I"] else []) ++ (if told then ["_"] else []) ++
-    one.said.given ++ given ++ if given.isEmpty && !told then [] else ["rfl"])
+    one.said.given ++ given ++ if given.isEmpty then [] else ["rfl"])
 
 /-! ## The facts -/
 
@@ -293,7 +294,8 @@ def fact (one : SpokenStep) : Declaration :=
         let made := expression said.here (reads.map (.term ·.unsized)) (alone positions value)
         stated "a role computes a value." "" reads
           (said.actionMeans protocol action type
-            (ofType (made.sized type).text (said.here.valueType type).text).argument)
+            (ofType (atBounds type (made.sized type)).text
+              (said.here.valueType type).text).argument)
           (said.codeGives protocol (reads.map (·.type)) type value (readAs positions reads))
     | .call type slot static _ =>
       match protocol.function one.text slot with

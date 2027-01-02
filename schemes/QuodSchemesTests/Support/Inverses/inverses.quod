@@ -1,0 +1,35 @@
+// The claim that two elements have inverses. The prover says an element, the verifier draws another
+// one, and the prover says for each of the two a factor that takes it to the sum of what was said
+// and of what was drawn. Where one of the two is zero, its product with any factor is zero, and the
+// sum is zero at one coin alone.
+module inverses
+
+use arithmetic 1
+
+type Two = (field, field)
+
+// Whether a factor for each of two elements takes it to this element.
+def taken(values: Two, factors: Two, element: field) -> bool:
+    return bool::and(values.0 * factors.0 == element, values.1 * factors.1 == element)
+
+pub protocol Divides roles(P, public V)(values: Two @all, inverses: Two @P):
+    own @P <- sample field
+    shift <- send own to V
+    r <- draw field from V to P
+    sum @P = own + r
+    answers <- send (inverses.0 * sum, inverses.1 * sum) to V
+    guard @V taken(values, answers, shift + r)
+
+relation Inverse of Divides: taken(values, inverses, field::of(1))
+
+scheme Nonzero of Divides:
+    relation = Inverse
+    deployment = line(purpose = "\x05", format = 0):
+        line = transport 1 (slot = 64, hash = "sha2-256.mgf1")
+        arithmetic = arithmetic 1 (
+            modulus = 57896044618658097711785492504343953926634992332820282019728792003956564819949,
+            bytes = 32)
+    goal soundness <= (line::queries + 1) * (
+        (2 ^ 256 + 1) / 2 ^ 256
+        * (1 / 57896044618658097711785492504343953926634992332820282019728792003956564819949))
+    goal completeness <= 0

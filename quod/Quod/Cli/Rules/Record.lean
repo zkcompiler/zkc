@@ -12,10 +12,12 @@ at sizes and for a relation in a reader's words (`Recorded.sound`, `Recorded.com
 statements that are published, in full, from what the author gives by fixed names
 (`Recorded.published`).
 
-An author proves over the types of the unit at any numbers of the kind that its entry says
-(`Algebra.numbers`): over the residues of any prime, for one. The other settings of the unit and the
-numbers of a bound are the text's. Of the bound only the number of values of a coin that pass is
-read. Where a record or a goal is not of these forms, a comment says why (`Refused`).
+What is asked of an author is over the types of the unit at any numbers of the kind that its entry
+says (`Algebra.numbers`): over the residues of any prime, for one. What is published is at those of
+the text. Such a number has the name that the library has for it, or that of its setting behind the
+name of the record, and then it is written out once (`Recorded.unnamed`). The other settings of the
+unit and the numbers of a bound are the text's. Of the bound only the number of values of a coin
+that pass is read. Where a record or a goal is not of these forms, a comment says why (`Refused`).
 -/
 
 namespace Quod.Cli.Rules
@@ -100,6 +102,11 @@ def valueOf (over : OverUnit) (setting : Key) : Nat :=
 def unit (over : OverUnit) : String :=
   (Algebra.unitAt (Algebra.numberAt over.values)).argument
 
+/-- A setting over which an author proves that is a prime and has no name in the library. -/
+def nameless (over : OverUnit) : Option Key :=
+  (algebra.numbers.find? fun (setting, kind) =>
+    kind = .prime && (algebra.primes.lookup (over.valueOf setting)).isNone).map (·.1)
+
 end OverUnit
 
 /-- A goal of soundness: its position, its bound, and the number that the bound has over the number
@@ -157,6 +164,7 @@ structure Recorded where
 
 def Text.record (text : Text) (one : SchemeDefinition) : Refused Recorded := do
   if algebra.isTaken (shown one.name) then throw Text.wordTaken
+  if let some reason := underscores (shown one.name) then throw reason
   if isOwn algebra.ownNames (shown one.related) then
     throw "the name of its relation is a word of the printed terms"
   let some relation := text.functions.find? (·.name = shown one.related)
@@ -166,7 +174,7 @@ def Text.record (text : Text) (one : SchemeDefinition) : Refused Recorded := do
   let types := relation.linked.signature.parameters
   return {
     name := shown one.name, relation, protocol
-    sizes := renamed algebra.taken (one.naturals.map shown)
+    sizes := renamed algebra.isVariable (one.naturals.map shown)
     claim := types.getD 0 .bool, witness := types.getD 1 .bool
     soundness := goalOf one Property.soundness fun over goal position =>
       return (over, ← soundGoal one over goal position)
@@ -217,6 +225,19 @@ def over (record : Recorded) : Option OverUnit :=
   match record.soundness, record.completeness with
   | .ok (some (over, _)), _ | _, .ok (some (over, _)) => some over
   | _, _ => none
+
+/-- **The numbers of the text over which its goals are published and for which the library has no
+name**, each with its setting. Where a prime has none, nothing is published. -/
+def unnamed (record : Recorded) : List (Key × Nat) :=
+  match record.over with
+  | none => []
+  | some over => if over.nameless.isSome then [] else
+    (algebra.numbers.map fun (setting, _) => (setting, over.valueOf setting)).filter fun one =>
+      (algebra.primes.lookup one.2).isNone
+
+/-- The name of such a number. -/
+def numberNamed (record : Recorded) (setting : Key) : String :=
+  s!"{record.name}.{Algebra.nameOf setting}"
 
 /-- What an author gives is over the types of the unit at numbers, at sizes, for a relation in a
 reader's words. `more` is what else it is over. -/
@@ -275,10 +296,13 @@ def says (record : Recorded) (over : OverUnit) : List Declaration :=
 
 /-! ## What is printed -/
 
-/-- How a reader has the record: the types of a claim and of a witness, and the bound of its goal of
-soundness. -/
+/-- How a reader has the record: the types of a claim and of a witness, the numbers that have no
+other name, and the bound of its goal of soundness. -/
 def stated (record : Recorded) : List Declaration :=
   [record.typeNamed "claim" record.claim, record.typeNamed "witness" record.witness] ++
+    (record.unnamed.map fun (setting, value) =>
+      [doc s!"The `{Algebra.nameOf setting}` of `{record.name}`, as the text has it.",
+        s!"abbrev {record.numberNamed setting} : Nat :=", s!"  {value}"]) ++
     match record.soundness with
     | .error _ | .ok none => []
     | .ok (some (_, goal)) =>
@@ -302,7 +326,7 @@ def relatesTheorem (record : Recorded) : Declaration :=
     s!"  OverLine.relates_of_means ({Algebra.named "means"} I (function := {
       record.relation.name}.typed) (program := {record.relation.name}.linked) (by decide +kernel) {
       listed record.sizes} rfl (claim, known, ()) {waysOf [false, false]}) ({
-      record.relation.name}_value I{arguments record.sizes} _ _)"]
+      record.relation.valuedSaid} I{arguments record.sizes} _ _)"]
 
 /-- All interpretations where an author proves: those that have the unit, with what an author has of
 its types, and with `more`. -/
@@ -387,13 +411,14 @@ def complete (record : Recorded) : List Declaration :=
 def made (record : Recorded) : String :=
   s!"({record.name}.scheme.made {listed record.sizes} catalogue provers)"
 
-/-- What stands for each setting of the unit in a published statement: the text's number, a prime by
-the name that the library has for it. -/
+/-- What stands for each setting of the unit in a published statement: the text's number by its
+name. -/
 def publishedAt (record : Recorded) (over : OverUnit) : Refused (Key → Phrase) := do
-  for (setting, kind) in algebra.numbers do
-    if kind = .prime && (algebra.primes.lookup (over.valueOf setting)).isNone then
-      throw s!"The library names no prime for the `{Algebra.nameOf setting}` of `{record.name}`."
-  return fun setting => valuePhrase (over.valueOf setting)
+  if let some setting := over.nameless then
+    throw s!"The library names no prime for the `{Algebra.nameOf setting}` of `{record.name}`."
+  return fun setting =>
+    if record.unnamed.any (·.1 = setting) then word (record.numberNamed setting)
+    else valuePhrase (over.valueOf setting)
 
 /-- The statements that are published of the record, from what an author gives by the names
 `Related`, `soundness` and `completeness` of the record. -/

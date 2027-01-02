@@ -4,6 +4,8 @@ import Demonstrandum.Semantics.Kind
 import Demonstrandum.Semantics.Unsized.Decides
 import DemonstrandumTests.Support.KernelCases
 import DemonstrandumTests.Support.Unwritten
+meta import Demonstrandum.Semantics.Unsized.Code
+meta import Quod.Cli.Rules.Code
 
 /-!
 # Typed code without lengths
@@ -15,7 +17,8 @@ means this function at every length. The function reads a sequence that everyone
 value past its end, and a sequence that has a value at every natural as it is; no sequence is read
 that has another value at a place below the length. A third definition has the forms that these two
 have not: bytes, a bound, a truth value that is written out, a function at a size, and an equality
-of tuples.
+of tuples. A fourth has the functions of truth values of the core, which no interpretation is asked
+for.
 
 Then what is refused: a definition with another size, place or key, a function that is not the one
 of the interpretation, a branch that is no check, and a definition that reads past the end of a
@@ -227,6 +230,72 @@ example (n : Nat) (name : ByteArray) (first second : Fin (2 ^ n)) (count : Nat) 
     (function := describedTyped) (program := described) (by decide +kernel) (statement := false)
     (by decide +kernel) [n] rfl (name, first, second, count, ()) (missing := fun _ => ())
     (.typed (.typed (.typed (.typed .nil))))
+
+/-! ## Functions of truth values -/
+
+/-- A definition `one_of(first, second)`: `joined` of the two, and not that both hold. With "or" for
+`joined` it is whether one of the two holds alone. -/
+def oneOfWith (joined : Key) : Resolved := alone {
+  vocabulary := vocabulary
+  families := []
+  interfaces := []
+  slots := []
+  packages := []
+  signature := ⟨0, [.bool, .bool], .bool, ⟨[], []⟩⟩
+  body := .mk [
+    .compute .bool (.function joined ⟨[], []⟩ [1, 0]),
+    .compute .bool (.function Core.boolAnd.key ⟨[], []⟩ [2, 1]),
+    .compute .bool (.function Core.boolNot.key ⟨[], []⟩ [0]),
+    .compute .bool (.function Core.boolAnd.key ⟨[], []⟩ [2, 0])] 0 }
+
+/-- The same as typed code. Its table of a unit's functions is empty. -/
+def oneOfTyped : Function [] where
+  parameters := [.bool, .bool]
+  result := .bool
+  body :=
+    .compute (.truth (.at 0 rfl) (.at [1, 0] rfl)) <|
+    .compute (.truth (.at 1 rfl) (.at [2, 1] rfl)) <|
+    .compute (.truth (.at 2 rfl) (.at [0] rfl)) <|
+    .compute (.truth (.at 1 rfl) (.at [2, 0] rfl)) <|
+    .result (.at 0 rfl)
+
+/-- The functions of an empty table. -/
+def noFunctions : Primitive.Values model.carrier [] := ()
+
+/-- What it computes is by the operators of Lean. -/
+example (first second : Bool) :
+    oneOfTyped.value noFunctions model.equal [] (first, second, ()) =
+      ((first || second) && !(first && second)) := rfl
+
+/-- **The definition means that**, and no function of the interpretation is asked for. So it says
+whether the two are different. -/
+example (first second : Bool) :
+    meaning model (oneOfWith Core.boolOr.key) [] [.bool first, .bool second] =
+      pure (.bool (first != second)) := by
+  refine (Function.meaning_eq (part := vocabulary) (by decide +kernel) (functions := noFunctions)
+    trivial (function := oneOfTyped) (program := oneOfWith Core.boolOr.key) (by decide +kernel)
+    (statement := false) (by decide +kernel) [] rfl (first, second, ()) (missing := fun _ => ())
+    (.typed (.typed .nil))).trans ?_
+  cases first <;> cases second <;> rfl
+
+/-- **With another of these functions it is other code**, which says something else: that the two
+both hold and do not. -/
+example : oneOfTyped.is (oneOfWith Core.boolOr.key) = true ∧
+    oneOfTyped.is (oneOfWith Core.boolAnd.key) = false := by decide +kernel
+
+example : meaning model (oneOfWith Core.boolAnd.key) [] [.bool true, .bool false] =
+    pure (.bool false) := by kernel_cases
+
+-- The printer knows the three by their places, which are those of typed code.
+#guard Quod.Cli.Rules.truthFunctions = truths.map (·.key)
+
+/-- What is read of a typed sequence of truth values, or of bytes, is its items, and past its end
+what stands there for the shape. -/
+example (n : Nat) (values : Fin n → Bool) (names : Fin n → ByteArray) :
+    (Shape.sequence .bool).loosen (carrier := model.carrier) (fun _ => ())
+        (.sequence n fun _ => .bool) values = nth values ∧
+      (Shape.sequence .bytes).loosen (carrier := model.carrier) (fun _ => ())
+        (.sequence n fun _ => .bytes) names = nth names := ⟨rfl, rfl⟩
 
 /-! ## Code that reads past the end -/
 

@@ -76,12 +76,12 @@ theorem one_point {F G : Type} [Field F] [AddCommGroup G] [Module F G] {left rig
   exact other (congrArg (· + right) (add_right_cancel here))
 
 /-- An element of the group that is not zero, the residue of a power of two. -/
-private def nonzero : PrimeGroup.Element 98784247763 Primes.mersenne :=
+private def nonzero : PrimeGroup.Element Rows.modulus Primes.mersenne :=
   ⟨34359770408, by decide, (power_eq _ _ _).symm.trans (by decide +kernel)⟩
 
 /-- `Rows`, with a chance of one over the order at the coin. -/
 noncomputable def Rows.soundness (n : Nat) :
-    Rows.Soundness 98784247763 Primes.mersenne n (Rows.Related n) 1 where
+    Rows.Soundness Rows.modulus Primes.mersenne n (Rows.Related n) 1 where
   same := totals_iff n
   unrelated := ⟨(nonzero, (0, fun _ => 0, ()), (0, fun _ => 0, ()), ()), fun _ related =>
     absurd (related.symm.trans (by simp [total])) (by decide : nonzero ≠ 0)⟩
@@ -100,7 +100,7 @@ noncomputable def Rows.soundness (n : Nat) :
 
 /-- `Rows`: where the relation holds each check is true, whatever both sides draw. -/
 theorem Rows.completeness (n : Nat) :
-    Rows.Completeness 98784247763 Primes.mersenne n (Rows.Related n) where
+    Rows.Completeness Rows.modulus Primes.mersenne n (Rows.Related n) where
   same := totals_iff n
   related := ⟨(0, (0, fun _ => 0, ()), (0, fun _ => 0, ()), ()), (), by simp [Rows.Related, total]⟩
   proof {_ _ I _ _ _ _ _} answers _ related :=

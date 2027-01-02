@@ -64,6 +64,8 @@ structure Sheet where
   /-- Its heading, from how the text is called. -/
   title : String → String
   paragraphs : List String := []
+  /-- A paragraph behind these where a number of a record has its name in `Stated`. -/
+  numbered : Option String := none
   space : Place → Lean.Name := Place.rules
   /-- The namespaces that it opens, in lines. -/
   opened : Place → List String
@@ -195,6 +197,8 @@ def recordSheets : List Sheet :=
       title := (s!"The records of {·} as a reader has them")
       paragraphs := ["Of each are the types of a claim and of a witness, and the bound of its " ++
         "goal of soundness."]
+      numbered := some <| "Of the numbers over which the goals are published those stand here " ++
+        "too for which the library has no name."
       opened := fun _ => [s!"Quod.Datum Demonstrandum {primes}"]
       print := fun text schemes => text.records schemes Recorded.stated },
     { name := `Records
@@ -224,6 +228,9 @@ def recordSheets : List Sheet :=
           relatedOver}, as `Author.R.Related` (the module `Author.Relations`), and with " ++
           "it `Author.R.soundness` and `Author.R.completeness`, of the types `R.Soundness` and " ++
           "`R.Completeness` (the module `Author.Given`)."]
+      numbered := some <| "These are at the numbers that the statements have. One for which the " ++
+        "library has no name has that of its setting in the text behind `R`, and the module " ++
+        "`Stated` has its value."
       space := Place.published
       opened := fun place => [s!"Quod.Datum Demonstrandum QuodLibrary QuodSchemes {place.rules}",
         s!"{primes} hiding meaning"]
@@ -238,8 +245,10 @@ structure Printed where
   source : String
   missing : List String
 
-/-- The lines of a module that has these declarations. -/
-def Sheet.lines (sheet : Sheet) (place : Place) (declarations : List Declaration) : List String :=
+/-- The lines of a module that has these paragraphs and these declarations, where the modules that
+are printed of the text declare the names `declared`. -/
+def Sheet.lines (sheet : Sheet) (place : Place) (declared paragraphs : List String)
+    (declarations : List Declaration) : List String :=
   let importing (word : String) (names : List Lean.Name) := names.map (s!"{word} {·}")
   let written := s!"`just data` writes this module from `{place.file}`, the text beside it, and " ++
     "nothing here is written by hand."
@@ -249,13 +258,14 @@ def Sheet.lines (sheet : Sheet) (place : Place) (declarations : List Declaration
     part (importing "public import" (sheet.libraries ++ sheet.beside.map (place.space ++ ·)) ++
       importing "import" (sheet.hidden.map (place.space ++ ·))) ++
     ["/-!", s!"# {sheet.title s!"the text `{place.title}`"}"] ++
-    (written :: sheet.paragraphs).flatMap ("" :: paragraph ·) ++
+    (written :: paragraphs).flatMap ("" :: paragraph ·) ++
     ["-/", "", s!"namespace {space}", ""] ++
     part ((sheet.opened place).flatMap fun names => filled s!"open {names}") ++
     [if sheet.isExposed then "@[expose] public section" else "public section", ""] ++
     part (sheet.variables.flatMap (balanced Algebra.joining)) ++
     declarations.flatMap (fun lines =>
-      part ((plainly (place.rules.getString!) lines).flatMap (balanced Algebra.joining))) ++
+      part ((plainly place.rules.getString! declared lines).flatMap
+        (balanced Algebra.joining))) ++
     ["end", "", s!"end {space}"]
 
 /-- What a declaration says in the place of one that is not printed. -/
@@ -263,18 +273,20 @@ def missingIn : Declaration → Option String
   | [line] => if line.startsWith "-- " then some (line.drop 3).toString else none
   | _ => none
 
-def Sheet.printed (sheet : Sheet) (place : Place) (text : Text) (schemes : List SchemeDefinition) :
-    Printed :=
-  let declarations := sheet.print text schemes
-  { name := toString sheet.name
-    source := String.join ((sheet.lines place declarations).map (· ++ "\n"))
-    missing := declarations.filterMap missingIn }
-
 /-- **The modules that are printed of a text.** -/
 def modulesOf (made : Frontend.Module) (place : Place) : List Printed :=
-  let text := (readText made).lettered.voiced
+  let text := (readText made).lettered.worded.voiced
   let sheets := codeSheets ++ ruleSheets ++ if made.schemes.isEmpty then [] else recordSheets
-  sheets.map (·.printed place text made.schemes)
+  let printed := sheets.map fun sheet => (sheet, sheet.print text made.schemes)
+  let declared := printed.flatMap (·.2.filterMap titleOf)
+  let isNumbered := made.schemes.any fun one => match text.record one with
+    | .ok record => !record.unnamed.isEmpty
+    | .error _ => false
+  printed.map fun (sheet, declarations) =>
+    let paragraphs := sheet.paragraphs ++ if isNumbered then sheet.numbered.toList else []
+    { name := toString sheet.name
+      source := String.join ((sheet.lines place declared paragraphs declarations).map (· ++ "\n"))
+      missing := declarations.filterMap missingIn }
 
 end
 

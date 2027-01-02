@@ -172,6 +172,9 @@ def operation (here : Here) (called : Key) (size : Nat → Phrase) (argument : N
     .sequence fun row => .sequence fun place =>
       (argument 0).item ((row.times (size 1)).plus place)
   else if called = Core.dataEq.key then .term (apply "decide" [one.equals other])
+  else if called = Core.boolOr.key then .term (one.either other)
+  else if called = Core.boolAnd.key then .term (one.both other)
+  else if called = Core.boolNot.key then .term one.negated
   else match Algebra.find? called with
     | some (_, operator, row) =>
       let classes := Algebra.classesOver (Algebra.lettersOfAll (row.result :: row.parameters))
@@ -196,17 +199,26 @@ def expression (here : Here) (values : List Known) : Expression → Known
 
 /-! ## Statements -/
 
+/-- Whether a name that stands behind a text is the first of its term: it is no part of a longer
+name, and no argument of what the text ends with. -/
+def startsTerm (before : String) : Bool :=
+  match before.toList.reverse with
+  | [] => true
+  | ' ' :: last :: _ =>
+    !(isLetter last || last = ')' || last = ']') ||
+      ["if ", "then ", "else "].any fun word => before.endsWith word
+  | last :: _ => !isLetter last && last != '.'
+
 /-- Whether a text applies a part of a tuple of this name to something. Lean takes that only where
 it knows the type of the tuple. -/
 def appliesPart (text name : String) : Bool :=
-  let pieces := text.splitOn (name ++ ".")
+  let pieces := (unmarked text).splitOn (name ++ ".")
   (pieces.zip (pieces.drop 1)).any fun (before, after) =>
     let rest := (after.dropWhile fun letter => letter.isDigit || letter = '.').toString
     let argument := (rest.drop 1).toString
     let first := argument.toList.headD ' '
     rest.startsWith " " && (first = '(' || first.isAlphanum) &&
-      !(["then ", "else "].any fun word => argument.startsWith word) &&
-      ["(", ", ", "=> ", "then ", "else ", "+ ", "- ", "* "].any fun word => before.endsWith word
+      !(["then ", "else "].any fun word => argument.startsWith word) && startsTerm before
 
 /-- What statements give. `calls` are the functions in the slots, `values` what is known of the
 values in scope, the newest first, and `lets` the states that have names. -/
@@ -238,7 +250,7 @@ def statements (calls : List String) (here : Here) (values : List Known)
       let step := (made.part 0).text
       let binder := if appliesPart step state then
           (ofType state (functionType here.elements carried).text).text
-        else state
+        else orBlank step state
       let run (rounds : Phrase) : Phrase :=
         apply "stateAt" [word s!"(fun {orBlank step index.text} {binder} => {step})", start, rounds]
       let items := .sequence fun place =>
