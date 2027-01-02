@@ -171,7 +171,7 @@ theorem site_node {root : ResolvedDescription} {sizes : List Nat}
 
 variable [∀ type, SampleableType (CoinOf I type)] {answers : QueryImpl (Asks I) Id}
   {root : ResolvedDescription} {callees : List (Exported v × List Nat)}
-  {answer : Answering I} {sizes addresses : List Nat}
+  {sizes addresses : List Nat}
   {counted : sizes.length = naturalsOf root} {indices : List Nat} {node : LayoutNode}
   {rest : List LayoutNode} {joint : List (Val I.carrier)}
   {after : List (Val I.carrier) → Prop} {bound : Ty} {wire : List Ty} {blocks : List LayoutBlock}
@@ -186,9 +186,9 @@ theorem Talk.Speaks.said (supported : Supported v root) {sender : Nat} {type : T
     (none : (benchOf I root sizes).environment.families = [])
     (typed : type.tidy (benchOf I root sizes).naturals [] indices = ground)
     (found : joint[position]? = some (encode I.carrier ground value))
-    (later : (talkOf answers root callees answer sizes addresses counted).Speaks indices rest
+    (later : (talkOf answers root callees sizes addresses counted).Speaks indices rest
       (encode I.carrier ground value :: joint) after) :
-    (talkOf answers root callees answer sizes addresses counted).Speaks indices (node :: rest)
+    (talkOf answers root callees sizes addresses counted).Speaks indices (node :: rest)
       joint after := by
   subst shape
   have typed : type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
@@ -200,7 +200,7 @@ theorem Talk.Speaks.said (supported : Supported v root) {sender : Nat} {type : T
   refine Talk.Speaks.cons (middle := (· = encode I.carrier _ value :: joint)) ?_
     fun _ same => same ▸ later
   intro names reader last readerLast steps readerSteps masked mine theirs stands
-  have inside : (talkOf answers root callees answer sizes addresses counted).has sender = true :=
+  have inside : (talkOf answers root callees sizes addresses counted).has sender = true :=
     among
   simp only [LayoutNode.view, inside, ↓reduceIte, Bool.false_eq_true] at mine theirs
   obtain ⟨here, viewed, mine⟩ := Check.of_bind mine
@@ -208,7 +208,7 @@ theorem Talk.Speaks.said (supported : Supported v root) {sender : Nat} {type : T
   cases theirs
   have held : (valuesOf names.levels joint)[here]? = some (encode I.carrier _ value) :=
     (stands.lives _ _ viewed).trans found
-  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees answer sizes addresses
+  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees sizes addresses
       counted).place [.say type here] indices (valuesOf names.levels joint)) =
         (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query
           (.inl (.say (encode I.carrier _ value)))) : LineSpeaking I Unit) >>= fun _ =>
@@ -216,14 +216,14 @@ theorem Talk.Speaks.said (supported : Supported v root) {sender : Nat} {type : T
               [encode I.carrier _ value]) := by
     rw [Local.runs_single]
     simp only [Local.run, LocalPlace.operation]
-    rw [(talkOf answers root callees answer sizes addresses counted).environment,
-      (talkOf answers root callees answer sizes addresses counted).naturals]
+    rw [(talkOf answers root callees sizes addresses counted).environment,
+      (talkOf answers root callees sizes addresses counted).naturals]
     refine (said_wire _ _ indices value (send_of_receive admitted) held _).trans ?_
     refine congrArg _ (funext fun _ => ?_)
     rw [held]
     exact simulateQ_pure _ _
-  have means : meaning (talkOf answers root callees answer sizes addresses counted).site
-      (talkOf answers root callees answer sizes addresses counted).children
+  have means : meaning (talkOf answers root callees sizes addresses counted).site
+      (talkOf answers root callees sizes addresses counted).children
       (.node (.send sender type position) [⟨.everyone, bound⟩] wire blocks) indices (masked, ()) =
         .hear fun message => match decode I.carrier (type.eval (benchOf I root sizes).naturals
             (benchOf I root sizes).environment.families indices) message with
@@ -265,9 +265,9 @@ theorem Talk.Speaks.given (supported : Supported v root) {verifier : Nat} {type 
     (none : (benchOf I root sizes).environment.families = [])
     (typed : type.tidy (benchOf I root sizes).naturals [] indices = ground)
     (later : ∀ coin : El I.carrier ground,
-      (talkOf answers root callees answer sizes addresses counted).Speaks indices rest
+      (talkOf answers root callees sizes addresses counted).Speaks indices rest
         (encode I.carrier ground coin :: joint) after) :
-    (talkOf answers root callees answer sizes addresses counted).Speaks indices (node :: rest)
+    (talkOf answers root callees sizes addresses counted).Speaks indices (node :: rest)
       joint after := by
   subst shape
   have typed : type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
@@ -285,12 +285,12 @@ theorem Talk.Speaks.given (supported : Supported v root) {verifier : Nat} {type 
     (benchOf I root sizes).naturals (benchOf I root sizes).environment.families indices) coin ::
       joint) ?_ (by rintro _ ⟨coin, rfl⟩; exact later coin)
   intro names reader last readerLast steps readerSteps masked mine theirs stands
-  have inside : (talkOf answers root callees answer sizes addresses counted).has verifier = false :=
+  have inside : (talkOf answers root callees sizes addresses counted).has verifier = false :=
     outside
   simp only [LayoutNode.view, inside, ↓reduceIte, Bool.false_eq_true] at mine theirs
   cases mine
   cases theirs
-  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees answer sizes addresses
+  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees sizes addresses
       counted).place [.given type] indices (valuesOf names.levels joint)) =
         (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inl (.coin
           ⟨type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
@@ -300,12 +300,12 @@ theorem Talk.Speaks.given (supported : Supported v root) {verifier : Nat} {type 
                   valuesOf names.levels joint, [encode I.carrier _ value]) := by
     rw [Local.runs_single]
     simp only [Local.run, LocalPlace.operation]
-    rw [(talkOf answers root callees answer sizes addresses counted).environment,
-      (talkOf answers root callees answer sizes addresses counted).naturals, map_eq_bind_pure_comp]
+    rw [(talkOf answers root callees sizes addresses counted).environment,
+      (talkOf answers root callees sizes addresses counted).naturals, map_eq_bind_pure_comp]
     refine (given_wire _ _ indices (valuesOf names.levels joint) stood rfl coin _).trans ?_
     exact congrArg _ (funext fun _ => simulateQ_pure _ _)
-  have means : meaning (talkOf answers root callees answer sizes addresses counted).site
-      (talkOf answers root callees answer sizes addresses counted).children
+  have means : meaning (talkOf answers root callees sizes addresses counted).site
+      (talkOf answers root callees sizes addresses counted).children
       (.node (.coin verifier type) [⟨.everyone, bound⟩] wire blocks) indices (masked, ()) =
         .coin ⟨type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
           indices, coin⟩ fun value => .done ⟨(encode I.carrier _ value :: masked, ()), True,
@@ -335,9 +335,9 @@ theorem Talk.Speaks.sample (supported : Supported v root) {role : Nat} {type : T
     (none : (benchOf I root sizes).environment.families = [])
     (typed : type.tidy (benchOf I root sizes).naturals [] indices = ground)
     (later : ∀ own : El I.carrier ground,
-      (talkOf answers root callees answer sizes addresses counted).Speaks indices rest
+      (talkOf answers root callees sizes addresses counted).Speaks indices rest
         (encode I.carrier ground own :: joint) after) :
-    (talkOf answers root callees answer sizes addresses counted).Speaks indices (node :: rest)
+    (talkOf answers root callees sizes addresses counted).Speaks indices (node :: rest)
       joint after := by
   subst shape
   have typed : type.eval (benchOf I root sizes).naturals (benchOf I root sizes).environment.families
@@ -350,7 +350,7 @@ theorem Talk.Speaks.sample (supported : Supported v root) {role : Nat} {type : T
     (benchOf I root sizes).naturals (benchOf I root sizes).environment.families indices) own ::
       joint) ?_ (by rintro _ ⟨own, rfl⟩; exact later own)
   intro names reader last readerLast steps readerSteps masked mine theirs stands
-  have inside : (talkOf answers root callees answer sizes addresses counted).has role = true :=
+  have inside : (talkOf answers root callees sizes addresses counted).has role = true :=
     among
   simp only [LayoutNode.view, inside, ↓reduceIte, Bool.false_eq_true, List.mapM_nil] at mine theirs
   cases mine
@@ -358,7 +358,7 @@ theorem Talk.Speaks.sample (supported : Supported v root) {role : Nat} {type : T
   have binding : ∀ has : Nat → Bool, ∀ names : GroupLevels,
       names.bindAll has [⟨.roles [role], bound⟩] = names.bind (has role) := fun has names => by
     simp [GroupLevels.bindAll, Holders.heldBy]
-  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees answer sizes addresses
+  have runs : simulateQ (classify I) (Local.runs (talkOf answers root callees sizes addresses
       counted).place [.perform type Core.sample.key ⟨[], [type]⟩ []] indices
         (valuesOf names.levels joint)) =
         (liftM ((wireSpec (Val I.carrier) (CoinOf I) + signature I).query (.inr (.inl
@@ -370,13 +370,13 @@ theorem Talk.Speaks.sample (supported : Supported v root) {role : Nat} {type : T
                   valuesOf names.levels joint, []) := by
     rw [Local.runs_single]
     simp only [Local.run, LocalPlace.operation]
-    rw [(talkOf answers root callees answer sizes addresses counted).environment,
-      (talkOf answers root callees answer sizes addresses counted).naturals, map_eq_bind_pure_comp]
+    rw [(talkOf answers root callees sizes addresses counted).environment,
+      (talkOf answers root callees sizes addresses counted).naturals, map_eq_bind_pure_comp]
     refine (sample_wire _ _ indices (valuesOf names.levels joint) stood rfl _).trans ?_
     exact congrArg _ (funext fun _ => simulateQ_pure _ _)
   unfold Talk.Passes
   rw [runs, binding, binding, inside]
-  exact passes_own (answer.samples _ rfl) fun value =>
+  exact passes_own (none_notMem_drawn _ rfl) fun value =>
     FailsAtMost.pure ⟨trivial, _, ⟨value, rfl⟩, stands.hidden true _ (.tuple []), rfl⟩
 
 end

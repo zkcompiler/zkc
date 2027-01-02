@@ -35,7 +35,7 @@ def SpokenAt (described : ResolvedDescription) (supported : Supported v describe
     (sizes : List Nat) (claim witness : GroundTy) (stated : El I.carrier claim)
     (known : El I.carrier witness) : Prop :=
   ∃ answers : QueryImpl (Asks I) Id,
-    FailsAtMost (Law.drawing I).handler uniformly
+    FailsAtMost (Law.drawn I) uniformly
       ((Exported.detailed I (decode I.carrier) answers ⟨described, supported⟩ sizes).hearing
         (encode I.carrier claim stated))
       (simulateQ (classify I) (described.run I (Round.speakers described)

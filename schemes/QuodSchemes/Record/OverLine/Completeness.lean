@@ -27,8 +27,8 @@ open Quod.Datum Demonstrandum.Unsized QuodSchemes.OverLine OracleSpec OracleComp
 variable {v : Vocabulary} {I : Interpretation v} [∀ type, SampleableType (CoinOf I type)]
 
 /-- **What speaking roles pass, a record finds passed**, at a witness that is written without its
-lengths: a record draws their samples and runs them at the addresses of a run of its own, and they
-pass whatever values their samples have and at every list of addresses. -/
+lengths: a record runs them at the addresses of a run of its own, and they pass at every list of
+addresses. -/
 theorem Spoken.at_record {answers : QueryImpl (Asks I) Id} {described : ResolvedDescription}
     {supported : Supported v described} {sizes : List Nat} {claimType outputType witness : GroundTy}
     {shape : Shape} {others : List Shape} {resultTypes : List GroundTy}
@@ -40,7 +40,7 @@ theorem Spoken.at_record {answers : QueryImpl (Asks I) Id} {described : Resolved
     SpokenAt I described supported sizes claimType witness stated known := by
   refine ⟨answers, ?_⟩
   rw [same]
-  exact (spoken.passes (drawing I) _ (List.length_range ..)).mono
+  exact (spoken.passes _ (List.length_range ..)).mono
     (fun _ _ _ _ passed => ⟨_, passed.1⟩) le_rfl
 
 end

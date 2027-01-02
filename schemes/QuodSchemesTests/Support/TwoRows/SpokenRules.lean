@@ -52,8 +52,7 @@ theorem Folded.spoken (n : Nat)
         (added (G := GroupElement I) n (claim.2.1.1, nth claim.2.1.2.1, ()) + (own + coin) • added
         (G := GroupElement I) n (claim.2.2.1.1, nth claim.2.2.1.2.1, ()), own + coin, ()) ())
     : Folded.Spoken answers n claim witness holds :=
-  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Folded.quiet Folded.viewed rfl fun _ _ _
-      =>
+  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Folded.quiet Folded.viewed rfl fun _ _ =>
       .sample (Folded.exported (v := v)).supported rfl rfl rfl rfl rfl fun (own : Scalar I) =>
       .own rfl rfl (Folded.known1 n claim rfl) <|
       .own rfl rfl (Folded.known2 n ((claim.2.1.1, nth claim.2.1.2.1, ()) : GroupElement I ×
@@ -133,7 +132,7 @@ theorem Sums.spoken (n : Nat) (claim : GroupElement I ×
         ()) output = true)
     : Sums.Spoken answers n claim witness fun _ _ => True :=
   .of_nodes rfl rfl (.cons ⟨rfl, rfl⟩ .nil) (Sums.callees answers) Sums.accepted Sums.viewed rfl
-      fun _ _ long =>
+      fun _ long =>
       .shared rfl (Sums.step0 I n claim rfl) <|
       .shared rfl (Sums.step1 I n claim rfl) <|
       .shared rfl (Sums.step2 I n claim rfl) <|
@@ -175,7 +174,7 @@ omit [Ring (Scalar I)] [AddCommGroup (GroupElement I)] [Module (Scalar I) (Group
 /-- **The speaking roles of `Scalars` pass**, from what an author owes at its nodes. -/
 theorem Scalars.spoken (claim : Unit) (witness : Unit)
     : Scalars.Spoken answers claim witness fun _ _ => True :=
-  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Scalars.quiet Scalars.viewed rfl fun _ _ _
+  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Scalars.quiet Scalars.viewed rfl fun _ _
       =>
       .sample (Scalars.exported (v := v)).supported rfl rfl rfl rfl rfl fun (_ : Scalar I) =>
       .said (Scalars.exported (v := v)).supported rfl rfl rfl rfl rfl rfl <|
@@ -211,7 +210,7 @@ theorem Moved.spoken (claim : GroupElement I) (witness : Unit)
     {holds : GroupElement I → Unit → Prop}
     (ended : ∀ own coin : Scalar I, holds (own • claim + coin • claim) ())
     : Moved.Spoken answers claim witness holds :=
-  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Moved.quiet Moved.viewed rfl fun _ _ _ =>
+  .of_nodes rfl rfl .nil (fun _ member => nomatch member) Moved.quiet Moved.viewed rfl fun _ _ =>
       .sample (Moved.exported (v := v)).supported rfl rfl rfl rfl rfl fun (own : Scalar I) =>
       .own rfl rfl (Moved.known1 own claim rfl) <|
       .said (Moved.exported (v := v)).supported rfl rfl rfl rfl rfl rfl <|
@@ -264,7 +263,7 @@ theorem Repeated.spoken (n : Nat) (claim : GroupElement I) (witness : Unit)
     (ended : ∀ last, kept n last → holds last ())
     : Repeated.Spoken answers n claim witness holds :=
   .of_nodes rfl rfl (.cons ⟨rfl, rfl⟩ (.cons ⟨rfl, rfl⟩ .nil)) (Repeated.callees answers)
-      Repeated.accepted Repeated.viewed rfl fun _ _ long =>
+      Repeated.accepted Repeated.viewed rfl fun _ long =>
       .rounds (count := n) rfl rfl rfl rfl rfl [.typed fun _ => .primitive key% "group"] [] rfl
         (fun i current => kept i current.1) (claim, ()) rfl starts
         (fun i below ⟨(state : GroupElement I), _⟩ known =>

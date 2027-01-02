@@ -54,7 +54,7 @@ theorem Spoken.mono {weaker : El I.carrier outputType → Shape.Values I.carrier
 section Call
 
 variable {root : ResolvedDescription} {callees : List (Exported v × List Nat)}
-  {answer : Answering I} {own addresses : List Nat}
+  {own addresses : List Nat}
   {counted : own.length = naturalsOf root} {indices : List Nat} {node : LayoutNode}
   {rest : List LayoutNode} {joint : List (Val I.carrier)} {after : List (Val I.carrier) → Prop}
   {binds : List Bound} {wire : List Ty} {blocks : List LayoutBlock}
@@ -84,11 +84,11 @@ theorem Talk.Speaks.called {protocol : Nat} {naturals : List Size} {players : Li
     (spoken : Spoken answers exported (leading ++ given) witnessTypes resultTypes claim witnesses
       holds)
     (later : ∀ fields next left, holds next left →
-      (talkOf answers root callees answer own addresses counted).Speaks indices rest
+      (talkOf answers root callees own addresses counted).Speaks indices rest
         ((spread (.tuple []) (players.map (speakers root).contains)
           (Shape.writeAll others resultTypes left)).reverse ++
             encode I.carrier outputType next :: fields :: joint) after) :
-    (talkOf answers root callees answer own addresses counted).Speaks indices (node :: rest)
+    (talkOf answers root callees own addresses counted).Speaks indices (node :: rest)
       joint after :=
   .speaking long shape covered size found filled played claims names spoken
     fun | fields, _, _, ⟨next, left, rfl, rfl, known⟩ => later fields next left known
@@ -114,9 +114,9 @@ theorem Spoken.of_nodes (counted : sizes.length = naturalsOf exported.descriptio
     (viewed : (source.view (speakers exported.description)).isOk = true)
     (witnessed : (Shape.writeAll shapes witnessTypes witnesses).length =
       (speakers exported.description).length)
-    (speaks : ∀ (answer : Answering I) (addresses : List Nat),
+    (speaks : ∀ addresses : List Nat,
       addresses.length = exported.description.source.signature.roles.length →
-        (talkOf answers exported.description callees answer sizes addresses counted).Speaks []
+        (talkOf answers exported.description callees sizes addresses counted).Speaks []
           source.nodes
           (spokenStart (speakers exported.description).contains source.signature.roles.length
             (encode I.carrier claimType claim) (Shape.writeAll shapes witnessTypes witnesses))
@@ -127,7 +127,7 @@ theorem Spoken.of_nodes (counted : sizes.length = naturalsOf exported.descriptio
                   Shape.writeAll others resultTypes left ∧ holds next left) :
     Spoken answers exported sizes witnessTypes resultTypes claim witnesses holds :=
   Speaking.of_nodes answers counted root linked callee accepted viewed witnessed
-    fun answer addresses long => (speaks answer addresses long).mono
+    fun addresses long => (speaks addresses long).mono
       fun _ ⟨next, left, gave, kept, known⟩ => ⟨_, gave, next, left, rfl, kept, known⟩
 
 end Root

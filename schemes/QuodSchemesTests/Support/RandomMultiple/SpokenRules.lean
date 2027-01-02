@@ -38,7 +38,7 @@ theorem Multiple.spoken (claim : Element I) (witness : Unit) {holds : Element I 
     (ended : ∀ coin : Element I, holds (claim * coin) ())
     : Multiple.Spoken answers claim witness holds :=
   .of_nodes rfl rfl .nil (fun _ member => nomatch member) Multiple.quiet Multiple.viewed rfl fun _ _
-      _ =>
+      =>
       .said (Multiple.exported (v := v)).supported rfl rfl rfl rfl rfl rfl <|
       .tell rfl ((Multiple.step1 I _ claim _ rfl).mpr passes) <|
       .given (Multiple.exported (v := v)).supported rfl rfl rfl rfl rfl fun (coin : Element I) =>
@@ -88,7 +88,7 @@ theorem Multiples.spoken (n : Nat) (claim : Element I) (witness : Unit)
     (ended : ∀ last, kept n last → is_zero (F := Element I) last = true)
     : Multiples.Spoken answers n claim witness fun _ _ => True :=
   .of_nodes rfl rfl (.cons ⟨rfl, rfl⟩ .nil) (Multiples.callees answers) Multiples.accepted
-      Multiples.viewed rfl fun _ _ long =>
+      Multiples.viewed rfl fun _ long =>
       .rounds (count := n) rfl rfl rfl rfl rfl [.typed fun _ => .primitive key% "field"] [] rfl
         (fun i current => kept i current.1) (claim, ()) rfl starts
         (fun i below ⟨(state : Element I), _⟩ known =>

@@ -735,7 +735,7 @@ def spokenTheorem (one : Protocol) (speaking : Speaking) (due : Due) (premises :
       s!"theorem {name}.spoken{binder one.naturals "Nat"}{String.join (given.map
         fun (name, type) => binder [name] type)}{invariant}{holds}"] ++ spokenPremises premises ++
     [s!"    : {name}.Spoken answers{arguments (one.naturals ++ given.map (·.1))} {relation} :=",
-      s!"  .of_nodes rfl rfl {called} {name}.viewed rfl fun _ _ {
+      s!"  .of_nodes rfl rfl {called} {name}.viewed rfl fun _ {
         orBlank (" ".intercalate walk) "long"} =>"] ++ walk
 
 /-- What `Passes` takes, and what it says: that the steps of the protocol pass by the functions of

@@ -1,18 +1,18 @@
 module
 
 public import Demonstrandum.Bridge.Program.Samples
-public import Demonstrandum.Source.Unsized.Speaking.Nodes
+public import Demonstrandum.Bridge.Program.Speaking
 
 /-!
-# A speaking group whose samples are drawn
+# A speaker whose samples are drawn
 
-What answers the operations of a group's own gives each sample a value (`Answering`). Here is the
-one that draws it, uniformly and apart from every other, and that answers nothing else (`drawing`).
+Each sample of a program is drawn, uniformly and apart from every other, and no other operation of
+the speaker's own is answered (`drawn`).
 
 A run that passes a hearing there, with no error, passes it at every tape of samples
 (`FailsAtMost.at_tape`), since drawing can give each value that the tape has. So what a proof of
-completeness is asked of a program at every tape follows from what its roles pass whatever the
-values of their samples are.
+completeness is asked of a program at every tape follows from what its roles pass with their
+samples drawn.
 -/
 
 namespace Demonstrandum.Source.Law
@@ -61,7 +61,8 @@ end Own
 
 variable {v : Vocabulary} (I : Interpretation v) [∀ type, SampleableType (CoinOf I type)]
 
-/-- A sample drawn uniformly and apart from every other, and no answer to another operation. -/
+/-- **What draws every sample**, uniformly and apart from every other, and answers no other
+operation. -/
 @[expose] public noncomputable def drawn : QueryImpl (signature I) (OptionT ProbComp) :=
   ⟨fun
     | .inl operation =>
@@ -86,13 +87,12 @@ theorem drawn_other (operation : Operation I)
     drawn I (.inl operation) = OptionT.mk (pure none) :=
   dite_eq_right fun both => other both.1
 
-variable (I) in
-/-- **What draws every sample**, and answers no other operation. -/
-@[expose] public noncomputable def drawing : Answering I where
-  handler := drawn I
-  samples operation key := by
-    rw [drawn_sample operation key (sample_isCoin operation key)]
-    exact none_notMem_uniformly (Coin := CoinOf I) _
+/-- Each sample has a value. -/
+public theorem none_notMem_drawn (operation : Operation I)
+    (samples : operation.declaration.key = Core.sample.key) :
+    none ∉ support (drawn I (.inl operation)).run := by
+  rw [drawn_sample operation samples (sample_isCoin operation samples)]
+  exact none_notMem_uniformly (Coin := CoinOf I) _
 
 /-- What is said of an operation that is no sample is the same where samples are drawn as where
 nothing is answered. -/
@@ -191,8 +191,8 @@ public theorem _root_.Demonstrandum.FailsAtMost.at_tape {α Transcript : Type}
     {process : Process I α}
     {hearing : Hearing (Val I.carrier) (CoinTypeOf v) (CoinOf I) Transcript}
     {good : Transcript → α → Prop}
-    (bound : FailsAtMost (drawing I).handler uniformly hearing (simulateQ (classify I) process)
-      good 0) (tape : Tape I) :
+    (bound : FailsAtMost (drawn I) uniformly hearing (simulateQ (classify I) process) good 0)
+    (tape : Tape I) :
     FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly hearing
       (simulateQ (classify I) (resolved I tape process)) good 0 := by
   unfold FailsAtMost at bound ⊢

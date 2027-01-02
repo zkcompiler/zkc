@@ -12,9 +12,9 @@ speaker's own, which asks for every value (`Demonstrandum.Source.Law.passes_own`
 a run which passes with its samples drawn passes at every tape (`FailsAtMost.at_tape`), for some
 tape has each of the two at its first place.
 
-That the samples are drawn is asked there. Another answer may give every sample a value and always
-the same one: with `true` the program passes where `true` alone is good, and at a tape that begins
-with `false` it does not (`always_is_no_source`).
+That the samples are drawn is asked there. Where each sample has a value and it is always the same
+one, `true`, the program passes where `true` alone is good, and at a tape that begins with `false`
+it does not (`always_is_no_source`).
 -/
 
 namespace DemonstrandumTests.Source.Unsized.Drawn
@@ -70,14 +70,14 @@ theorem good_of_pure {value : Bool} {good : Bool → Prop}
 
 /-- **With its sample drawn, the program passes exactly where both Booleans are good.** -/
 theorem passes_iff (good : Bool → Prop) :
-    FailsAtMost (drawing I).handler uniformly silent (simulateQ (classify I) sampled)
+    FailsAtMost (drawn I) uniformly silent (simulateQ (classify I) sampled)
       (fun _ => good) 0 ↔ ∀ value, good value := by
   refine ⟨fun passes value => ?_, fun all => ?_⟩
   · have at_tape := passes.at_tape (tapeOf value)
     rw [sampled_at] at at_tape
     exact good_of_pure at_tape
   · rw [sampled_own]
-    exact passes_own ((drawing I).samples sample rfl) fun value => .pure (all value)
+    exact passes_own (none_notMem_drawn sample rfl) fun value => .pure (all value)
 
 /-- An operation of a speaker's own that is always answered with one value: the program passes where
 what follows that value does. -/
@@ -96,28 +96,24 @@ theorem passes_after {ι CoinType Message α Transcript : Type} {own : OracleSpe
 
 /-- What answers every sample of a Boolean with `true`, one of another type with some value of it,
 and nothing else. -/
-noncomputable def always : Answering I where
-  handler := fixedly ⟨fun
+noncomputable def always : QueryImpl (signature I) (OptionT ProbComp) :=
+  fixedly ⟨fun
     | .inl operation =>
       if coin : GroundTy.isCoin _ operation.reply = true then
         some (tapeOf true 0 ⟨operation.reply, coin⟩)
       else none
     | .inr _ => none⟩
-  samples operation key := by
-    have coin := sample_isCoin operation key
-    simp [fixedly, coin]
 
 /-- **Control of the source**: with that answer the program passes where `true` alone is good, and
 it does not at a tape with the other. -/
 theorem always_is_no_source :
-    FailsAtMost (always (I := I)).handler uniformly silent (simulateQ (classify I) sampled)
+    FailsAtMost (always (I := I)) uniformly silent (simulateQ (classify I) sampled)
         (fun _ => (· = true)) 0 ∧
       ¬ FailsAtMost (fixedly ⟨fun _ => none⟩) uniformly silent
         (simulateQ (classify I) (resolved I (tapeOf false) sampled)) (fun _ => (· = true)) 0 := by
   constructor
   · rw [sampled_own]
-    have given : (always (I := I)).handler (.inl sample) = (pure true : OptionT ProbComp Bool) :=
-      rfl
+    have given : always (I := I) (.inl sample) = (pure true : OptionT ProbComp Bool) := rfl
     exact passes_after (own := signature I) given (.pure rfl)
   · rw [sampled_at]
     exact fun passes => Bool.false_ne_true (good_of_pure (good := (· = true)) passes)
